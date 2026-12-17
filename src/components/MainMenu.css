@@ -1,0 +1,515 @@
+@import url("https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Poltawski+Nowy:wght@500;700&display=swap");
+
+/* ---------- Strona ---------- */
+
+.main-menu {
+  /* te same kolory co w Game.css */
+  --ink: #15191a;
+  --panel: #20272a;
+  --plate: #2b3437;
+  --brass: #dca44c;
+  --lamp: #ffc879;
+  --text: #f3ebde;
+  --text-muted: #a9aca4;
+  --line: rgba(243, 235, 222, 0.09);
+
+  --font-display: "Poltawski Nowy", Georgia, serif;
+  --font-body: "Barlow", "Segoe UI", Arial, sans-serif;
+
+  --cog: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cpath d='M181 87L199 91L199 109L181 113L177 129L190 142L181 157L164 152L152 164L157 181L142 190L129 177L113 181L109 199L91 199L87 181L71 177L58 190L43 181L48 164L36 152L19 157L10 142L23 129L19 113L1 109L1 91L19 87L23 71L10 58L19 43L36 48L48 36L43 19L58 10L71 23L87 19L91 1L109 1L113 19L129 23L142 10L157 19L152 36L164 48L181 43L190 58L177 71z'/%3E%3C/svg%3E");
+  --gear: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cpath fill='%238f5535' fill-rule='evenodd' d='M188.8 94.0L198.9 96.2L198.9 103.8L188.8 106.0L187.9 113.9L197.3 118.3L195.6 125.7L185.2 125.6L182.6 133.1L190.8 139.5L187.5 146.3L177.4 143.9L173.2 150.7L179.7 158.7L175.0 164.6L165.7 160.0L160.0 165.7L164.6 175.0L158.7 179.7L150.7 173.2L143.9 177.4L146.3 187.5L139.5 190.8L133.1 182.6L125.6 185.2L125.7 195.6L118.3 197.3L113.9 187.9L106.0 188.8L103.8 198.9L96.2 198.9L94.0 188.8L86.1 187.9L81.7 197.3L74.3 195.6L74.4 185.2L66.9 182.6L60.5 190.8L53.7 187.5L56.1 177.4L49.3 173.2L41.3 179.7L35.4 175.0L40.0 165.7L34.3 160.0L25.0 164.6L20.3 158.7L26.8 150.7L22.6 143.9L12.5 146.3L9.2 139.5L17.4 133.1L14.8 125.6L4.4 125.7L2.7 118.3L12.1 113.9L11.2 106.0L1.1 103.8L1.1 96.2L11.2 94.0L12.1 86.1L2.7 81.7L4.4 74.3L14.8 74.4L17.4 66.9L9.2 60.5L12.5 53.7L22.6 56.1L26.8 49.3L20.3 41.3L25.0 35.4L34.3 40.0L40.0 34.3L35.4 25.0L41.3 20.3L49.3 26.8L56.1 22.6L53.7 12.5L60.5 9.2L66.9 17.4L74.4 14.8L74.3 4.4L81.7 2.7L86.1 12.1L94.0 11.2L96.2 1.1L103.8 1.1L106.0 11.2L113.9 12.1L118.3 2.7L125.7 4.4L125.6 14.8L133.1 17.4L139.5 9.2L146.3 12.5L143.9 22.6L150.7 26.8L158.7 20.3L164.6 25.0L160.0 34.3L165.7 40.0L175.0 35.4L179.7 41.3L173.2 49.3L177.4 56.1L187.5 53.7L190.8 60.5L182.6 66.9L185.2 74.4L195.6 74.3L197.3 81.7L187.9 86.1zM34 100a66 66 0 1 0 132 0a66 66 0 1 0 -132 0z'/%3E%3Cg stroke='%238f5535' stroke-width='9'%3E%3Cpath d='M100 100L166 100'/%3E%3Cpath d='M100 100L133 157'/%3E%3Cpath d='M100 100L67 157'/%3E%3Cpath d='M100 100L34 100'/%3E%3Cpath d='M100 100L67 43'/%3E%3Cpath d='M100 100L133 43'/%3E%3C/g%3E%3Cg fill='none' stroke='%23cf9248' stroke-width='1.2'%3E%3Ccircle cx='100' cy='100' r='82'/%3E%3Ccircle cx='100' cy='100' r='70'/%3E%3C/g%3E%3Ccircle cx='100' cy='100' r='22' fill='%238f5535'/%3E%3Ccircle cx='100' cy='100' r='15' fill='none' stroke='%23cf9248' stroke-width='1.2'/%3E%3Ccircle cx='100' cy='100' r='7' fill='%2315191a'/%3E%3C/svg%3E");
+
+  --glitch-time: 620ms;
+  --exit-time: 450ms;
+  --gear-size: clamp(420px, 92vh, 1000px);
+  --gear-turn: 110s;
+
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(28px, 8vh, 88px);
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 100vh;
+  padding: clamp(32px, 9vh, 96px) 20px 32px;
+  overflow: hidden;
+
+  color: var(--text);
+  font-family: var(--font-body);
+  background: var(--ink);
+}
+
+.main-menu *,
+.main-menu *::before,
+.main-menu *::after {
+  box-sizing: border-box;
+}
+
+/* poświata pieca, która powoli oddycha */
+.main-menu::before {
+  content: "";
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 62% 66% at 50% 106%,
+    rgba(226, 128, 56, 0.72),
+    transparent 100%
+  );
+  animation: main-menu-breathe 6s ease-in-out infinite alternate;
+}
+
+@keyframes main-menu-breathe {
+  from {
+    opacity: 0.7;
+  }
+}
+
+/* ---------- Zazębione koła ---------- */
+
+.main-menu__gears {
+  position: absolute;
+  z-index: -1;
+  bottom: 0;
+  left: 50%;
+}
+
+.main-menu__gear {
+  position: absolute;
+  top: calc(var(--gear-size) / -2);
+  left: calc(var(--gear-size) / -2);
+  width: var(--gear-size);
+  height: var(--gear-size);
+  background: var(--gear) center / contain no-repeat;
+  animation: main-menu-turn var(--gear-turn) linear infinite;
+}
+
+/* 0.945 średnicy to odległość, przy której zęby wchodzą w siebie;
+   boczne koła są obrócone o pół zęba i kręcą się w przeciwną stronę */
+.main-menu__gear--left,
+.main-menu__gear--right {
+  opacity: 0.6;
+  animation-name: main-menu-turn-back;
+}
+
+.main-menu__gear--left {
+  margin-left: calc(var(--gear-size) * -0.945);
+}
+
+.main-menu__gear--right {
+  margin-left: calc(var(--gear-size) * 0.945);
+}
+
+@keyframes main-menu-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes main-menu-turn-back {
+  from {
+    transform: rotate(6.43deg);
+  }
+  to {
+    transform: rotate(-353.57deg);
+  }
+}
+
+/* ---------- Tytuł ---------- */
+
+.main-menu__title {
+  position: relative;
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: clamp(52px, 10.5vw, 148px);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: 0;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* litery wpadają na miejsce, a potem płynie po nich światło lampy */
+.main-menu__letter {
+  display: inline-block;
+  animation:
+    main-menu-drop 0.7s cubic-bezier(0.2, 1.3, 0.4, 1) calc(var(--i) * 70ms + 150ms) backwards,
+    main-menu-lamp 7s ease-in-out calc(var(--i) * 160ms + 1.6s) infinite;
+}
+
+@keyframes main-menu-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-0.45em) rotate(-9deg);
+  }
+}
+
+@keyframes main-menu-lamp {
+  0%,
+  32%,
+  100% {
+    color: var(--text);
+    text-shadow: 0 0 0 transparent;
+  }
+  14% {
+    color: var(--lamp);
+    text-shadow: 0 0 0.35em rgba(255, 178, 84, 0.55);
+  }
+}
+
+/* ---------- Panel ---------- */
+
+.main-menu__panel {
+  width: min(100%, 400px);
+  min-height: 292px;
+  padding: 28px;
+  background: var(--panel);
+  border-radius: 20px;
+  box-shadow:
+    inset 0 1px 0 var(--line),
+    0 18px 50px rgba(0, 0, 0, 0.45);
+  animation: main-menu-rise 0.7s ease-out 0.7s backwards;
+}
+
+@keyframes main-menu-rise {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+}
+
+.main-menu__view {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 236px;
+}
+
+.main-menu__button {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 100%;
+  height: 68px;
+  margin: 0;
+  padding: 0 60px;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 21px;
+  font-weight: 500;
+  line-height: 1;
+  background: var(--plate);
+  border: 0;
+  border-radius: 14px;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+/* zębatka na przycisku obraca się po najechaniu */
+.main-menu__button::before {
+  content: "";
+  position: absolute;
+  left: 20px;
+  width: 26px;
+  height: 26px;
+  background: var(--brass);
+  -webkit-mask: var(--cog) center / contain no-repeat;
+  mask: var(--cog) center / contain no-repeat;
+  transition: transform 0.6s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+.main-menu__button:hover::before,
+.main-menu__button:focus-visible::before {
+  transform: rotate(120deg);
+}
+
+.main-menu__button:hover {
+  background: #3b474b;
+}
+
+.main-menu__button--primary {
+  color: var(--ink);
+  font-weight: 600;
+  background: var(--brass);
+}
+
+.main-menu__button--primary::before {
+  background: var(--ink);
+}
+
+.main-menu__button--primary:hover {
+  background: var(--lamp);
+}
+
+.main-menu__button:focus-visible,
+.main-menu__switch:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+}
+
+/* ---------- Opcje i autorzy ---------- */
+
+.main-menu__heading {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: 0;
+}
+
+.main-menu__view > .main-menu__heading ~ .main-menu__button {
+  margin-top: auto;
+}
+
+.main-menu__switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 8px 0;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 18px;
+  font-weight: 400;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.main-menu__switch::after {
+  content: "";
+  flex: none;
+  width: 54px;
+  height: 30px;
+  background:
+    radial-gradient(circle, var(--text-muted) 10px, transparent 11px) 0 50% / 30px 30px no-repeat,
+    #141819;
+  border-radius: 99px;
+  transition: background-position 0.2s;
+}
+
+.main-menu__switch[aria-checked="true"]::after {
+  background:
+    radial-gradient(circle, var(--ink) 10px, transparent 11px) 100% 50% / 30px 30px no-repeat,
+    var(--brass);
+}
+
+.main-menu__authors {
+  margin: 0;
+  padding: 0;
+  color: var(--text-muted);
+  font-size: 18px;
+  line-height: 1.6;
+  list-style: none;
+}
+
+/* ---------- Glitch ---------- */
+
+.main-menu--glitch .main-menu__title {
+  animation: main-menu-shake var(--glitch-time) steps(1) both;
+}
+
+/* main-menu-rise zostaje na liście, żeby po glitchu nie odtworzyło się od nowa */
+.main-menu--glitch .main-menu__panel {
+  animation:
+    main-menu-rise 0.7s ease-out 0.7s backwards,
+    main-menu-shake var(--glitch-time) steps(1) both;
+}
+
+.main-menu--glitch .main-menu__gear {
+  animation-play-state: paused;
+}
+
+@keyframes main-menu-shake {
+  0%,
+  100% {
+    transform: none;
+  }
+  12% {
+    transform: translateX(-9px) skewX(-5deg);
+  }
+  26% {
+    transform: translateX(7px);
+  }
+  44% {
+    transform: translateX(-4px) skewX(3deg);
+  }
+  62% {
+    transform: translateX(10px) skewX(6deg);
+  }
+  78% {
+    transform: translateX(-3px);
+  }
+}
+
+/* przesunięte, pocięte kopie tytułu: miedź i patyna */
+.main-menu--glitch .main-menu__title::before,
+.main-menu--glitch .main-menu__title::after {
+  content: attr(data-text) / "";
+  position: absolute;
+  inset: 0;
+  animation: main-menu-slice var(--glitch-time) steps(1) both;
+}
+
+.main-menu--glitch .main-menu__title::before {
+  --shift: -0.07em;
+  color: #e2592f;
+}
+
+.main-menu--glitch .main-menu__title::after {
+  --shift: 0.07em;
+  color: #62c0ad;
+  animation-direction: reverse;
+}
+
+@keyframes main-menu-slice {
+  0% {
+    clip-path: inset(12% 0 64% 0);
+    transform: translateX(var(--shift));
+  }
+  18% {
+    clip-path: inset(58% 0 18% 0);
+    transform: translateX(calc(var(--shift) * -2));
+  }
+  36% {
+    clip-path: inset(34% 0 46% 0);
+    transform: translateX(calc(var(--shift) * 2.4));
+  }
+  54% {
+    clip-path: inset(70% 0 8% 0);
+    transform: translateX(var(--shift));
+  }
+  72% {
+    clip-path: inset(22% 0 52% 0);
+    transform: translateX(calc(var(--shift) * -1.6));
+  }
+  100% {
+    clip-path: inset(100% 0 0 0);
+  }
+}
+
+/* zjawa wynalazcy: widoczna około 1/3 sekundy, rośnie w stronę gracza */
+.main-menu__ghost {
+  --x: 0vw;
+
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: 50%;
+  width: min(98vh, 130vw);
+  height: 124vh;
+  margin: -60vh 0 0 calc(min(98vh, 130vw) / -2);
+  pointer-events: none;
+  animation: main-menu-ghost var(--glitch-time) steps(1) both;
+}
+
+.main-menu__ghost--left {
+  --x: -27vw;
+}
+
+.main-menu__ghost--right {
+  --x: 27vw;
+}
+
+.main-menu__ghost img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 10%;
+  filter: grayscale(1) contrast(1.75) brightness(0.82) sepia(0.35);
+  -webkit-mask: radial-gradient(ellipse 50% 50%, #000 48%, transparent 100%);
+  mask: radial-gradient(ellipse 50% 50%, #000 48%, transparent 100%);
+}
+
+/* linie jak na zepsutym ekranie */
+.main-menu__ghost::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(rgba(10, 14, 15, 0.55) 0 2px, transparent 2px 5px);
+  -webkit-mask: radial-gradient(ellipse 50% 50%, #000 48%, transparent 100%);
+  mask: radial-gradient(ellipse 50% 50%, #000 48%, transparent 100%);
+}
+
+/* jedno pojawienie się i jedno zniknięcie, bez migania całym ekranem */
+@keyframes main-menu-ghost {
+  0% {
+    visibility: hidden;
+  }
+  24% {
+    visibility: visible;
+    clip-path: inset(0);
+    transform: translateX(var(--x)) scale(1);
+  }
+  36% {
+    clip-path: polygon(0 0, 100% 0, 100% 34%, 94% 34%, 94% 43%, 100% 43%, 100% 100%, 8% 100%, 8% 61%, 0 61%);
+    transform: translateX(calc(var(--x) - 14px)) scale(1.05) skewX(-3deg);
+  }
+  48% {
+    clip-path: inset(0);
+    transform: translateX(calc(var(--x) + 8px)) scale(1.12);
+  }
+  62% {
+    clip-path: inset(22% 0 48% 0);
+    transform: translateX(calc(var(--x) + 34px)) scale(1.2) skewX(5deg);
+  }
+  74%,
+  100% {
+    visibility: hidden;
+  }
+}
+
+/* ---------- Przejście do gry ---------- */
+
+.main-menu--leaving .main-menu__title,
+.main-menu--leaving .main-menu__panel,
+.main-menu--leaving .main-menu__gears,
+.main-menu--leaving::before {
+  opacity: 0;
+  transition: opacity var(--exit-time) ease-in;
+  animation: none;
+}
+
+/* ---------- Niskie ekrany i ograniczone animacje ---------- */
+
+@media (max-height: 620px) {
+  .main-menu {
+    gap: 20px;
+    padding-top: 20px;
+  }
+
+  .main-menu__title {
+    font-size: clamp(44px, 16vh, 96px);
+  }
+
+  .main-menu__button {
+    height: 60px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .main-menu::before,
+  .main-menu__gear,
+  .main-menu__letter,
+  .main-menu__panel {
+    animation: none;
+  }
+
+  .main-menu--glitch .main-menu__panel {
+    animation: main-menu-shake var(--glitch-time) steps(1) both;
+  }
+
+  .main-menu__gear--left,
+  .main-menu__gear--right {
+    transform: rotate(6.43deg);
+  }
+}

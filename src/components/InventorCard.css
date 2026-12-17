@@ -1,0 +1,65 @@
+.inventor-card {
+  width: 480px;
+  height: 400px;
+  display: flex;
+  align-items: stretch;
+  background-color: black;
+  overflow: hidden;
+  position: relative;
+  box-shadow:
+    0 0 30px -7px rgba(0, 0, 0, 0.85),
+    inset 0 0 0 2px rgba(255, 255, 255, 0.04);
+}
+
+.inventor-card::after {
+    content: '';
+    height: 100%;
+    width: 100%;
+    position: absolute;
+    background-image: url("../assets/textures/wood.jpg");
+    opacity: 0.5;
+}
+
+.red-team {
+    background-image: linear-gradient(to right, #000000, #291217, #4c1921, #702028, #942929);
+}
+
+.inventor-card__points {
+  width: 180px;
+  padding: 28px 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  align-items: center;
+  z-index: 1;
+}
+
+.inventor-card__content {
+  flex: 1;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  z-index: 1;
+}
+
+.inventor-card__image-wrapper {
+  width: 360px;
+  height: 360px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+  filter: brightness(90%);
+}
+
+.inventor-card__image {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  filter:
+    drop-shadow(0 12px 24px rgba(0,0,0,0.45))
+    contrast(1.05)
+    saturate(0.95);
+  user-select: none;
+  -webkit-user-drag: none;
+}

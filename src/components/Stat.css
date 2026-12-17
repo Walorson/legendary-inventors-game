@@ -1,0 +1,44 @@
+.stat {
+  width: 105px;
+  height: 62px;
+  display: flex;
+  border: 2px groove rgb(68, 64, 64);
+  border-radius: 5px;
+  overflow: hidden;
+  box-sizing: border-box;
+  user-select: none;
+  -moz-user-select: none;
+}
+
+.stat__iconPanel {
+  width: 40px;
+  background: #575757;
+  border-right: 2px groove rgb(68, 64, 64);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stat__iconPanel img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  -webkit-user-drag: none;
+  background-image: url("../assets/textures/icon_background.png");
+}
+
+.stat__valuePanel {
+  flex: 1;
+  background-image: url("../assets/textures/point_background.png");
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stat__value {
+  color: #fdfdfd;
+  font-size: 2rem;
+  line-height: 1;
+  font-family: sans-serif;
+}

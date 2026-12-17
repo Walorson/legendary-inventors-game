@@ -1,15 +1,13 @@
-import './App.css'
-import InventorCard from './components/InventorCard'
-import Stat from './components/Stat'
+import { useState } from "react";
+import "./App.css";
+import MainMenu from "./components/MainMenu";
+import Game from "./components/Game";
 
 function App() {
-  return (
-    <>
-      <h1>LEGENDARY INVENTORS</h1>
-      <p>Work in progress...</p>
-      <InventorCard />
-    </>
-  )
+  const [screen, setScreen] = useState("menu");
+
+  if (screen === "game") return <Game />;
+  return <MainMenu onPlay={() => setScreen("game")} />;
 }
 
-export default App
+export default App;

@@ -1,0 +1,219 @@
+.invention-card {
+    width: 650px;
+    max-width: 100%;
+    min-height: 300px;
+
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+
+    position: relative;
+    box-sizing: border-box;
+    overflow: hidden;
+
+    user-select: none;
+
+    background:
+        radial-gradient(
+            ellipse at 85% 50%,
+            #b17b3d66,
+            transparent 65%
+        ),
+        linear-gradient(
+            90deg,
+            #21150e,
+            #50331e 55%,
+            #80532e
+        );
+
+    border: 3px solid #a17b45;
+    border-radius: 6px;
+
+    box-shadow:
+        inset 0 0 35px #0009,
+        0 0 0 3px #20150d,
+        0 8px 20px #0006;
+
+    font-family: Georgia, "Times New Roman", serif;
+}
+
+/* Wewnętrzne złote obramowanie */
+
+.invention-card::before {
+    content: "";
+    position: absolute;
+    inset: 6px;
+    border: 1px solid #cba46b66;
+    border-radius: 2px;
+    pointer-events: none;
+    z-index: 1;
+}
+
+/* Delikatna tekstura powierzchni */
+
+.invention-card::after {
+    content: '';
+    height: 100%;
+    width: 100%;
+    position: absolute;
+    background-image: url("../assets/textures/invetion_background.jpg");
+    opacity: 0.7;
+}
+
+/* Lewa strona */
+
+.invention-card__requirements {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+
+    padding: 20px;
+    z-index: 1;
+}
+
+.invention-card__row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 54px;
+}
+
+/* Pionowy panel ikony */
+
+.invention-card__icon {
+    width: 32px;
+    height: 54px;
+    flex-shrink: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: linear-gradient(
+        135deg,
+        #463321,
+        #1c130d
+    );
+
+    border: 1px solid #a17b45;
+    border-radius: 3px;
+
+    box-shadow:
+        inset 0 0 8px #0008,
+        0 2px 4px #0005;
+}
+
+.invention-card__icon img {
+    width: 85%;
+    height: 85%;
+    object-fit: contain;
+    -webkit-user-drag: none;
+}
+
+/* Kontener na klocki */
+
+.invention-card__slots {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+/* Pojedyncze pole na klocek */
+
+.invention-card__slot {
+    width: 43px;
+    aspect-ratio: 1 / 1;
+    box-sizing: border-box;
+
+    background: linear-gradient(
+        145deg,
+        #1b110b,
+        #513721
+    );
+
+    border: 2px solid #9d7747;
+    border-radius: 3px;
+
+    box-shadow:
+        inset 3px 3px 7px #000a,
+        inset -2px -2px 4px #ffffff12,
+        0 2px 3px #0006;
+}
+
+/* Prawa strona */
+
+.invention-card__preview {
+    position: relative;
+
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: space-between;
+
+    min-width: 0;
+}
+
+/* Nazwa wynalazku */
+
+.invention-card__name {
+    position: relative;
+    z-index: 2;
+
+    margin-right: 5px;
+    margin-top: 2px;
+    color: #f4dfb6;
+
+    font-size: 28px;
+    font-weight: bold;
+    font-style: italic;
+    text-transform: uppercase;
+    text-align: right;
+    letter-spacing: 2px;
+
+    text-shadow:
+        1px 3px 3px #000,
+        0 0 15px #e5b35b33;
+}
+
+/* Grafika wynalazku */
+
+.invention-card__image {
+    position: absolute;
+
+    width: 100%;
+    height: 100%;
+
+    right: 0;
+    bottom: 0;
+    z-index: 1;
+
+    -webkit-user-drag: none;
+    mask-image: linear-gradient(to right, transparent 0%, black 35%);
+}
+
+.invention-card__era {
+    position: relative;
+    z-index: 2;
+
+    width: 46px;
+    height: 46px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background-image: url("../assets/textures/point_background.png");
+
+    border: 2px solid #c49a5d;
+    border-radius: 4px;
+
+    color: #f5dba5;
+
+    font-size: 24px;
+    font-weight: bold;
+
+    box-shadow:
+        inset 0 0 10px #0008,
+        0 3px 6px #0008;
+}

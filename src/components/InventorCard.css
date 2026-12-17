@@ -1,15 +1,23 @@
 .inventor-card {
-  width: 520px;
-  height: 420px;
+  width: 480px;
+  height: 400px;
   display: flex;
   align-items: stretch;
-  justify-content: space-between;
   background-color: black;
   overflow: hidden;
   position: relative;
   box-shadow:
     0 0 30px -7px rgba(0, 0, 0, 0.85),
     inset 0 0 0 2px rgba(255, 255, 255, 0.04);
+}
+
+.inventor-card::after {
+    content: '';
+    height: 100%;
+    width: 100%;
+    position: absolute;
+    background-image: url("../assets/textures/wood.jpg");
+    opacity: 0.5;
 }
 
 .red-team {
@@ -31,7 +39,6 @@
   display: flex;
   justify-content: flex-end;
   align-items: center;
-  padding-right: 40px;
   z-index: 1;
 }
 
@@ -42,6 +49,7 @@
   align-items: flex-end;
   justify-content: center;
   overflow: hidden;
+  filter: brightness(90%);
 }
 
 .inventor-card__image {
@@ -52,4 +60,6 @@
     drop-shadow(0 12px 24px rgba(0,0,0,0.45))
     contrast(1.05)
     saturate(0.95);
+  user-select: none;
+  -webkit-user-drag: none;
 }

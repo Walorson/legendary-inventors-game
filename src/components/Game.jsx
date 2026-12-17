@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import InventorCard from "./InventorCard";
-// import InventionCard from "./InventionCard"; // TODO: odkomentuj, gdy komponent powstanie
+import InventionCard from "./InventionCard";
 import "./Game.css";
 
 import electricity from "../assets/icons/electricity.png";
@@ -50,10 +50,41 @@ const PLAYERS = Array.from({ length: PLAYER_COUNT }, (_, i) => ({
 // Gracz siedzący przy tym ekranie (duży panel po prawej)
 const MY_PLAYER_ID = 1;
 
-const INVENTIONS = Array.from({ length: 9 }, (_, i) => ({
-  id: i + 1,
-  name: `Wynalazek ${i + 1}`,
-}));
+// Pula wynalazków do losowania.
+// requirements: [elektryczność, mechanika, chemia, matematyka]
+// Dopisz `image`, gdy będzie grafika. Bez niej karta pokaże domyślny ogień.
+const INVENTIONS = [
+  { id: "fire", name: "Ogień", era: "I", requirements: [0, 1, 2, 0] },
+  { id: "wheel", name: "Koło", era: "I", requirements: [0, 2, 0, 1] },
+  { id: "lever", name: "Dźwignia", era: "I", requirements: [0, 2, 0, 2] },
+  { id: "abacus", name: "Liczydło", era: "I", requirements: [0, 1, 0, 3] },
+  { id: "sundial", name: "Zegar słoneczny", era: "I", requirements: [0, 1, 0, 2] },
+  { id: "compass", name: "Kompas", era: "II", requirements: [1, 2, 0, 1] },
+  { id: "gunpowder", name: "Proch", era: "II", requirements: [0, 1, 4, 0] },
+  { id: "printing-press", name: "Prasa drukarska", era: "II", requirements: [0, 4, 1, 1] },
+  { id: "telescope", name: "Teleskop", era: "II", requirements: [0, 2, 1, 3] },
+  { id: "pendulum-clock", name: "Zegar wahadłowy", era: "II", requirements: [0, 3, 0, 3] },
+  { id: "steam-engine", name: "Maszyna parowa", era: "III", requirements: [0, 4, 2, 2] },
+  { id: "battery", name: "Bateria", era: "III", requirements: [3, 0, 3, 1] },
+  { id: "telegraph", name: "Telegraf", era: "III", requirements: [3, 2, 0, 2] },
+  { id: "dynamite", name: "Dynamit", era: "III", requirements: [0, 1, 4, 2] },
+  { id: "telephone", name: "Telefon", era: "III", requirements: [4, 2, 0, 2] },
+  { id: "light-bulb", name: "Żarówka", era: "III", requirements: [4, 1, 2, 1] },
+  { id: "radio", name: "Radio", era: "III", requirements: [4, 1, 0, 3] },
+  { id: "airplane", name: "Samolot", era: "III", requirements: [1, 4, 1, 4] },
+];
+
+const BOARD_SIZE = 9;
+
+// Zwraca `count` różnych, losowych elementów listy (tasowanie Fishera-Yatesa)
+function drawRandom(list, count) {
+  const pool = [...list];
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool.slice(0, count);
+}
 
 const DISCARD_SLOTS = 5;
 
@@ -265,6 +296,8 @@ function TurnQueue({ players, onEndTurn }) {
 
 export default function Game() {
   const [currentIndex, setCurrentIndex] = useState(0);
+  // Losowanie raz, przy wejściu do gry (zmiana tury nie tasuje planszy)
+  const [boardInventions] = useState(() => drawRandom(INVENTIONS, BOARD_SIZE));
 
   // Aktywny gracz jest pierwszy z lewej, a po swojej turze trafia na koniec
   const queue = [
@@ -291,10 +324,16 @@ export default function Game() {
         <TurnQueue players={queue} onEndTurn={endTurn} />
 
         <section className="game-panel game-board" aria-label="Wynalazki">
-          {INVENTIONS.map((invention) => (
+          {boardInventions.map((invention) => (
             <div className="game-board__slot" key={invention.id}>
-              {/* TODO: zamień na <InventionCard invention={invention} /> */}
-              <span className="game-board__placeholder">{invention.name}</span>
+              <FitBox>
+                <InventionCard
+                  name={invention.name}
+                  image={invention.image}
+                  era={invention.era}
+                  requirements={invention.requirements}
+                />
+              </FitBox>
             </div>
           ))}
         </section>

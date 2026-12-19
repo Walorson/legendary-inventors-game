@@ -1,75 +1,99 @@
 import { useEffect, useRef, useState } from "react";
 import "./MainMenu.css";
 
+import background from "../assets/menu/menu-background.jpg";
+import backgroundScary from "../assets/menu/menu-background-scary.jpg";
+import backgroundScary2 from "../assets/menu/menu-background-scary2.jpg";
+import menuMusic from "../assets/menu/menu-music.mp3";
+
 /* ---------- Do uzupełnienia ---------- */
 
-const GAME_TITLE = "Wynalazcy";
+const GAME_TITLE = "Legendarni Wynalazcy";
 
 const AUTHORS = ["Imię i nazwisko"];
 
-// Zjawy losują się z tej listy, możesz dopisać kolejne zdjęcia
-const INVENTOR_IMAGES = [
-  "https://upload.wikimedia.org/wikipedia/commons/d/d4/N.Tesla.JPG",
-];
+/* ---------- Ustawienia (w milisekundach) ---------- */
 
-/* ---------- Ustawienia efektu glitch (w milisekundach) ---------- */
+// Drobny glitch co kilka sekund, a co któryś raz straszny wariant obrazu
+const GLITCH_MIN_DELAY = 2500;
+const GLITCH_MAX_DELAY = 6000;
+const MINOR_DURATION = 380; // tyle samo co --minor-time w MainMenu.css
+const MAJOR_DURATION = 1150; // tyle samo co --major-time w MainMenu.css
+const MAJOR_CHANCE = 0.35;
 
-const GLITCH_MIN_DELAY = 5000;
-const GLITCH_MAX_DELAY = 11000;
-const GLITCH_DURATION = 620; // tyle samo co --glitch-time w MainMenu.css
-const EXIT_DURATION = 450; // tyle samo co --exit-time w MainMenu.css
+const EXIT_DURATION = 900; // tyle samo co --exit-time w MainMenu.css
+const MUSIC_VOLUME = 0.55;
 
-const GHOST_POSITIONS = ["left", "center", "right"];
-const GLITCH_STORAGE_KEY = "menu-glitch";
+const STORAGE = { glitch: "menu-glitch", music: "menu-music" };
 
-const randomItem = (list) => list[Math.floor(Math.random() * list.length)];
+// Straszne warianty tła; przy dużym glitchu losuje się jeden z nich
+const SCARY_BACKGROUNDS = [backgroundScary, backgroundScary2];
 
-function readGlitchSetting() {
+// Data i godzina na kamerze zmieniają się co tyle (losowo z przedziału)
+const DATE_MIN_DELAY = 2500;
+const DATE_MAX_DELAY = 5500;
+const SCRAMBLE_STEPS = 9;
+const SCRAMBLE_STEP_TIME = 45;
+
+/* ---------- Ustawienia zapisane w przeglądarce ---------- */
+
+function readSetting(key, fallback) {
   try {
-    const saved = localStorage.getItem(GLITCH_STORAGE_KEY);
+    const saved = localStorage.getItem(key);
     if (saved !== null) return saved === "on";
   } catch {
     // brak dostępu do localStorage: zostaje ustawienie domyślne
   }
-  // Domyślnie wyłączone u osób, które ograniczyły animacje w systemie
-  return !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  return fallback;
 }
 
-// Co kilka sekund zwraca na chwilę { image, position }, a poza tym null
+function saveSetting(key, value) {
+  try {
+    localStorage.setItem(key, value ? "on" : "off");
+  } catch {
+    // ustawienie zadziała do odświeżenia strony
+  }
+}
+
+const prefersReducedMotion = () =>
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------- Hooki ---------- */
+
+// null albo { kind: "minor" | "major", scary: numer strasznego wariantu }
 function useGlitch(enabled) {
   const [glitch, setGlitch] = useState(null);
-  const loadedImages = useRef([]);
 
-  // Wczytaj zdjęcia wcześniej, żeby zjawa pojawiała się od razu
+  // Wczytaj straszne warianty wcześniej, żeby pojawiały się od razu
   useEffect(() => {
-    INVENTOR_IMAGES.forEach((src) => {
-      const img = new Image();
-      img.onload = () => {
-        if (!loadedImages.current.includes(src)) loadedImages.current.push(src);
-      };
-      img.src = src;
+    SCARY_BACKGROUNDS.forEach((src) => {
+      new Image().src = src;
     });
   }, []);
 
   useEffect(() => {
     if (!enabled) return undefined;
     let timer;
+    let count = 0;
 
     const schedule = () => {
       const delay =
         GLITCH_MIN_DELAY + Math.random() * (GLITCH_MAX_DELAY - GLITCH_MIN_DELAY);
       timer = setTimeout(() => {
-        // Nie strasz, gdy karta przeglądarki jest w tle
+        // pierwszy zawsze drobny, potem czasem straszny
+        const kind = count > 0 && Math.random() < MAJOR_CHANCE ? "major" : "minor";
+        count += 1;
+        // nie strasz, gdy karta przeglądarki jest w tle
         if (!document.hidden) {
-          setGlitch({
-            image: randomItem(loadedImages.current),
-            position: randomItem(GHOST_POSITIONS),
-          });
+          setGlitch({ kind, scary: Math.floor(Math.random() * SCARY_BACKGROUNDS.length) });
         }
-        timer = setTimeout(() => {
-          setGlitch(null);
-          schedule();
-        }, GLITCH_DURATION);
+        timer = setTimeout(
+          () => {
+            setGlitch(null);
+            schedule();
+          },
+          kind === "major" ? MAJOR_DURATION : MINOR_DURATION
+        );
       }, delay);
     };
 
@@ -83,19 +107,217 @@ function useGlitch(enabled) {
   return glitch;
 }
 
+// Muzyka w pętli. Przeglądarki nie pozwalają grać przed pierwszym kliknięciem
+// albo klawiszem, więc wtedy czeka na pierwszą interakcję.
+function useMenuMusic(enabled, fadeOut) {
+  const audioRef = useRef(null);
+
+  useEffect(() => {
+    const audio = new Audio(menuMusic);
+    audio.loop = true;
+    audio.volume = MUSIC_VOLUME;
+    audioRef.current = audio;
+    return () => {
+      audio.pause();
+      audio.removeAttribute("src");
+      audio.load();
+    };
+  }, []);
+
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!enabled || fadeOut) {
+      if (!fadeOut) audio.pause();
+      return undefined;
+    }
+
+    const removeListeners = () => {
+      window.removeEventListener("pointerdown", start);
+      window.removeEventListener("keydown", start);
+    };
+    function start() {
+      audio.volume = MUSIC_VOLUME;
+      audio.play().then(removeListeners).catch(() => {
+        // jeszcze nie wolno; spróbuje przy następnej interakcji
+      });
+    }
+
+    start();
+    window.addEventListener("pointerdown", start);
+    window.addEventListener("keydown", start);
+    return removeListeners;
+  }, [enabled, fadeOut]);
+
+  // Przy wejściu do gry muzyka płynnie cichnie
+  useEffect(() => {
+    if (!fadeOut) return undefined;
+    const audio = audioRef.current;
+    const startVolume = audio.volume;
+    const startTime = performance.now();
+    let frame;
+    const step = (now) => {
+      const progress = Math.min(1, (now - startTime) / EXIT_DURATION);
+      audio.volume = startVolume * (1 - progress);
+      if (progress < 1) frame = requestAnimationFrame(step);
+      else audio.pause();
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [fadeOut]);
+}
+
+/* ---------- Efekty obrazu ---------- */
+
+// Szum jak na starej kamerze: mała kanwa z losowymi pikselami, rozciągnięta na ekran
+function Noise() {
+  const canvasRef = useRef(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const context = canvas.getContext("2d");
+    const { width, height } = canvas;
+    const image = context.createImageData(width, height);
+    const pixels = new Uint32Array(image.data.buffer);
+    let frame;
+    let last = 0;
+
+    const draw = (now) => {
+      frame = requestAnimationFrame(draw);
+      if (now - last < 45 || document.hidden) return; // około 22 klatek na sekundę
+      last = now;
+      for (let i = 0; i < pixels.length; i++) {
+        const v = (Math.random() * 255) | 0;
+        pixels[i] = (255 << 24) | (v << 16) | (v << 8) | v;
+      }
+      context.putImageData(image, 0, 0);
+    };
+
+    if (prefersReducedMotion()) draw(Infinity);
+    else frame = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
+  return <canvas className="main-menu__noise" ref={canvasRef} width="320" height="180" />;
+}
+
+/* ---------- Losowa data i godzina na kamerze ---------- */
+
+const pad = (number, length = 2) => String(number).padStart(length, "0");
+const randomInt = (min, max) => min + Math.floor(Math.random() * (max - min + 1));
+
+// Epoki, z których losuje się rok (ujemny = przed naszą erą)
+const YEAR_RANGES = [
+  [-40000, -3000], // prehistoria
+  [-3000, 476], // starożytność
+  [476, 1800], // dawne czasy
+  [1800, 1990], // epoka wynalazków
+  [1990, 2026], // teraźniejszość
+  [2027, 2400], // niedaleka przyszłość
+  [2400, 99999], // daleka przyszłość
+];
+
+function randomTimestamp() {
+  const [from, to] = YEAR_RANGES[randomInt(0, YEAR_RANGES.length - 1)];
+  const year = randomInt(from, to) || 1;
+  const date = `${pad(randomInt(1, 28))}.${pad(randomInt(1, 12))}.${
+    year < 0 ? `${-year} P.N.E.` : pad(year, 4)
+  }`;
+  const time = `${pad(randomInt(0, 23))}:${pad(randomInt(0, 59))}:${pad(randomInt(0, 59))}`;
+  return `${date} ${time}`;
+}
+
+// Litery i cyfry podmieniane w trakcie "przeskakiwania" daty
+const NOISE_CHARS = "0123456789#%&@$▒░";
+
+function scrambled(target, revealed) {
+  return [...target]
+    .map((char, i) =>
+      i < revealed || char === " " || char === "." || char === ":"
+        ? char
+        : NOISE_CHARS[randomInt(0, NOISE_CHARS.length - 1)]
+    )
+    .join("");
+}
+
+// Napisy jak na obrazie z kamery. Data i godzina co chwilę przeskakują
+// na losowe (od prehistorii po daleką przyszłość), także przy każdym glitchu.
+function CameraOverlay({ glitch }) {
+  const [stamp, setStamp] = useState(randomTimestamp);
+  const [isScrambling, setIsScrambling] = useState(false);
+  const scrambleRef = useRef(null);
+
+  // Przeskok: przez chwilę losowe znaki, potem odsłania się nowa data od lewej
+  const jump = () => {
+    clearInterval(scrambleRef.current);
+    const target = randomTimestamp();
+    let step = 0;
+    setIsScrambling(true);
+    scrambleRef.current = setInterval(() => {
+      step += 1;
+      const revealed = Math.round((step / SCRAMBLE_STEPS) * target.length);
+      setStamp(scrambled(target, revealed));
+      if (step >= SCRAMBLE_STEPS) {
+        clearInterval(scrambleRef.current);
+        setStamp(target);
+        setIsScrambling(false);
+      }
+    }, SCRAMBLE_STEP_TIME);
+  };
+  const jumpRef = useRef(jump);
+  useEffect(() => {
+    jumpRef.current = jump;
+  });
+
+  // Sama z siebie co kilka sekund
+  useEffect(() => {
+    if (prefersReducedMotion()) return undefined;
+    let timer;
+    const schedule = () => {
+      timer = setTimeout(() => {
+        jumpRef.current();
+        schedule();
+      }, randomInt(DATE_MIN_DELAY, DATE_MAX_DELAY));
+    };
+    schedule();
+    return () => {
+      clearTimeout(timer);
+      clearInterval(scrambleRef.current);
+    };
+  }, []);
+
+  // I przy każdym glitchu obrazu
+  useEffect(() => {
+    if (!glitch) return undefined;
+    const timer = setTimeout(() => jumpRef.current(), 0);
+    return () => clearTimeout(timer);
+  }, [glitch]);
+
+  return (
+    <div className="main-menu__osd" aria-hidden="true">
+      <span className="main-menu__osd-rec">REC</span>
+      <span className="main-menu__osd-cam">CAM 03 · LABORATORIUM</span>
+      <span
+        className={`main-menu__osd-time ${isScrambling ? "main-menu__osd-time--jump" : ""}`}
+      >
+        {stamp}
+      </span>
+    </div>
+  );
+}
+
 /* ---------- Części menu ---------- */
 
 function Title({ text }) {
+  let index = 0;
   return (
-    <h1 className="main-menu__title" data-text={text} aria-label={text}>
-      {[...text].map((letter, i) => (
-        <span
-          className="main-menu__letter"
-          style={{ "--i": i }}
-          aria-hidden="true"
-          key={i}
-        >
-          {letter === " " ? "\u00A0" : letter}
+    <h1 className="main-menu__title" aria-label={text}>
+      {text.split(" ").map((word) => (
+        <span className="main-menu__word" data-text={word} aria-hidden="true" key={word}>
+          {[...word].map((letter) => (
+            <span className="main-menu__letter" style={{ "--i": index++ }} key={index}>
+              {letter}
+            </span>
+          ))}
         </span>
       ))}
     </h1>
@@ -114,15 +336,34 @@ function MenuButton({ primary = false, children, ...props }) {
   );
 }
 
+function Switch({ checked, onChange, children }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      className="main-menu__switch"
+      onClick={onChange}
+    >
+      {children}
+    </button>
+  );
+}
+
 /* ---------- Menu główne ---------- */
 
 export default function MainMenu({ onPlay }) {
   const [view, setView] = useState("main"); // "main" | "options" | "authors"
-  const [glitchEnabled, setGlitchEnabled] = useState(readGlitchSetting);
+  const [glitchEnabled, setGlitchEnabled] = useState(() =>
+    readSetting(STORAGE.glitch, !prefersReducedMotion())
+  );
+  const [musicEnabled, setMusicEnabled] = useState(() => readSetting(STORAGE.music, true));
   const [isLeaving, setIsLeaving] = useState(false);
-  const glitch = useGlitch(glitchEnabled && !isLeaving);
 
-  // Po kliknięciu "Graj" menu gaśnie, a potem włącza się gra
+  const glitch = useGlitch(glitchEnabled && !isLeaving);
+  useMenuMusic(musicEnabled, isLeaving);
+
+  // Po kliknięciu "Graj" obraz i muzyka gasną, a potem włącza się gra
   useEffect(() => {
     if (!isLeaving) return undefined;
     const timer = setTimeout(onPlay, EXIT_DURATION);
@@ -130,13 +371,13 @@ export default function MainMenu({ onPlay }) {
   }, [isLeaving, onPlay]);
 
   const toggleGlitch = () => {
-    const next = !glitchEnabled;
-    setGlitchEnabled(next);
-    try {
-      localStorage.setItem(GLITCH_STORAGE_KEY, next ? "on" : "off");
-    } catch {
-      // ustawienie zadziała do odświeżenia strony
-    }
+    setGlitchEnabled(!glitchEnabled);
+    saveSetting(STORAGE.glitch, !glitchEnabled);
+  };
+
+  const toggleMusic = () => {
+    setMusicEnabled(!musicEnabled);
+    saveSetting(STORAGE.music, !musicEnabled);
   };
 
   return (
@@ -144,75 +385,108 @@ export default function MainMenu({ onPlay }) {
       className={[
         "main-menu",
         glitch && "main-menu--glitch",
+        glitch && `main-menu--glitch-${glitch.kind}`,
         isLeaving && "main-menu--leaving",
       ]
         .filter(Boolean)
         .join(" ")}
+      style={{
+        "--bg": `url(${background})`,
+        "--bg-scary": `url(${SCARY_BACKGROUNDS[glitch?.scary ?? 0]})`,
+      }}
     >
-      <div className="main-menu__gears" aria-hidden="true">
-        <span className="main-menu__gear main-menu__gear--left" />
-        <span className="main-menu__gear main-menu__gear--right" />
-        <span className="main-menu__gear main-menu__gear--center" />
+      {/* obraz: zwykły, straszny (tylko w glitchu) i przesunięte paski zakłóceń */}
+      <div className="main-menu__scene" aria-hidden="true">
+        <img className="main-menu__bg" src={background} alt="" />
+        <img
+          className="main-menu__bg main-menu__bg--scary"
+          src={SCARY_BACKGROUNDS[glitch?.scary ?? 0]}
+          alt=""
+        />
+        <span className="main-menu__slice main-menu__slice--red" />
+        <span className="main-menu__slice main-menu__slice--cyan" />
+        <span className="main-menu__slice main-menu__slice--plain" />
+        <span className="main-menu__lightning" />
       </div>
 
-      <Title text={GAME_TITLE} />
+      <Noise />
+      <div className="main-menu__tv" aria-hidden="true" />
+      <CameraOverlay glitch={glitch} />
 
-      <main className="main-menu__panel">
-        {view === "main" && (
-          <nav className="main-menu__view" aria-label="Menu główne">
-            <MenuButton
-              primary
-              disabled={isLeaving}
-              onClick={() => setIsLeaving(true)}
-            >
-              Graj
-            </MenuButton>
-            <MenuButton onClick={() => setView("options")}>Opcje</MenuButton>
-            <MenuButton onClick={() => setView("authors")}>Autorzy</MenuButton>
-          </nav>
-        )}
+      <div className="main-menu__content">
+        <Title text={GAME_TITLE} />
 
-        {view === "options" && (
-          <section className="main-menu__view">
-            <h2 className="main-menu__heading">Opcje</h2>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={glitchEnabled}
-              className="main-menu__switch"
-              onClick={toggleGlitch}
-            >
-              Glitch i zjawy
-            </button>
-            <MenuButton autoFocus onClick={() => setView("main")}>
-              Wróć
-            </MenuButton>
-          </section>
-        )}
+        <main className="main-menu__panel">
+          {view === "main" && (
+            <nav className="main-menu__view" aria-label="Menu główne">
+              <MenuButton primary disabled={isLeaving} onClick={() => setIsLeaving(true)}>
+                Graj
+              </MenuButton>
+              <MenuButton onClick={() => setView("options")}>Opcje</MenuButton>
+              <MenuButton onClick={() => setView("authors")}>Autorzy</MenuButton>
+            </nav>
+          )}
 
-        {view === "authors" && (
-          <section className="main-menu__view">
-            <h2 className="main-menu__heading">Autorzy</h2>
-            <ul className="main-menu__authors">
-              {AUTHORS.map((author) => (
-                <li key={author}>{author}</li>
-              ))}
-            </ul>
-            <MenuButton autoFocus onClick={() => setView("main")}>
-              Wróć
-            </MenuButton>
-          </section>
-        )}
-      </main>
+          {view === "options" && (
+            <section className="main-menu__view">
+              <h2 className="main-menu__heading">Opcje</h2>
+              <Switch checked={musicEnabled} onChange={toggleMusic}>
+                Muzyka
+              </Switch>
+              <Switch checked={glitchEnabled} onChange={toggleGlitch}>
+                Zakłócenia i straszny obraz
+              </Switch>
+              <MenuButton autoFocus onClick={() => setView("main")}>
+                Wróć
+              </MenuButton>
+            </section>
+          )}
 
-      {glitch?.image && (
-        <div
-          className={`main-menu__ghost main-menu__ghost--${glitch.position}`}
-          aria-hidden="true"
-        >
-          <img src={glitch.image} alt="" />
-        </div>
-      )}
+          {view === "authors" && (
+            <section className="main-menu__view">
+              <h2 className="main-menu__heading">Autorzy</h2>
+              <ul className="main-menu__authors">
+                {AUTHORS.map((author) => (
+                  <li key={author}>{author}</li>
+                ))}
+              </ul>
+              <MenuButton autoFocus onClick={() => setView("main")}>
+                Wróć
+              </MenuButton>
+            </section>
+          )}
+        </main>
+      </div>
+
+      <button
+        type="button"
+        className="main-menu__sound"
+        aria-pressed={musicEnabled}
+        aria-label={musicEnabled ? "Wycisz muzykę" : "Włącz muzykę"}
+        title={musicEnabled ? "Wycisz muzykę" : "Włącz muzykę"}
+        onClick={toggleMusic}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" />
+          {musicEnabled ? (
+            <path
+              d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+          ) : (
+            <path
+              d="M16 9l5 6M21 9l-5 6"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+          )}
+        </svg>
+      </button>
     </div>
   );
 }

@@ -3,16 +3,17 @@
 /* ---------- Strona ---------- */
 
 .game {
-  /* kolory */
-  --ink: #15191a;
-  --panel: #20272a;
-  --plate: #2b3437;
-  --socket: #171c1e;
-  --brass: #dca44c;
-  --lamp: #ffc879;
-  --text: #f3ebde;
-  --text-muted: #a9aca4;
-  --line: rgba(243, 235, 222, 0.09);
+  /* kolory: burzowa noc, światło żarówki i błyskawicy (jak w menu) */
+  --ink: #07090c;
+  --panel: #10141a;
+  --plate: #1a2029;
+  --socket: #0b0e13;
+  --brass: #e0a84e;
+  --lamp: #ffcf80;
+  --spark: #a9c4ff;
+  --text: #f1ece2;
+  --text-muted: #9ca3ad;
+  --line: rgba(255, 255, 255, 0.06);
 
   /* kroje pisma */
   --font-display: "Poltawski Nowy", Georgia, serif;
@@ -39,10 +40,54 @@
 
   color: var(--text);
   font-family: var(--font-body);
-  /* poświata pieca pod planszą */
+  /* ciepła poświata żarówki od dołu */
   background:
-    radial-gradient(ellipse 48% 42% at 50% 104%, rgba(226, 128, 56, 0.62), transparent 100%),
+    radial-gradient(ellipse 46% 38% at 50% 106%, rgba(224, 150, 60, 0.34), transparent 100%),
     var(--ink);
+}
+
+/* burzowe niebo z obrazu menu, mocno przyciemnione, i błyskawica z góry */
+.game::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 60% 45% at 55% -8%, rgba(130, 160, 240, 0.28), transparent 70%),
+    url("../assets/menu/menu-background.jpg") 0% 30% / cover no-repeat;
+  opacity: 0.28;
+  filter: blur(2px) saturate(0.6);
+  pointer-events: none;
+  animation: game-storm 13s linear infinite;
+}
+
+@keyframes game-storm {
+  0%,
+  71%,
+  74%,
+  77%,
+  100% {
+    opacity: 0.28;
+  }
+  72% {
+    opacity: 0.55;
+  }
+  75% {
+    opacity: 0.45;
+  }
+}
+
+/* ziarno, delikatne linie obrazu i winieta jak w menu: tylko na tle, pod panelami i kartami */
+.game::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background:
+    repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0.16) 0 1px, transparent 1px 3px),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse at center, transparent 60%, rgba(0, 0, 0, 0.55) 100%);
+  pointer-events: none;
 }
 
 /* tylko elementy strony gry, żeby nie zmieniać wymiarów InventorCard i Stat */
@@ -76,6 +121,9 @@
   aspect-ratio: 1;
   margin-bottom: calc(-12.5% - var(--gap));
   background: var(--gear) center / contain no-repeat;
+  /* przyciemnione, żeby pasowały do nocnej sceny */
+  opacity: 0.5;
+  filter: brightness(0.75) saturate(0.8);
   animation: game-turn 90s linear infinite;
 }
 
@@ -101,7 +149,10 @@
   min-height: 0;
   background: var(--panel);
   border-radius: var(--radius);
-  box-shadow: inset 0 1px 0 var(--line);
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 10px 30px rgba(0, 0, 0, 0.45);
 }
 
 /* ---------- Nagłówek gracza ---------- */

@@ -1,0 +1,111 @@
+/* Podgląd patentu na środku ekranu. Leży wewnątrz .game (kolory, kroje). */
+
+.patent-preview,
+.patent-preview [class^="patent-preview"] {
+  box-sizing: border-box;
+}
+
+.patent-preview {
+  position: fixed;
+  z-index: 60;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(40, 28, 12, 0.82),
+    rgba(8, 10, 11, 0.94) 70%
+  );
+  animation: patent-preview-fade 0.25s ease-out;
+}
+
+@keyframes patent-preview-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.patent-preview__dialog {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  width: min(100%, 660px);
+}
+
+.patent-preview__close {
+  align-self: flex-end;
+  height: 38px;
+  padding: 0 18px;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 500;
+  background: var(--plate);
+  border: 0;
+  border-radius: 99px;
+  cursor: pointer;
+}
+
+.patent-preview__close:hover {
+  background: #3b474b;
+}
+
+.patent-preview__close:focus-visible,
+.patent-preview__stage:focus-visible {
+  outline: 2px solid var(--lamp);
+  outline-offset: 6px;
+}
+
+.patent-preview__stage {
+  width: 100%;
+  padding: 6% 0;
+  border-radius: 12px;
+  cursor: grab;
+  perspective: 1600px;
+  touch-action: none;
+  user-select: none;
+  animation: patent-preview-in 0.5s cubic-bezier(0.2, 1.2, 0.4, 1);
+}
+
+.patent-preview__stage.is-dragging {
+  cursor: grabbing;
+}
+
+@keyframes patent-preview-in {
+  from {
+    opacity: 0;
+    transform: translateY(30px) scale(0.85);
+  }
+}
+
+.patent-preview__card {
+  width: min(100%, calc(62vh * 1.6));
+  margin: 0 auto;
+  transform-style: preserve-3d;
+}
+
+.patent-preview__card .patent__body {
+  transition: transform 0.5s cubic-bezier(0.2, 1, 0.4, 1);
+  will-change: transform;
+}
+
+.patent-preview__stage.is-dragging .patent__body {
+  transition: none;
+}
+
+.patent-preview__hint {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 14px;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .patent-preview,
+  .patent-preview__stage {
+    animation: none;
+  }
+}

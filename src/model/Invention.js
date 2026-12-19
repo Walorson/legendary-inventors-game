@@ -10,9 +10,15 @@ const Era = {
 class Invention {
     constructor(name = "fire", era = Era.prehistory, requirements = [1, 1, 1, 1]) {
         this.name = name.toLowerCase();
+        this.displayName = this.name.toDisplayName();
         this.era = era;
         this.requirements = requirements;
     }
 }
+
+String.prototype.toDisplayName = function() 
+{
+    return this.split("-").map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
+} 
 
 export default Invention;

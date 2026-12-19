@@ -51,9 +51,9 @@ function InventionCard({ invention }) {
 
             <div className="invention-card__preview">
 
-                <h2 className="invention-card__name">{invention.name}</h2>
+                <h2 className="invention-card__name">{invention.displayName}</h2>
 
-                <img className="invention-card__image" src={image} alt={invention.name} />
+                <img className="invention-card__image" src={image} alt={invention.displayName} />
 
                 <div className="invention-card__era">{invention.era}</div>
 

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Invention, Era } from "./../model/Invention";
 import InventorCard from "./InventorCard";
 import InventionCard from "./InventionCard";
 import InventionRewards from "./InventionRewards";
@@ -77,25 +78,25 @@ const MY_PLAYER_ID = 1;
 // requirements: [elektryczność, mechanika, chemia, matematyka]
 // Grafika: src/assets/inventions/<era>/<name>.png
 // np. src/assets/inventions/II/Teleskop.png (wielkość liter i polskie znaki muszą się zgadzać)
+// new Invention(nazwa pliku, epoka, [elektryczność, mechanika, chemia, matematyka])
 const INVENTIONS = [
-  { id: "fire", name: "Ogień", era: "I", requirements: [0, 1, 2, 0] },
-  { id: "wheel", name: "Koło", era: "I", requirements: [0, 2, 0, 1] },
-  { id: "lever", name: "Dźwignia", era: "I", requirements: [0, 2, 0, 2] },
-  { id: "abacus", name: "Liczydło", era: "I", requirements: [0, 1, 0, 3] },
-  { id: "sundial", name: "Zegar słoneczny", era: "I", requirements: [0, 1, 0, 2] },
-  { id: "compass", name: "Kompas", era: "II", requirements: [1, 2, 0, 1] },
-  { id: "gunpowder", name: "Proch", era: "II", requirements: [0, 1, 4, 0] },
-  { id: "printing-press", name: "Prasa drukarska", era: "II", requirements: [0, 4, 1, 1] },
-  { id: "telescope", name: "Teleskop", era: "II", requirements: [0, 2, 1, 3] },
-  { id: "pendulum-clock", name: "Zegar wahadłowy", era: "II", requirements: [0, 3, 0, 3] },
-  { id: "steam-engine", name: "Maszyna parowa", era: "III", requirements: [0, 4, 2, 2] },
-  { id: "battery", name: "Bateria", era: "III", requirements: [3, 0, 3, 1] },
-  { id: "telegraph", name: "Telegraf", era: "III", requirements: [3, 2, 0, 2] },
-  { id: "dynamite", name: "Dynamit", era: "III", requirements: [0, 1, 4, 2] },
-  { id: "telephone", name: "Telefon", era: "III", requirements: [4, 2, 0, 2] },
-  { id: "light-bulb", name: "Żarówka", era: "III", requirements: [4, 1, 2, 1] },
-  { id: "radio", name: "Radio", era: "III", requirements: [4, 1, 0, 3] },
-  { id: "airplane", name: "Samolot", era: "III", requirements: [1, 4, 1, 4] },
+  // Era 1: assets/inventions/1/
+  new Invention("boomerang", Era.prehistory, [0, 1, 0, 2]),
+  new Invention("bow", Era.prehistory, [0, 3, 0, 0]),
+  new Invention("ceramics", Era.prehistory, [0, 1, 3, 0]),
+  new Invention("fire", Era.prehistory, [0, 1, 2, 0]),
+  new Invention("hand-axe", Era.prehistory, [0, 2, 0, 0]),
+  new Invention("paintings", Era.prehistory, [0, 0, 2, 1]),
+  new Invention("smoke_signals", Era.prehistory, [0, 1, 1, 1]),
+  new Invention("spear", Era.prehistory, [0, 2, 1, 0]),
+  new Invention("wheel", Era.prehistory, [0, 2, 0, 1]),
+
+  // Era 2: assets/inventions/2/
+  new Invention("bronze", Era.anquity, [0, 1, 3, 1]),
+  new Invention("glass", Era.anquity, [0, 1, 4, 0]),
+  new Invention("iron", Era.anquity, [0, 2, 3, 0]),
+  new Invention("millstone", Era.anquity, [0, 4, 0, 1]),
+  new Invention("writing", Era.anquity, [0, 0, 1, 4]),
 ];
 
 const BOARD_SIZE = 9;

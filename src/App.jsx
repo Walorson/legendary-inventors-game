@@ -16,7 +16,7 @@ function App() {
    <>
       <InventionCard invention={new Invention()} />
       <InventionCard invention={new Invention("Boomerang")} />
-      <InventionCard invention={new Invention("water-mill", 2, [4, 2, 1, 3])} />
+      <InventionCard invention={new Invention("glasses", 3, [4, 2, 1, 3])} />
    </>
   )
 }

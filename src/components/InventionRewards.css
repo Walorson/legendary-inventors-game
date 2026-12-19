@@ -222,3 +222,38 @@ button.rewards__reward:disabled {
     animation: none;
   }
 }
+
+/* kolejka wybierania z udziałami */
+.rewards__picker strong {
+  color: var(--picker, var(--lamp));
+  text-shadow: 0 0 12px color-mix(in srgb, var(--picker, var(--lamp)) 60%, transparent);
+}
+
+.rewards__queue {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rewards__queue-item {
+  padding: 5px 12px;
+  color: var(--text-muted);
+  font-size: 14px;
+  background: var(--plate);
+  border-radius: 99px;
+  box-shadow: inset 3px 0 0 var(--player);
+}
+
+.rewards__queue-item--current {
+  color: var(--ink);
+  font-weight: 600;
+  background: var(--player);
+}
+
+.rewards__queue-item--none {
+  opacity: 0.55;
+}

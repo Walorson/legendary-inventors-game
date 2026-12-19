@@ -17,7 +17,9 @@ const stats = [
     { type: "math", icon: math }
 ];
 
-function InventionCard({ invention }) {
+// slots (opcjonalnie): dla każdej statystyki lista pól, np. [{ color: "#ef7a5f" }, { color, preview: true }]
+// Wypełnione pola dostają kolor gracza (style w Game.css), puste zostają jak były.
+function InventionCard({ invention, slots }) {
 
     const image = images[
         `../assets/inventions/${invention.era}/${invention.name}.png`
@@ -38,9 +40,17 @@ function InventionCard({ invention }) {
                         <div className="invention-card__slots">
                             {Array.from(
                                 { length: invention.requirements[i] ?? 0 },
-                                (_, index) => (
-                                    <div className="invention-card__slot" key={index} />
-                                )
+                                (_, index) => {
+                                    const slot = slots?.[i]?.[index];
+                                    return (
+                                        <div
+                                            className="invention-card__slot"
+                                            key={index}
+                                            data-state={slot ? (slot.preview ? "preview" : "filled") : undefined}
+                                            style={slot ? { "--slot-color": slot.color } : undefined}
+                                        />
+                                    );
+                                }
                             )}
                         </div>
 

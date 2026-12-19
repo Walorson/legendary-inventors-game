@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import PatentCard from "./PatentCard";
+import { eraLabel, inventionTitle } from "./gameLogic";
 import "./PatentPreview.css";
 
 const START = { x: -6, y: -18 };
@@ -86,7 +87,7 @@ export default function PatentPreview({ invention, onClose }) {
         className="patent-preview__dialog"
         role="dialog"
         aria-modal="true"
-        aria-label={`Patent: ${invention.name}, epoka ${invention.era}, wynalazca ${invention.patentedBy}`}
+        aria-label={`Patent: ${inventionTitle(invention)}, epoka ${eraLabel(invention.era)}, wynalazca ${invention.patentedBy}`}
       >
         <button
           type="button"

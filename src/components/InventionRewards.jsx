@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import FitBox from "./FitBox";
 import ItemToken from "./ItemToken";
 import InventionCard from "./InventionCard";
+import { inventionTitle } from "./gameLogic";
 import "./InventionRewards.css";
 
 function RewardContent({ reward }) {
@@ -36,12 +37,14 @@ export default function InventionRewards({
   players,
   currentPickerId,
   isSolo,
+  queue = [], // kolejność wybierania: [{ id, name, color, share }]
   onPick,
   onTakeAll,
 }) {
   const dialogRef = useRef(null);
   const nameOf = (id) => players.find((player) => player.id === id)?.name;
   const picker = nameOf(currentPickerId);
+  const pickerColor = players.find((player) => player.id === currentPickerId)?.color;
 
   // Fokus do okna, żeby klawiatura nie została na zablokowanej planszy
   useEffect(() => {
@@ -56,11 +59,12 @@ export default function InventionRewards({
         aria-modal="true"
         aria-labelledby="rewards-title"
         ref={dialogRef}
+        style={{ "--picker": pickerColor }}
       >
         <header className="rewards__header">
           <p className="rewards__eyebrow">Wynalazek ukończony</p>
           <h2 className="rewards__title" id="rewards-title">
-            {invention.name}
+            {inventionTitle(invention)}
           </h2>
           <p className="rewards__picker" aria-live="polite">
             {isSolo ? (
@@ -73,6 +77,27 @@ export default function InventionRewards({
               </>
             )}
           </p>
+
+          {!isSolo && (
+            <ol className="rewards__queue" aria-label="Kolejność wybierania">
+              {queue.map((entry, index) => (
+                <li
+                  key={entry.id}
+                  className={[
+                    "rewards__queue-item",
+                    entry.id === currentPickerId && "rewards__queue-item--current",
+                    index >= rewards.length && "rewards__queue-item--none",
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
+                  style={{ "--player": entry.color }}
+                >
+                  {entry.name} · {Math.round(entry.share * 100)}%
+                  {index >= rewards.length && " · bez nagrody"}
+                </li>
+              ))}
+            </ol>
+          )}
         </header>
 
         <ul className="rewards__list">

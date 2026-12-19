@@ -4,6 +4,7 @@ import InventionCard from "./InventionCard";
 import { Invention, Era } from "./../model/Invention";
 import InventionRewards from "./InventionRewards";
 import InventionDialog from "./InventionDialog";
+import InventionBurst from "./InventionBurst";
 import FitBox from "./FitBox";
 import ItemToken from "./ItemToken";
 import ItemMenu from "./ItemMenu";
@@ -448,6 +449,9 @@ export default function Game() {
   // Wynalazek otwarty w oknie wkładania klocków
   const [openInventionId, setOpenInventionId] = useState(null);
   const closeInvention = useCallback(() => setOpenInventionId(null), []);
+  // Ukończony wynalazek, który właśnie wybucha (przed oknem nagród)
+  const [burst, setBurst] = useState(null);
+  const closeBurst = useCallback(() => setBurst(null), []);
   // Patent oglądany w powiększeniu
   const [preview, setPreview] = useState(null);
   // Ostatnio zużyte żetony, najnowszy pierwszy
@@ -478,6 +482,8 @@ export default function Game() {
     setOpenInventionId(null);
 
     if (isInventionComplete(invention)) {
+      // najpierw wybuch, okno nagród pokaże się, gdy burst wróci do null
+      setBurst(invention);
       setRewardRound(startRewardRound(invention, activePlayerId, players));
     } else {
       endTurn();
@@ -504,7 +510,7 @@ export default function Game() {
   };
 
   // Otwarte okno (wynalazek, nagrody, patent): reszta gry jest nieaktywna
-  const isBlocked = Boolean(rewardRound || preview || openInventionId);
+  const isBlocked = Boolean(rewardRound || preview || openInventionId || burst);
   useEffect(() => {
     for (const element of gameRef.current.children) {
       element.inert = isBlocked && !element.hasAttribute("data-overlay");
@@ -600,7 +606,16 @@ export default function Game() {
         />
       </aside>
 
-      {rewardRound && (
+      {burst && (
+        <InventionBurst
+          invention={burst}
+          slots={buildSlots(burst, colorOf)}
+          colors={[...new Set(burst.filled.flat())].map(colorOf)}
+          onDone={closeBurst}
+        />
+      )}
+
+      {rewardRound && !burst && (
         <InventionRewards
           invention={rewardRound.invention}
           rewards={rewardRound.rewards}

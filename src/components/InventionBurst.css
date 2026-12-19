@@ -1,0 +1,217 @@
+/* Wybuch ukończonego wynalazku. Leży wewnątrz .game (kolory). */
+
+.burst,
+.burst [class^="burst"] {
+  box-sizing: border-box;
+}
+
+.burst {
+  position: fixed;
+  z-index: 70;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(60, 34, 10, 0.55),
+    rgba(6, 8, 9, 0.9) 70%
+  );
+  animation: burst-dim 0.3s ease-out;
+}
+
+@keyframes burst-dim {
+  from {
+    background-color: transparent;
+    opacity: 0;
+  }
+}
+
+/* przy wybuchu cały ekran lekko się trzęsie */
+.burst--explode {
+  animation: burst-quake 0.45s steps(1) both;
+}
+
+@keyframes burst-quake {
+  0% { transform: translate(14px, -10px); }
+  12% { transform: translate(-16px, 8px); }
+  24% { transform: translate(10px, 12px); }
+  36% { transform: translate(-8px, -12px); }
+  50% { transform: translate(6px, 4px); }
+  66% { transform: translate(-3px, -3px); }
+  100% { transform: none; }
+}
+
+.burst__stage {
+  width: min(70vw, 760px);
+}
+
+.burst__frame {
+  aspect-ratio: 7 / 4;
+}
+
+.burst__card {
+  position: relative;
+  display: block;
+}
+
+/* karta rośnie i rozpryskuje się poza swoje pole, więc nic jej nie przycina */
+.burst .game-fit,
+.burst .game-fit__inner {
+  overflow: visible;
+}
+
+/* ---------- Nadymanie ---------- */
+
+.burst__whole {
+  display: block;
+  transform-origin: 50% 50%;
+  animation:
+    burst-pop-in 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) both,
+    burst-inflate 1.35s cubic-bezier(0.5, 0, 0.9, 0.6) 0.35s both;
+}
+
+@keyframes burst-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+}
+
+/* rośnie skokami, coraz mocniej się trzęsie i rozpycha na boki jak balon */
+@keyframes burst-inflate {
+  0% {
+    transform: scale(1);
+    filter: brightness(1) drop-shadow(0 0 0 rgba(255, 200, 120, 0));
+  }
+  14% { transform: scale(1.07, 1.03) rotate(-0.6deg); }
+  22% { transform: scale(1.04, 1.08) rotate(0.8deg); }
+  34% { transform: scale(1.15, 1.09) translate(-4px, 2px) rotate(-1.4deg); }
+  42% { transform: scale(1.11, 1.17) translate(5px, -3px) rotate(1.6deg); }
+  54% { transform: scale(1.26, 1.18) translate(-8px, 4px) rotate(-2.4deg); }
+  60% { transform: scale(1.2, 1.28) translate(9px, -6px) rotate(2.8deg); }
+  70% { transform: scale(1.38, 1.3) translate(-12px, 6px) rotate(-3.6deg); }
+  76% { transform: scale(1.32, 1.42) translate(12px, -8px) rotate(4deg); }
+  84% { transform: scale(1.52, 1.44) translate(-14px, 8px) rotate(-4.8deg); }
+  90% { transform: scale(1.48, 1.58) translate(15px, -10px) rotate(5deg); }
+  96% { transform: scale(1.66, 1.6) translate(-10px, 6px) rotate(-3deg); }
+  100% {
+    transform: scale(1.75);
+    filter: brightness(2.1) saturate(1.4) drop-shadow(0 0 60px rgba(255, 210, 140, 0.95));
+  }
+}
+
+/* ---------- Wybuch ---------- */
+
+.burst--explode .burst__whole {
+  visibility: hidden;
+  animation: none;
+}
+
+/* każdy odłamek to kopia całej karty przycięta do trójkąta */
+.burst__shard {
+  position: absolute;
+  inset: 0;
+  transform: scale(1.75);
+  filter: brightness(2);
+  animation: burst-fly 1.05s cubic-bezier(0.1, 0.75, 0.3, 1) var(--delay) both;
+}
+
+@keyframes burst-fly {
+  0% {
+    opacity: 1;
+    transform: scale(1.75);
+    filter: brightness(2.4);
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(1.1);
+    filter: brightness(1);
+  }
+}
+
+/* fala uderzeniowa */
+.burst__shockwave {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 40px;
+  height: 40px;
+  margin: -20px 0 0 -20px;
+  border: 6px solid rgba(255, 226, 170, 0.9);
+  border-radius: 50%;
+  box-shadow:
+    0 0 40px rgba(255, 190, 100, 0.8),
+    inset 0 0 30px rgba(255, 190, 100, 0.6);
+  animation: burst-wave 0.9s cubic-bezier(0.1, 0.8, 0.3, 1) both;
+}
+
+@keyframes burst-wave {
+  from {
+    opacity: 1;
+    transform: scale(0.2);
+  }
+  to {
+    opacity: 0;
+    transform: scale(70);
+    border-width: 1px;
+  }
+}
+
+/* iskry */
+.burst__sparks {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+}
+
+.burst__spark {
+  position: absolute;
+  top: calc(var(--size) / -2);
+  left: calc(var(--size) / -2);
+  width: var(--size);
+  height: var(--size);
+  background: #fff;
+  border-radius: 50%;
+  box-shadow:
+    0 0 10px 3px var(--color),
+    0 0 26px 6px color-mix(in srgb, var(--color) 50%, transparent);
+  animation: burst-spark 1s cubic-bezier(0.05, 0.7, 0.3, 1) var(--delay) both;
+}
+
+@keyframes burst-spark {
+  from {
+    opacity: 1;
+    transform: rotate(var(--angle)) translateX(0) scale(1.4);
+  }
+  to {
+    opacity: 0;
+    transform: rotate(var(--angle)) translateX(var(--distance)) scale(0.3);
+  }
+}
+
+/* oślepiający błysk na cały ekran */
+.burst__flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at center, #fff 0 30%, #ffe8c0 60%, #ffcf8a 100%);
+  animation: burst-flash 1.1s ease-out both;
+}
+
+@keyframes burst-flash {
+  0% { opacity: 0; }
+  6% { opacity: 1; }
+  22% { opacity: 0.95; }
+  100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .burst,
+  .burst__whole {
+    animation: none;
+  }
+}

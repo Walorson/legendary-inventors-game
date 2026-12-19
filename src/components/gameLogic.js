@@ -211,9 +211,10 @@ const ERA_NAMES = {
 
 export const eraLabel = (era) => ERA_NAMES[era] ?? String(era);
 
-// Nazwa dla graczy: `title`, a bez niego nazwa pliku, np. "smoke_signals" → "Smoke signals"
+// Nazwa dla graczy: `displayName` z klasy Invention,
+// a gdyby go nie było, nazwa pliku, np. "smoke_signals" → "Smoke signals"
 export function inventionTitle(invention) {
-  if (invention.title) return invention.title;
+  if (invention.displayName) return invention.displayName;
   const text = String(invention.name ?? "").replace(/[_-]+/g, " ");
   return text.charAt(0).toUpperCase() + text.slice(1);
 }

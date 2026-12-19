@@ -181,7 +181,7 @@
 .invention-card__image {
     position: absolute;
 
-    width: 100%;
+    width: 125%;
     height: 100%;
 
     right: 0;
@@ -189,7 +189,7 @@
     z-index: 1;
 
     -webkit-user-drag: none;
-    mask-image: linear-gradient(to right, transparent 0%, black 35%);
+    mask-image: linear-gradient(to right, transparent 0%, black 50%);
 }
 
 .invention-card__era {

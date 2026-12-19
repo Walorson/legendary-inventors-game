@@ -1,3 +1,4 @@
+import { eraLabel, inventionTitle } from "./gameLogic";
 import "./PatentCard.css";
 
 // Numer patentu wyliczony z id, żeby był zawsze ten sam dla danego wynalazku
@@ -13,12 +14,12 @@ export default function PatentCard({ invention, withBack = false, bodyStyle }) {
       <span className="patent__body" style={bodyStyle}>
         <span className="patent__face patent__face--front">
           <span className="patent__eyebrow">Patent</span>
-          <span className="patent__name">{invention.name}</span>
+          <span className="patent__name">{inventionTitle(invention)}</span>
           <span className="patent__rule" />
           <span className="patent__meta">
             <span className="patent__field">
               <span className="patent__label">Epoka</span>
-              <span className="patent__value">{invention.era}</span>
+              <span className="patent__value">{eraLabel(invention.era)}</span>
             </span>
             <span className="patent__field">
               <span className="patent__label">Wynalazca</span>
@@ -31,7 +32,7 @@ export default function PatentCard({ invention, withBack = false, bodyStyle }) {
         {withBack && (
           <span className="patent__face patent__face--back">
             <span className="patent__seal" />
-            <span className="patent__office">Urząd Patentowy</span>
+            <span className="patent__office">Legendarni Wynalazcy</span>
             <span className="patent__serial">Nr {serialOf(invention.id)}</span>
             <span className="patent__shine" />
           </span>

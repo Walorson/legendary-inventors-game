@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Invention, Era } from "./../model/Invention";
 import InventorCard from "./InventorCard";
 import InventionCard from "./InventionCard";
+import { Invention, Era } from "./../model/Invention";
 import InventionRewards from "./InventionRewards";
+import InventionDialog from "./InventionDialog";
 import FitBox from "./FitBox";
 import ItemToken from "./ItemToken";
 import ItemMenu from "./ItemMenu";
@@ -19,6 +20,11 @@ import {
   removeFromBoard,
   flipItem,
   spendItem,
+  placeBlocks,
+  isInventionComplete,
+  buildSlots,
+  inventionTitle,
+  getShares,
 } from "./gameLogic";
 import "./Game.css";
 
@@ -29,16 +35,30 @@ import chainIcon from "../assets/items/chain.svg";
 
 /* ---------- Dane tymczasowe (docelowo z backendu / stanu gry) ---------- */
 
-// Bez pól `name` i `image` InventorCard pokaże swoje wartości domyślne (Tesla).
-// Docelowo: { id: "1-1", name: "Maria Skłodowska-Curie", image: "https://..." }
-const makeInventors = (playerId) =>
-  Array.from({ length: 4 }, (_, i) => ({ id: `${playerId}-${i + 1}` }));
+// Wynalazcy gracza. stats: [elektryczność, mechanika, chemia, matematyka]
+// Bez `name` i `image` InventorCard pokaże swoje wartości domyślne (Tesla).
+// TODO: prawdziwi wynalazcy z imionami, zdjęciami i statystykami
+const INVENTOR_STATS = [
+  [1, 3, 1, 3],
+  [0, 2, 3, 1],
+  [2, 1, 1, 2],
+  [0, 1, 2, 4],
+];
 
-// teamClass trafia do propa `team` w InventorCard (klasa CSS karty)
-const TEAMS = {
-  red: { name: "Czerwoni", teamClass: "red-team" },
-  blue: { name: "Niebiescy", teamClass: "blue-team" },
-};
+const makeInventors = (playerId) =>
+  INVENTOR_STATS.map((stats, i) => ({ id: `${playerId}-${i + 1}`, stats }));
+
+// Każdy gracz gra sam i ma swój kolor (klocki na wynalazkach, poświata nazwy)
+const PLAYER_COLORS = [
+  "#ef7a5f", // miedziany czerwony
+  "#63b3ed", // stalowy niebieski
+  "#8bd17c", // patyna
+  "#b794f4", // fiolet
+  "#4fd1c5", // morski
+  "#f687b3", // róż
+  "#f6ad55", // pomarańcz
+  "#e8d27a", // słoma
+];
 
 // Pula przedmiotów. Przy rozkładaniu planszy każdy wynalazek dostaje z niej 2 losowe żetony.
 // type: do rozpoznawania przedmiotu w logice gry (np. przy użyciu)
@@ -65,19 +85,16 @@ const PLAYER_COUNT = 6;
 const PLAYERS = Array.from({ length: PLAYER_COUNT }, (_, i) => ({
   id: i + 1,
   name: `Gracz ${i + 1}`,
-  team: i % 2 === 0 ? TEAMS.red : TEAMS.blue,
+  color: PLAYER_COLORS[i % PLAYER_COLORS.length],
   inventors: makeInventors(i + 1),
   equipment: [], // przedmioty: na start pusto
-  inventions: [], // ukończone wynalazki (karty)
+  inventions: [], // ukończone wynalazki (patenty)
 }));
 
 // Gracz siedzący przy tym ekranie (duży panel po prawej)
 const MY_PLAYER_ID = 1;
 
 // Pula wynalazków do losowania.
-// requirements: [elektryczność, mechanika, chemia, matematyka]
-// Grafika: src/assets/inventions/<era>/<name>.png
-// np. src/assets/inventions/II/Teleskop.png (wielkość liter i polskie znaki muszą się zgadzać)
 // new Invention(nazwa pliku, epoka, [elektryczność, mechanika, chemia, matematyka])
 const INVENTIONS = [
   // Era 1: assets/inventions/1/
@@ -110,11 +127,9 @@ const VISIBLE_TURNS = 4;
 
 function PlayerHeader({ player }) {
   return (
-    <header className="game-player__header">
+    <header className="game-player__header" style={{ "--player": player.color }}>
+      <span className="game-player__dot" aria-hidden="true" />
       <span className="game-player__name">{player.name}</span>
-      <span className="game-player__team" data-team={player.team.teamClass}>
-        {player.team.name}
-      </span>
     </header>
   );
 }
@@ -128,7 +143,7 @@ function Inventors({ player }) {
             <InventorCard
               inventorName={inventor.name}
               inventorImage={inventor.image}
-              team={player.team.teamClass}
+              stats={inventor.stats}
             />
           </FitBox>
         </div>
@@ -169,7 +184,7 @@ function PatentCollection({ inventions, onOpen }) {
           <button
             type="button"
             className="game-collection__card"
-            aria-label={`Pokaż patent: ${invention.name}`}
+            aria-label={`Pokaż patent: ${inventionTitle(invention)}`}
             onClick={() => onOpen(invention)}
           >
             <PatentCard invention={invention} />
@@ -400,6 +415,7 @@ function TurnQueue({ players, currentIndex, onEndTurn, disabled }) {
             key={`${currentIndex}-${index}`}
             className={`game-queue__item ${index === 0 ? "game-queue__item--active" : ""}`}
             aria-current={index === 0 ? "step" : undefined}
+            style={{ "--player": player.color }}
           >
             <div className="game-queue__player" title={player.name}>
               <span className="game-queue__position">{index + 1}</span>
@@ -429,6 +445,9 @@ export default function Game() {
   const [board, setBoard] = useState(() => dealBoard(INVENTIONS, BOARD_SIZE, ITEMS));
   // Trwające rozdawanie nagród; dopóki nie jest null, gra stoi
   const [rewardRound, setRewardRound] = useState(null);
+  // Wynalazek otwarty w oknie wkładania klocków
+  const [openInventionId, setOpenInventionId] = useState(null);
+  const closeInvention = useCallback(() => setOpenInventionId(null), []);
   // Patent oglądany w powiększeniu
   const [preview, setPreview] = useState(null);
   // Ostatnio zużyte żetony, najnowszy pierwszy
@@ -448,15 +467,21 @@ export default function Game() {
     ...players.slice(0, myIndex),
   ];
 
-  // Tymczasowo: kliknięcie wynalazku = ukończenie go przez aktywnego gracza.
-  // TODO: wywoływać, gdy wszystkie pola wymagań zostaną zapełnione,
-  // a uczestników brać z tego, kto dokładał elementy.
-  const completeInvention = (invention) => {
-    if (rewardRound) return;
-    const participantIds = [activePlayerId];
-    setRewardRound(
-      startRewardRound(invention, participantIds, activePlayerId, players)
-    );
+  const colorOf = (playerId) => players.find((p) => p.id === playerId)?.color;
+
+  // Aktywny gracz wkłada klocki wybranego wynalazcy. Jeśli zapełnił ostatnie pola,
+  // zaczyna się podział nagród (tura skończy się po nim), a jeśli nie, od razu kolejna tura.
+  const placeInventor = (inventionId, inventor) => {
+    const nextBoard = placeBlocks(board, inventionId, activePlayerId, inventor.stats);
+    const invention = nextBoard.find((item) => item?.id === inventionId);
+    setBoard(nextBoard);
+    setOpenInventionId(null);
+
+    if (isInventionComplete(invention)) {
+      setRewardRound(startRewardRound(invention, activePlayerId, players));
+    } else {
+      endTurn();
+    }
   };
 
   // Gdy wszyscy wybrali: nagrody do graczy, wynalazek znika z planszy,
@@ -478,8 +503,8 @@ export default function Game() {
     setDiscard((current) => [item, ...current].slice(0, DISCARD_SLOTS));
   };
 
-  // Okno nagród lub podgląd patentu: reszta gry jest nieaktywna
-  const isBlocked = Boolean(rewardRound || preview);
+  // Otwarte okno (wynalazek, nagrody, patent): reszta gry jest nieaktywna
+  const isBlocked = Boolean(rewardRound || preview || openInventionId);
   useEffect(() => {
     for (const element of gameRef.current.children) {
       element.inert = isBlocked && !element.hasAttribute("data-overlay");
@@ -487,6 +512,17 @@ export default function Game() {
   }, [isBlocked]);
 
   const currentPickerId = rewardRound && getCurrentPicker(rewardRound);
+  const openInvention = board.find((invention) => invention?.id === openInventionId);
+
+  // Kolejka wybierania nagród z udziałami, do pokazania w oknie nagród
+  const rewardQueue =
+    rewardRound &&
+    rewardRound.pickOrder.map((playerId) => ({
+      id: playerId,
+      name: players.find((p) => p.id === playerId)?.name,
+      color: colorOf(playerId),
+      share: getShares(rewardRound.invention).find((s) => s.playerId === playerId)?.share ?? 0,
+    }));
 
   return (
     <div className="game" ref={gameRef}>
@@ -511,10 +547,10 @@ export default function Game() {
                 type="button"
                 className="game-board__slot"
                 key={invention.id}
-                aria-label={`Ukończ wynalazek: ${invention.name}. Nagrody: ${invention.rewardItems
+                aria-label={`Wynalazek: ${inventionTitle(invention)}. Nagrody: ${invention.rewardItems
                   .map((item) => item.name)
                   .join(", ")}`}
-                onClick={() => completeInvention(invention)}
+                onClick={() => setOpenInventionId(invention.id)}
               >
                 <FitBox>
                   <span className="game-board__card">
@@ -524,7 +560,10 @@ export default function Game() {
                         <ItemToken item={item} as="span" key={item.id} />
                       ))}
                     </span>
-                    <InventionCard invention={invention} />
+                    <InventionCard
+                      invention={invention}
+                      slots={buildSlots(invention, colorOf)}
+                    />
                   </span>
                 </FitBox>
               </button>
@@ -569,6 +608,7 @@ export default function Game() {
           players={players}
           currentPickerId={currentPickerId}
           isSolo={rewardRound.pickOrder.length === 1}
+          queue={rewardQueue}
           onPick={(rewardId) =>
             updateRound(pickReward(rewardRound, currentPickerId, rewardId))
           }
@@ -579,6 +619,16 @@ export default function Game() {
       )}
 
       {preview && <PatentPreview invention={preview} onClose={closePreview} />}
+
+      {openInvention && (
+        <InventionDialog
+          invention={openInvention}
+          player={players[currentIndex]}
+          players={players}
+          onClose={closeInvention}
+          onPlace={(inventor) => placeInventor(openInvention.id, inventor)}
+        />
+      )}
     </div>
   );
 }

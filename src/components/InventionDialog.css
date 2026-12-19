@@ -1,0 +1,302 @@
+/* Okno wynalazku. Leży wewnątrz .game, więc korzysta z jej kolorów i krojów. */
+
+.invention-dialog,
+.invention-dialog [class^="invention-dialog"] {
+  box-sizing: border-box;
+}
+
+.invention-dialog {
+  position: fixed;
+  z-index: 50;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  overflow-y: auto;
+  background: rgba(10, 12, 13, 0.82);
+  animation: rewards-fade 0.2s ease-out;
+}
+
+.invention-dialog__window {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  width: min(100%, 1180px);
+  padding: 26px 30px;
+  background: var(--panel);
+  border-radius: 20px;
+  box-shadow:
+    0 0 0 2px var(--player),
+    0 0 50px color-mix(in srgb, var(--player) 25%, transparent),
+    0 24px 60px rgba(0, 0, 0, 0.6);
+  animation: rewards-rise 0.35s cubic-bezier(0.2, 1.2, 0.4, 1);
+}
+
+.invention-dialog__header {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: end;
+  gap: 16px;
+}
+
+.invention-dialog__turn,
+.invention-dialog__left {
+  margin: 0 0 6px;
+  color: var(--text-muted);
+  font-size: 15px;
+}
+
+.invention-dialog__turn strong {
+  color: var(--player);
+  font-weight: 600;
+  text-shadow: 0 0 12px color-mix(in srgb, var(--player) 60%, transparent);
+}
+
+.invention-dialog__left {
+  text-align: right;
+}
+
+.invention-dialog__title {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: clamp(28px, 3vw, 40px);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: 0;
+  text-align: center;
+}
+
+.invention-dialog__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 26px;
+}
+
+.invention-dialog__invention,
+.invention-dialog__inventors {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.invention-dialog__card {
+  aspect-ratio: 7 / 4;
+}
+
+.invention-dialog__label {
+  margin: 0;
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* udziały graczy */
+.invention-dialog__shares {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  background: var(--socket);
+  border-radius: 14px;
+}
+
+.invention-dialog__share-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.invention-dialog__share-list li {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr) 70px;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+
+.invention-dialog__share-name {
+  overflow: hidden;
+  color: var(--share-color);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.invention-dialog__share-bar {
+  height: 8px;
+  overflow: hidden;
+  background: var(--plate);
+  border-radius: 99px;
+}
+
+.invention-dialog__share-bar span {
+  display: block;
+  height: 100%;
+  background: var(--share-color);
+  border-radius: 99px;
+}
+
+.invention-dialog__share-value {
+  color: var(--text-muted);
+  text-align: right;
+}
+
+/* wynalazcy do wyboru */
+.invention-dialog__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.invention-dialog__inventor {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 10px;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  background: var(--plate);
+  border: 0;
+  border-radius: 14px;
+  cursor: pointer;
+  transition: background-color 0.15s, box-shadow 0.15s;
+}
+
+.invention-dialog__inventor:hover:not(:disabled) {
+  background: #3b474b;
+}
+
+.invention-dialog__inventor[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--player) 18%, var(--plate));
+  box-shadow: 0 0 0 2px var(--player);
+}
+
+.invention-dialog__inventor:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.invention-dialog__inventor:focus-visible,
+.invention-dialog__button:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+}
+
+.invention-dialog__inventor-card {
+  display: block;
+  aspect-ratio: 11 / 9;
+}
+
+.invention-dialog__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 28px;
+}
+
+.invention-dialog__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 10px 0 4px;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  background: var(--socket);
+  border-radius: 99px;
+}
+
+.invention-dialog__chip img {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+
+.invention-dialog__none {
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.invention-dialog__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.invention-dialog__button {
+  height: 48px;
+  padding: 0 24px;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 16px;
+  font-weight: 500;
+  background: var(--plate);
+  border: 0;
+  border-radius: 99px;
+  cursor: pointer;
+}
+
+.invention-dialog__button:hover:not(:disabled) {
+  background: #3b474b;
+}
+
+.invention-dialog__button--primary {
+  color: var(--ink);
+  font-weight: 600;
+  background: var(--brass);
+}
+
+.invention-dialog__button--primary:hover:not(:disabled) {
+  background: var(--lamp);
+}
+
+.invention-dialog__button--primary:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+@media (max-width: 900px) {
+  .invention-dialog__window {
+    padding: 22px 18px;
+  }
+
+  .invention-dialog__header {
+    grid-template-columns: 1fr;
+    text-align: center;
+  }
+
+  .invention-dialog__left {
+    text-align: center;
+  }
+
+  .invention-dialog__body {
+    grid-template-columns: 1fr;
+  }
+
+  .invention-dialog__footer {
+    flex-direction: column-reverse;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .invention-dialog,
+  .invention-dialog__window {
+    animation: none;
+  }
+}

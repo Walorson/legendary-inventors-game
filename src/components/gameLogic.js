@@ -23,6 +23,8 @@ const randomItem = (list) => list[Math.floor(Math.random() * list.length)];
 export function dealBoard(inventions, count, itemPool) {
   return drawRandom(inventions, count).map((invention) => ({
     ...invention,
+    // kto włożył klocki: dla każdej z 4 statystyk lista id graczy, po jednym na pole
+    filled: invention.requirements.map(() => []),
     rewardItems: Array.from({ length: REWARD_ITEMS }, () => ({
       ...randomItem(itemPool),
       id: uniqueId("item"),
@@ -33,30 +35,92 @@ export function dealBoard(inventions, count, itemPool) {
 
 // Nagrody za wynalazek: jego karta i żetony przydzielone mu na planszy
 export function createRewards(invention) {
-  const { rewardItems = [], ...card } = invention;
+  const { rewardItems = [], filled: _filled, ...card } = invention;
   return [
     { type: "invention", id: uniqueId("card"), invention: card },
     ...rewardItems.map((item) => ({ type: "item", id: uniqueId("reward"), item })),
   ];
 }
 
-// Kolejność wybierania: najpierw ten, kto ukończył, potem reszta w kolejności tur.
-// TODO: gdy będzie wiadomo, kto ile pól zapełnił, można sortować po wkładzie.
-export function getPickOrder(participantIds, finisherId, players) {
-  const others = players
-    .map((player) => player.id)
-    .filter((id) => id !== finisherId && participantIds.includes(id));
-  return [finisherId, ...others];
+// Ile klocków włożył każdy gracz: { [playerId]: liczba }
+export function countContributions(invention) {
+  const counts = {};
+  for (const category of invention.filled) {
+    for (const playerId of category) counts[playerId] = (counts[playerId] ?? 0) + 1;
+  }
+  return counts;
 }
 
-// Rozpoczyna rozdawanie nagród za ukończony wynalazek
-export function startRewardRound(invention, participantIds, finisherId, players) {
+const totalSlots = (invention) =>
+  invention.requirements.reduce((sum, count) => sum + count, 0);
+
+// Udziały procentowe, od największego: [{ playerId, count, share }]
+export function getShares(invention) {
+  const total = totalSlots(invention);
+  return Object.entries(countContributions(invention))
+    .map(([playerId, count]) => ({
+      playerId: Number(playerId),
+      count,
+      share: total ? count / total : 0,
+    }))
+    .sort((a, b) => b.count - a.count);
+}
+
+// Kolejność wybierania nagród:
+// 1. większy udział wybiera wcześniej,
+// 2. przy remisie wcześniej wybiera ten, kto w kolejce tur jest bliżej
+//    gracza, który ukończył wynalazek (on sam jest najbliżej).
+export function getPickOrder(invention, finisherId, players) {
+  const finisherIndex = players.findIndex((player) => player.id === finisherId);
+  const distance = (playerId) => {
+    const index = players.findIndex((player) => player.id === playerId);
+    return (index - finisherIndex + players.length) % players.length;
+  };
+
+  return getShares(invention)
+    .sort((a, b) => b.count - a.count || distance(a.playerId) - distance(b.playerId))
+    .map(({ playerId }) => playerId);
+}
+
+export function startRewardRound(invention, finisherId, players) {
   return {
     invention,
     rewards: createRewards(invention),
-    pickOrder: getPickOrder(participantIds, finisherId, players),
+    pickOrder: getPickOrder(invention, finisherId, players),
     picks: {}, // rewardId -> playerId
   };
+}
+
+/* ---------- Wkładanie klocków ---------- */
+
+// Ile pól każdej statystyki jest jeszcze wolnych
+export const emptySlots = (invention) =>
+  invention.requirements.map((count, i) => count - invention.filled[i].length);
+
+export const isInventionComplete = (invention) =>
+  emptySlots(invention).every((empty) => empty === 0);
+
+// Ile klocków wynalazca włoży w każdą statystykę: tyle, ile ma punktów,
+// ale nie więcej niż jest wolnych pól
+export const getContribution = (invention, stats) =>
+  emptySlots(invention).map((empty, i) => Math.min(empty, stats[i] ?? 0));
+
+export const contributionSize = (contribution) =>
+  contribution.reduce((sum, count) => sum + count, 0);
+
+// Wkłada klocki gracza do wynalazku na planszy; zwraca nową planszę
+export function placeBlocks(board, inventionId, playerId, stats) {
+  return board.map((invention) => {
+    if (invention?.id !== inventionId) return invention;
+    const contribution = getContribution(invention, stats);
+    return {
+      ...invention,
+      filled: invention.filled.map((category, i) => [
+        ...category,
+        ...Array(contribution[i]).fill(playerId),
+      ]),
+    };
+  });
 }
 
 // Czyja jest teraz kolej wybierać (null, gdy wszyscy wybrali albo nagrody się skończyły)
@@ -133,3 +197,32 @@ export const spendItem = (players, playerId, itemId) =>
   updateEquipment(players, playerId, (equipment) =>
     equipment.filter((item) => item.id !== itemId)
   );
+
+/* ---------- Wyświetlanie ---------- */
+
+const ERA_NAMES = {
+  1: "Prehistoria",
+  2: "Starożytność",
+  3: "Średniowiecze",
+  4: "Nowożytność",
+  5: "Współczesność",
+  6: "Przyszłość",
+};
+
+export const eraLabel = (era) => ERA_NAMES[era] ?? String(era);
+
+// Nazwa dla graczy: `title`, a bez niego nazwa pliku, np. "smoke_signals" → "Smoke signals"
+export function inventionTitle(invention) {
+  if (invention.title) return invention.title;
+  const text = String(invention.name ?? "").replace(/[_-]+/g, " ");
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+// Dane do pokolorowania pól karty: kolory włożonych klocków
+// i opcjonalnie podgląd klocków, które gracz zamierza włożyć
+export function buildSlots(invention, colorOf, preview) {
+  return invention.filled.map((category, i) => [
+    ...category.map((playerId) => ({ color: colorOf(playerId) })),
+    ...Array(preview?.contribution[i] ?? 0).fill({ color: preview?.color, preview: true }),
+  ]);
+}

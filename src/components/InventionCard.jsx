@@ -12,14 +12,23 @@ const images = import.meta.glob(
 
 const stats = [
     { type: "electricity", icon: electricity },
-    { type: "mechanics", icon: mechanics },
     { type: "chemistry", icon: chemistry },
+    { type: "mechanics", icon: mechanics },
     { type: "math", icon: math }
 ];
 
 // slots (opcjonalnie): dla każdej statystyki lista pól, np. [{ color: "#ef7a5f" }, { color, preview: true }]
 // Wypełnione pola dostają kolor gracza (style w Game.css), puste zostają jak były.
-function InventionCard({ invention, slots }) {
+// Pole z { hint: true } to podpowiedź: puste, ale można je wybrać.
+// onSlotClick (opcjonalnie): (statystyka, pole) => ..., pola z podpowiedzią i podglądem są wtedy klikalne
+function InventionCard({ invention, slots, onSlotClick }) {
+
+    const slotState = (slot) => {
+        if (!slot) return undefined;
+        if (slot.preview) return "preview";
+        if (slot.hint) return "hint";
+        return "filled";
+    };
 
     const image = images[
         `../assets/inventions/${invention.era}/${invention.name}.png`
@@ -42,12 +51,26 @@ function InventionCard({ invention, slots }) {
                                 { length: invention.requirements[i] ?? 0 },
                                 (_, index) => {
                                     const slot = slots?.[i]?.[index];
+                                    const state = slotState(slot);
+                                    const clickable = onSlotClick && (state === "hint" || state === "preview");
                                     return (
                                         <div
                                             className="invention-card__slot"
                                             key={index}
-                                            data-state={slot ? (slot.preview ? "preview" : "filled") : undefined}
-                                            style={slot ? { "--slot-color": slot.color } : undefined}
+                                            data-state={state}
+                                            style={slot?.color ? { "--slot-color": slot.color } : undefined}
+                                            {...(clickable && {
+                                                role: "button",
+                                                tabIndex: 0,
+                                                "aria-label": `${stat.type}: ${state === "preview" ? "usuń klocek" : "dołóż klocek"}`,
+                                                onClick: () => onSlotClick(i, index),
+                                                onKeyDown: (event) => {
+                                                    if (event.key === "Enter" || event.key === " ") {
+                                                        event.preventDefault();
+                                                        onSlotClick(i, index);
+                                                    }
+                                                },
+                                            })}
                                         />
                                     );
                                 }

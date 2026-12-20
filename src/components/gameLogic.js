@@ -14,6 +14,123 @@ export function drawRandom(list, count) {
   return pool.slice(0, count);
 }
 
+/* ---------- Zespoły wynalazców ---------- */
+
+// Losuje zespół dla każdego gracza. Dopóki starcza zespołów, każdy gracz ma inny;
+// przy większej liczbie graczy pula jest tasowana od nowa i zespoły się powtarzają.
+export function dealTeams(teams, count) {
+  const dealt = [];
+  while (dealt.length < count) {
+    dealt.push(...drawRandom(teams, Math.min(teams.length, count - dealt.length)));
+  }
+  return dealt;
+}
+
+// Model Inventor trzyma statystyki jako obiekt, a logika gry (wymagania wynalazków,
+// klocki) jako tablicę. Kolejność taka jak na kartach (InventionCard):
+// [elektryczność, chemia, mechanika, matematyka]
+export const STAT_KEYS = ["electricity", "chemistry", "mechanics", "math"];
+export const toStatArray = (stats) => STAT_KEYS.map((key) => stats[key] ?? 0);
+// i z powrotem, do wyświetlania na karcie: [1, 0, 2, 0] → { electricity: 1, chemistry: 0, ... }
+export const toStatObject = (values) =>
+  Object.fromEntries(STAT_KEYS.map((key, i) => [key, values[i] ?? 0]));
+
+// Wynalazcy gracza na podstawie wylosowanego zespołu
+export const createInventors = (team, playerId) =>
+  team.inventors.map((inventor, i) => ({
+    id: `${playerId}-${i + 1}`,
+    name: inventor.name,
+    team: team.color,
+    model: inventor, // do wyświetlania karty (InventorCard)
+    // aktualne statystyki (z ulepszeniami); modelu nie zmieniamy, bo ten sam zespół
+    // może trafić do dwóch graczy
+    stats: toStatArray(inventor.stats),
+    upgrades: STAT_KEYS.map(() => 0), // ile razy ulepszono każdą statystykę
+    asleep: false,
+  }));
+
+/* ---------- Sen wynalazców ---------- */
+
+const updateInventors = (players, playerId, update) =>
+  players.map((player) =>
+    player.id === playerId ? { ...player, inventors: update(player.inventors) } : player
+  );
+
+// Użyty wynalazca zasypia: płytka się obraca i nie można go wybrać
+export const putToSleep = (players, playerId, inventorId) =>
+  updateInventors(players, playerId, (inventors) =>
+    inventors.map((inventor) =>
+      inventor.id === inventorId ? { ...inventor, asleep: true } : inventor
+    )
+  );
+
+// Na początku tury gracza: jeśli śpią wszyscy jego wynalazcy, wszyscy się budzą
+export const wakeIfAllAsleep = (players, playerId) =>
+  updateInventors(players, playerId, (inventors) =>
+    inventors.every((inventor) => inventor.asleep)
+      ? inventors.map((inventor) => ({ ...inventor, asleep: false }))
+      : inventors
+  );
+
+/* ---------- Ulepszanie wynalazców ---------- */
+
+// Co robi żeton po przeciągnięciu:
+//   "upgrade" – na statystykę mojego wynalazcy, w każdej chwili
+//   "coffee"  – na mojego wynalazcę, tylko w mojej turze: budzi wszystkich śpiących
+//   "bonus"   – na wynalazek, tylko w mojej turze: dwa dowolne klocki
+// Odwrócony żeton to zawsze ulepszenie +1. Łańcuch na razie nic nie robi (null).
+export function getItemAction(item) {
+  if (getUpgradeValue(item) !== null) return "upgrade";
+  if (item.type === "coffee") return "coffee";
+  if (item.type === "any-points") return "bonus";
+  return null;
+}
+
+// Żetony działające tylko w turze właściciela
+export const isTurnOnlyAction = (action) => action === "coffee" || action === "bonus";
+
+// Przód żetonu bez działania (na razie łańcuch): wyświetlany na szaro
+export const isItemInactive = (item) => !item.flipped && getItemAction(item) === null;
+
+// Ile klocków dokłada żeton "Dwa dowolne punkty wynalazku"
+export const BONUS_BLOCKS = 2;
+
+// Kawa: wszyscy śpiący wynalazcy gracza się budzą
+export const wakeAll = (players, playerId) =>
+  updateInventors(players, playerId, (inventors) =>
+    inventors.map((inventor) => (inventor.asleep ? { ...inventor, asleep: false } : inventor))
+  );
+
+export const allAsleep = (player) => player.inventors.every((inventor) => inventor.asleep);
+
+// Na jaką wartość żeton podnosi statystykę: "+2" robi z 1 dwójkę, "+4" z 3 czwórkę.
+// Odwrócony żeton to zawsze +1 (z 0 na 1). Żetony bez ulepszenia zwracają null.
+export function getUpgradeValue(item) {
+  if (item.flipped) return FLIPPED_UPGRADE;
+  if (item.type?.startsWith("upgrade")) return item.value ?? null;
+  return null;
+}
+
+// Które statystyki wynalazcy da się ulepszyć tym żetonem (indeksy)
+export const upgradableStats = (inventor, value) =>
+  value == null
+    ? []
+    : inventor.stats.flatMap((current, i) => (current === value - 1 ? [i] : []));
+
+// Na stałe (do końca gry) podnosi statystykę wynalazcy o 1
+export const upgradeInventor = (players, playerId, inventorId, statIndex) =>
+  updateInventors(players, playerId, (inventors) =>
+    inventors.map((inventor) =>
+      inventor.id === inventorId
+        ? {
+            ...inventor,
+            stats: inventor.stats.map((v, i) => (i === statIndex ? v + 1 : v)),
+            upgrades: inventor.upgrades.map((n, i) => (i === statIndex ? n + 1 : n)),
+          }
+        : inventor
+    )
+  );
+
 export const REWARD_ITEMS = 2;
 
 const randomItem = (list) => list[Math.floor(Math.random() * list.length)];
@@ -97,6 +214,18 @@ export function startRewardRound(invention, finisherId, players) {
 export const emptySlots = (invention) =>
   invention.requirements.map((count, i) => count - invention.filled[i].length);
 
+// Czy któryś obudzony wynalazca gracza może dołożyć choć jeden klocek do wynalazku na planszy
+export const canAnyoneContribute = (player, board) =>
+  player.inventors.some(
+    (inventor) =>
+      !inventor.asleep &&
+      board.some(
+        (invention) =>
+          invention &&
+          emptySlots(invention).some((free, i) => free > 0 && inventor.stats[i] > 0)
+      )
+  );
+
 export const isInventionComplete = (invention) =>
   emptySlots(invention).every((empty) => empty === 0);
 
@@ -142,6 +271,10 @@ export function takeAllRewards(round, playerId) {
 }
 
 export const isRoundFinished = (round) => getCurrentPicker(round) === null;
+
+// Nagrody, których nikt nie wybrał (mniej chętnych niż nagród): trafią do odrzuconych
+export const leftoverRewards = (round) =>
+  round.rewards.filter((reward) => round.picks[reward.id] === undefined);
 
 // Dodaje wybrane nagrody do graczy: karty do wynalazków, przedmioty do ekwipunku
 export function giveRewards(players, round) {

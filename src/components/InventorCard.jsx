@@ -13,8 +13,10 @@ const images = import.meta.glob(
     { eager: true, import: "default" }
 );
 
-// stats: [elektryczność, mechanika, chemia, matematyka], tak samo jak requirements wynalazku
-function InventorCard({inventor = new Inventor(), team}) {
+// inventor: model Inventor (statystyki jako obiekt); kolejność pól jak na karcie wynalazku
+// upgrades (opcjonalnie): ile razy ulepszono każdą statystykę, np. { chemistry: 2 }
+// drop (opcjonalnie): stan pól przy przeciąganiu żetonu, np. { chemistry: "target", math: "eligible" }
+function InventorCard({inventor = new Inventor(), team, upgrades = {}, drop = {}}) {
 
   const path = Object.keys(images).find(path =>
     path.endsWith(`/${inventor.name.toLowerCase()}.jpg`)
@@ -25,10 +27,10 @@ function InventorCard({inventor = new Inventor(), team}) {
   return (
     <div className={`inventor-card ${team}`} >
       <div className="inventor-card__points">
-        <Stat icon={electricity} value={inventor.stats.electricity} alt="Electricity" />
-        <Stat icon={chemistry} value={inventor.stats.chemistry} alt="Chemistry" />
-        <Stat icon={mechanics} value={inventor.stats.mechanics} alt="Mechanics" />
-        <Stat icon={math} value={inventor.stats.math} alt="Mathematics" />
+        <Stat icon={electricity} value={inventor.stats.electricity} alt="Electricity" type="electricity" upgrades={upgrades.electricity} drop={drop.electricity} />
+        <Stat icon={chemistry} value={inventor.stats.chemistry} alt="Chemistry" type="chemistry" upgrades={upgrades.chemistry} drop={drop.chemistry} />
+        <Stat icon={mechanics} value={inventor.stats.mechanics} alt="Mechanics" type="mechanics" upgrades={upgrades.mechanics} drop={drop.mechanics} />
+        <Stat icon={math} value={inventor.stats.math} alt="Mathematics" type="math" upgrades={upgrades.math} drop={drop.math} />
       </div>
 
       <div className="inventor-card__content">

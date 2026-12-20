@@ -20,9 +20,7 @@
     opacity: 0.5;
 }
 
-.red-team {
-    background-image: linear-gradient(to right, #000000, #291217, #4c1921, #702028, #942929);
-}
+
 
 .inventor-card__points {
   width: 180px;
@@ -53,9 +51,9 @@
 }
 
 .inventor-card__image {
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
+  width: 260px;
+  height: 360px;
+  object-fit: cover;
   filter:
     drop-shadow(0 12px 24px rgba(0,0,0,0.45))
     contrast(1.05)

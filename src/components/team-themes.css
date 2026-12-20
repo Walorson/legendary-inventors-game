@@ -1,0 +1,15 @@
+.xx-century-team {
+    background-image: linear-gradient(to right, #000000, #291217, #4c1921, #702028, #942929);
+}
+.modern-team {
+    background-image: linear-gradient(to right, #000000, #240b17, #611447, #550b4a, #66116f);
+}
+.early-modern-team {
+    background-image: linear-gradient(to right, #000000, #482323, #884729, #b77c1c, #c7be00);
+}
+.medieval-team {
+    background-image: linear-gradient(to right, #0d0d0d, #201f3c, #293170, #2745a8, #005ae5);
+}
+.anquity-team {
+    background-image: linear-gradient(to right, #001405, #073618, #005c23, #00852a, #00af2d);
+}

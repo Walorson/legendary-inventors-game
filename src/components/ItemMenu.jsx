@@ -1,16 +1,25 @@
 import { useEffect, useRef } from "react";
 import ItemToken from "./ItemToken";
-import { FLIPPED_UPGRADE, getItemLabel } from "./gameLogic";
+import { FLIPPED_UPGRADE, getItemAction, getItemLabel } from "./gameLogic";
+
+// Podpowiedź, jak użyć żetonu (wszystkie działają przez przeciągnięcie)
+const HINTS = {
+  upgrade: "Przeciągnij żeton na statystykę swojego wynalazcy (także poza swoją turą).",
+  coffee: "W swojej turze przeciągnij kawę na swojego wynalazcę: obudzi wszystkich śpiących.",
+  bonus: "W swojej turze przeciągnij żeton na wynalazek i wybierz dwa pola.",
+};
 
 const WIDTH = 280;
 const MARGIN = 12;
 
-// Okienko przy klikniętym żetonie: potwierdzenie użycia i odwracanie.
+// Okienko przy klikniętym żetonie: opis działania i odwracanie.
+// Żetonów używa się przeciągając je, więc nie ma tu przycisku "Użyj".
+// Zamyka się kliknięciem obok, Escape albo zmianą rozmiaru okna.
 // Widzi je tylko gracz, który kliknął; gra w tym czasie się nie zatrzymuje.
-export default function ItemMenu({ item, anchor, onUse, onFlip, onClose }) {
+export default function ItemMenu({ item, anchor, onFlip, onClose }) {
   const menuRef = useRef(null);
 
-  // Fokus na "Użyj" po otwarciu
+  // Fokus na przycisk odwracania po otwarciu
   useEffect(() => {
     menuRef.current?.querySelector("button")?.focus();
   }, []);
@@ -71,20 +80,11 @@ export default function ItemMenu({ item, anchor, onUse, onFlip, onClose }) {
         </div>
       </div>
 
-      <p className="game-item-menu__question">Czy na pewno chcesz użyć tego żetonu?</p>
+      <p className="game-item-menu__side">
+        {HINTS[getItemAction(item)] ?? "Ten żeton na razie nie ma działania."}
+      </p>
 
-      <div className="game-item-menu__actions">
-        <button
-          type="button"
-          className="game-item-menu__button game-item-menu__button--primary"
-          onClick={onUse}
-        >
-          Użyj
-        </button>
-        <button type="button" className="game-item-menu__button" onClick={onClose}>
-          Anuluj
-        </button>
-      </div>
+
 
       <button type="button" className="game-item-menu__flip" onClick={onFlip}>
         {item.flipped ? "Odwróć na przód" : `Odwróć na ulepszenie +${FLIPPED_UPGRADE}`}

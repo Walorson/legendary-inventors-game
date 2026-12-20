@@ -55,3 +55,6 @@ export const anquityTeam = new Team(
         new Inventor("Hypatia", [1, 0, 0, 1], [2, 0, 0, 4], 9)
     ]
 )
+
+// Wszystkie zestawy do losowania na początku gry
+export const TEAMS = [xxCenturyTeam, modernTeam, earlyModernTeam, medievalTeam, anquityTeam]

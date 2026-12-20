@@ -1,42 +1,86 @@
 .stat {
-  width: 105px;
-  height: 62px;
-  display: flex;
-  border: 2px groove rgb(68, 64, 64);
-  border-radius: 5px;
-  overflow: hidden;
-  box-sizing: border-box;
-  user-select: none;
-  -moz-user-select: none;
+    width: 100%;
+    height: 68px;
+    flex-shrink: 0;
+    box-sizing: border-box;
+    z-index: 1;
+
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+
+    border: 2px solid #a48b61;
+    border-radius: 4px;
+    overflow: hidden;
+
+    background: #232323;
+
+    box-shadow:
+        0 3px 6px #0008,
+        0 0 0 1px #171717;
 }
 
-.stat__iconPanel {
-  width: 40px;
-  background: #575757;
-  border-right: 2px groove rgb(68, 64, 64);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+/* Szczotkowana stal pod ikoną */
+
+.stat__icon-panel {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+
+    background:
+        repeating-linear-gradient(
+            0deg,
+            #ffffff09 0px,
+            #00000010 1px,
+            transparent 2px
+        ),
+        linear-gradient(
+            135deg,
+            #777976,
+            #3c3e3d
+        );
+
+    border-right: 2px solid #a48b61;
+    box-shadow: inset 0 0 8px #0007;
 }
 
-.stat__iconPanel img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  display: block;
-  -webkit-user-drag: none;
-  background-image: url("../assets/textures/icon_background.png");
+/* Najważniejsza poprawka obrazka */
+
+.stat__icon-panel img {
+    display: block;
+    width: 28px;
+    height: 40px;
+    max-width: 100%;
+    object-fit: contain;
+
+    filter: drop-shadow(0 2px 2px #0009);
 }
 
-.stat__valuePanel {
-  flex: 1;
-  background-image: url("../assets/textures/point_background.png");
-  display: flex;
-  align-items: center;
-  justify-content: center;
+/* Ciemny metal pod liczbą */
+
+.stat__value-panel {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: linear-gradient(
+        160deg,
+        #414342,
+        #252626 55%,
+        #181919
+    );
+
+    box-shadow: inset 0 0 10px #0008;
 }
 
 .stat__value {
+    font-family: "Cinzel", Georgia, serif;
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1;
+    color: #f4dfbb;
+    text-shadow: 1px 2px 3px #000;
+}
   color: #fdfdfd;
   font-size: 2rem;
   line-height: 1;

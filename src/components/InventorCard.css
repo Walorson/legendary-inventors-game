@@ -1,63 +1,190 @@
+@import url("https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&display=swap");
+
 .inventor-card {
-  width: 480px;
-  height: 400px;
-  display: flex;
-  align-items: stretch;
-  background-color: black;
-  overflow: hidden;
-  position: relative;
-  box-shadow:
-    0 0 30px -7px rgba(0, 0, 0, 0.85),
-    inset 0 0 0 2px rgba(255, 255, 255, 0.04);
+    width: 480px;
+    aspect-ratio: 1 / 1;
+    box-sizing: border-box;
+
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: 22px;
+    gap: 14px;
+
+    overflow: hidden;
+    border-radius: 6px;
+    border: 4px solid #222;
+
+    background:
+        repeating-linear-gradient(
+            0deg,
+            #ffffff04 0px,
+            #00000008 1px,
+            transparent 2px,
+            transparent 4px
+        ),
+        linear-gradient(
+            135deg,
+            #686863,
+            #343536 40%,
+            #484947 70%,
+            #202122
+        );
+
+    box-shadow:
+        inset 0 0 0 2px #91816a,
+        inset 0 0 0 6px #292929,
+        inset 0 0 30px #0009,
+        0 8px 20px #0008;
+
+    user-select: none;
 }
 
-.inventor-card::after {
-    content: '';
-    height: 100%;
-    width: 100%;
-    position: absolute;
-    background-image: url("../assets/textures/wood.jpg");
-    opacity: 0.5;
+.inventor-card::before {
+  content: '';
+  background-image: url("../assets/textures/metal.jpg");
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0.5;
 }
 
+/* Nazwa naukowca */
 
+.inventor-card__header {
+    flex-shrink: 0;
+    padding: 0 4px 10px;
+    border-bottom: 1px solid #ad9368;
+    z-index: 1;
+}
+
+.inventor-card__name {
+    margin: 0;
+    font-family: "Cinzel", Georgia, serif;
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    color: #efd5a2;
+    text-transform: uppercase;
+    text-shadow: 1px 2px 3px #000;
+}
+
+/* Główna część karty */
+
+.inventor-card__body {
+    flex: 1;
+    min-height: 0;
+
+    display: grid;
+    grid-template-columns: 110px minmax(0, 1fr);
+    gap: 18px;
+}
+
+/* Statystyki */
 
 .inventor-card__points {
-  width: 180px;
-  padding: 28px 18px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-around;
-  align-items: center;
-  z-index: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-width: 0;
+    gap: 10px;
 }
+
+/* Portret */
 
 .inventor-card__content {
-  flex: 1;
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  z-index: 1;
+    min-width: 0;
+    min-height: 0;
 }
 
-.inventor-card__image-wrapper {
-  width: 360px;
-  height: 360px;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  overflow: hidden;
-  filter: brightness(90%);
+.inventor-card__image-frame {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    box-sizing: border-box;
+    overflow: hidden;
+
+    border: 4px solid #272727;
+    outline: 1px solid #ad9368;
+
+    box-shadow: 0 4px 12px #0008;
+}
+
+.inventor-card__image-frame img {
+    user-select: none;
+    -webkit-user-drag: none;
 }
 
 .inventor-card__image {
-  width: 260px;
-  height: 360px;
-  object-fit: cover;
-  filter:
-    drop-shadow(0 12px 24px rgba(0,0,0,0.45))
-    contrast(1.05)
-    saturate(0.95);
-  user-select: none;
-  -webkit-user-drag: none;
+    display: block;
+    width: 100%;
+    height: 100%;
+
+    object-fit: cover;
+    object-position: center;
+
+    filter: contrast(1.05);
+}
+
+.inventor-card__image-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    box-shadow: inset 0 0 20px #0005;
+}
+
+/* Śruby */
+
+.inventor-card__screw {
+    position: absolute;
+    z-index: 5;
+
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+
+    background: radial-gradient(
+        circle at 30% 25%,
+        #e7d3b0,
+        #9c8058 40%,
+        #51412e 80%,
+        #211b15
+    );
+
+    box-shadow:
+        0 2px 3px #0009,
+        inset 0 1px 2px #fff5;
+}
+
+.inventor-card__screw::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 10px;
+    height: 2px;
+    background: #35291b;
+    transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.inventor-card__screw--top-left {
+    top: 6px;
+    left: 6px;
+}
+
+.inventor-card__screw--top-right {
+    top: 6px;
+    right: 6px;
+}
+
+.inventor-card__screw--bottom-left {
+    bottom: 6px;
+    left: 6px;
+}
+
+.inventor-card__screw--bottom-right {
+    bottom: 6px;
+    right: 6px;
 }

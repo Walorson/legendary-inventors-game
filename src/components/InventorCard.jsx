@@ -21,7 +21,7 @@ function InventorCard({ inventor = new Inventor(), team = "team-bronze" }) {
   const image = images[path];
 
   return (
-    <div className={`inventor-card inventor-card--steampunk ${team}`}>
+    <div className={`inventor-card inventor-card--steampunk ${team}-team`}>
       <div className="inventor-card__screw inventor-card__screw--top-left" />
       <div className="inventor-card__screw inventor-card__screw--top-right" />
       <div className="inventor-card__screw inventor-card__screw--bottom-left" />

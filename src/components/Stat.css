@@ -1,31 +1,43 @@
+/* ========== GŁÓWNY KOMPONENT ========== */
+
 .stat {
+    position: relative;
+
     width: 100%;
     height: 68px;
     flex-shrink: 0;
     box-sizing: border-box;
-    z-index: 1;
 
     display: grid;
     grid-template-columns: 40px minmax(0, 1fr);
 
     border: 2px solid #a48b61;
     border-radius: 4px;
-    overflow: hidden;
 
     background: #232323;
 
     box-shadow:
         0 3px 6px #0008,
         0 0 0 1px #171717;
+
+    transition:
+        transform 0.18s ease,
+        box-shadow 0.18s ease,
+        border-color 0.18s ease;
 }
 
-/* Szczotkowana stal pod ikoną */
+/* ========== PANEL IKONY ========== */
 
-.stat__icon-panel {
+.stat__icon-panel,
+.stat__iconPanel {
     display: flex;
     align-items: center;
     justify-content: center;
+
+    min-width: 0;
     overflow: hidden;
+
+    border-radius: 2px 0 0 2px;
 
     background:
         repeating-linear-gradient(
@@ -44,24 +56,33 @@
     box-shadow: inset 0 0 8px #0007;
 }
 
-/* Najważniejsza poprawka obrazka */
+/* Rozmiar obrazka */
 
-.stat__icon-panel img {
+.stat__icon-panel img,
+.stat__iconPanel img {
     display: block;
+
     width: 28px;
     height: 40px;
     max-width: 100%;
+
     object-fit: contain;
 
     filter: drop-shadow(0 2px 2px #0009);
 }
 
-/* Ciemny metal pod liczbą */
+/* ========== PANEL WARTOŚCI ========== */
 
-.stat__value-panel {
+.stat__value-panel,
+.stat__valuePanel {
+    position: relative;
+
     display: flex;
     align-items: center;
     justify-content: center;
+
+    min-width: 0;
+    border-radius: 0 2px 2px 0;
 
     background: linear-gradient(
         160deg,
@@ -74,121 +95,169 @@
 }
 
 .stat__value {
+    display: inline-block;
+
     font-family: "Cinzel", Georgia, serif;
     font-size: 32px;
     font-weight: 700;
     line-height: 1;
+
     color: #f4dfbb;
     text-shadow: 1px 2px 3px #000;
 }
-  color: #fdfdfd;
-  font-size: 2rem;
-  line-height: 1;
-  font-family: sans-serif;
-}
-/* ---------- Ulepszenia ---------- */
 
-.stat {
-  position: relative;
-  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+/* Miejsce na strzałki, żeby nie nachodziły na liczbę */
+
+.stat:has(.stat__arrow) .stat__value,
+.stat--target .stat__value {
+    margin-right: 12px;
 }
 
-.stat__valuePanel {
-  position: relative;
-}
+/* ========== ANIMACJA ULEPSZENIA ========== */
 
-/* nowa wartość po ulepszeniu "wskakuje" ze złotym błyskiem */
 .stat--upgraded .stat__value {
-  animation: stat-value-pop 0.7s cubic-bezier(0.3, 1.6, 0.5, 1);
+    animation: stat-value-pop 0.7s
+        cubic-bezier(0.3, 1.6, 0.5, 1);
 }
 
 @keyframes stat-value-pop {
-  0% {
-    transform: scale(0.3);
-    color: #ffe08a;
-    text-shadow: 0 0 18px #ffd25a;
-  }
-  60% {
-    transform: scale(1.35);
-    color: #ffe08a;
-    text-shadow: 0 0 14px #ffd25a;
-  }
-  100% {
-    transform: scale(1);
-  }
+    0% {
+        transform: scale(0.3);
+        color: #ffe08a;
+        text-shadow: 0 0 18px #ffd25a;
+    }
+
+    60% {
+        transform: scale(1.35);
+        color: #ffe08a;
+        text-shadow: 0 0 14px #ffd25a;
+    }
+
+    100% {
+        transform: scale(1);
+    }
 }
 
-/* strzałki w prawym górnym rogu: jedna za każde ulepszenie */
+/* ========== STRZAŁKI ULEPSZEŃ ========== */
+
 .stat__upgrades {
-  position: absolute;
-  top: 3px;
-  right: 3px;
-  display: flex;
-  flex-direction: column-reverse;
-  align-items: center;
-  pointer-events: none;
+    position: absolute;
+
+    top: 4px;
+    right: 3px;
+
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: center;
+
+    z-index: 2;
+    pointer-events: none;
 }
 
 .stat__arrow {
-  width: 22px;
-  height: 12px;
-  margin-top: -3px;
-  background: linear-gradient(180deg, #fff1b8, #f0b429 55%, #b7791f);
-  clip-path: polygon(50% 0, 100% 62%, 100% 100%, 50% 42%, 0 100%, 0 62%);
-  filter: drop-shadow(0 0 3px rgba(255, 196, 61, 0.9));
-  animation: stat-arrow-in 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+    width: 13px;
+    height: 9px;
+    margin-top: -2px;
+
+    background: linear-gradient(
+        180deg,
+        #fff1b8,
+        #f0b429 55%,
+        #b7791f
+    );
+
+    clip-path: polygon(
+        50% 0,
+        100% 62%,
+        100% 100%,
+        50% 42%,
+        0 100%,
+        0 62%
+    );
+
+    filter: drop-shadow(
+        0 0 3px rgba(255, 196, 61, 0.9)
+    );
+
+    animation: stat-arrow-in 0.5s
+        cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
 }
 
 @keyframes stat-arrow-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.4);
-  }
+    from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.4);
+    }
 }
 
-/* ---------- Przeciąganie żetonu nad kartą ---------- */
+/* ========== DOSTĘPNE ULEPSZENIE ========== */
 
-/* tę statystykę można ulepszyć trzymanym żetonem */
 .stat--eligible {
-  border-color: #f0c35a;
-  box-shadow:
-    0 0 0 2px rgba(240, 195, 90, 0.75),
-    0 0 16px 3px rgba(255, 200, 80, 0.55);
-  animation: stat-eligible 0.9s ease-in-out infinite alternate;
+    border-color: #f0c35a;
+
+    box-shadow:
+        0 0 0 2px #f0c35abf,
+        0 0 16px 3px #ffc8508c;
+
+    animation: stat-eligible 0.9s
+        ease-in-out infinite alternate;
 }
 
 @keyframes stat-eligible {
-  to {
-    box-shadow:
-      0 0 0 2px rgba(255, 225, 140, 0.95),
-      0 0 26px 7px rgba(255, 200, 80, 0.75);
-  }
+    to {
+        box-shadow:
+            0 0 0 2px #ffe18cf2,
+            0 0 26px 7px #ffc850bf;
+    }
 }
 
-/* tu żeton wyląduje po puszczeniu */
+/* ========== ŻETON NAD STATYSTYKĄ ========== */
+
 .stat--target {
-  z-index: 1;
-  border-color: #fff3c4;
-  transform: scale(1.12);
-  box-shadow:
-    0 0 0 3px #ffe08a,
-    0 0 30px 10px rgba(255, 210, 90, 0.85);
+    /* Wyłączamy pulsowanie eligible,
+       żeby nie nadpisywało tego efektu */
+    animation: none;
+
+    z-index: 10;
+    border-color: #fff3c4;
+
+    transform: scale(1.12);
+
+    box-shadow:
+        0 0 0 3px #ffe08a,
+        0 0 30px 10px #ffd25ad9;
 }
 
-.stat--target .stat__valuePanel::after {
-  content: "+1";
-  position: absolute;
-  bottom: 2px;
-  right: 4px;
-  color: #ffe08a;
-  font: 700 15px/1 sans-serif;
-  text-shadow: 0 0 6px #000;
+.stat--target .stat__valuePanel::after,
+.stat--target .stat__value-panel::after {
+    content: "+1";
+
+    position: absolute;
+    bottom: 3px;
+    right: 4px;
+
+    color: #ffe08a;
+    font: 700 13px/1 "Cinzel", Georgia, serif;
+
+    text-shadow: 0 0 6px #000;
+
+    pointer-events: none;
 }
+
+/* ========== OGRANICZENIE ANIMACJI ========== */
 
 @media (prefers-reduced-motion: reduce) {
-  .stat--upgraded .stat__value,
-  .stat__arrow,
-  .stat--eligible {
-    animation: none;
-  }
+    .stat {
+        transition: none;
+    }
+
+    .stat--upgraded .stat__value,
+    .stat__arrow,
+    .stat--eligible {
+        animation: none;
+    }
+
+    .stat--target {
+        transform: none;
+    }
 }

@@ -11,19 +11,6 @@ const Stat = ({ icon = "", value = 1, alt = "Statystyka", type, upgrades = 0, dr
     ].filter(Boolean).join(" ");
 
     return (
-        <div className="stat">
-            <div className="stat__icon-panel">
-                <img
-                    src={icon}
-                    alt={alt}
-                    className="stat__icon"
-                />
-            </div>
-
-            <div className="stat__value-panel">
-                <span className="stat__value">
-                    {value}
-                </span>
         <div className={className} data-stat={type}>
             <div className="stat__iconPanel" aria-label={alt}>
                 <img src={icon} alt={alt} />

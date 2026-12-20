@@ -81,3 +81,114 @@
     color: #f4dfbb;
     text-shadow: 1px 2px 3px #000;
 }
+  color: #fdfdfd;
+  font-size: 2rem;
+  line-height: 1;
+  font-family: sans-serif;
+}
+/* ---------- Ulepszenia ---------- */
+
+.stat {
+  position: relative;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.stat__valuePanel {
+  position: relative;
+}
+
+/* nowa wartość po ulepszeniu "wskakuje" ze złotym błyskiem */
+.stat--upgraded .stat__value {
+  animation: stat-value-pop 0.7s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+@keyframes stat-value-pop {
+  0% {
+    transform: scale(0.3);
+    color: #ffe08a;
+    text-shadow: 0 0 18px #ffd25a;
+  }
+  60% {
+    transform: scale(1.35);
+    color: #ffe08a;
+    text-shadow: 0 0 14px #ffd25a;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* strzałki w prawym górnym rogu: jedna za każde ulepszenie */
+.stat__upgrades {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  pointer-events: none;
+}
+
+.stat__arrow {
+  width: 22px;
+  height: 12px;
+  margin-top: -3px;
+  background: linear-gradient(180deg, #fff1b8, #f0b429 55%, #b7791f);
+  clip-path: polygon(50% 0, 100% 62%, 100% 100%, 50% 42%, 0 100%, 0 62%);
+  filter: drop-shadow(0 0 3px rgba(255, 196, 61, 0.9));
+  animation: stat-arrow-in 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+}
+
+@keyframes stat-arrow-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.4);
+  }
+}
+
+/* ---------- Przeciąganie żetonu nad kartą ---------- */
+
+/* tę statystykę można ulepszyć trzymanym żetonem */
+.stat--eligible {
+  border-color: #f0c35a;
+  box-shadow:
+    0 0 0 2px rgba(240, 195, 90, 0.75),
+    0 0 16px 3px rgba(255, 200, 80, 0.55);
+  animation: stat-eligible 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes stat-eligible {
+  to {
+    box-shadow:
+      0 0 0 2px rgba(255, 225, 140, 0.95),
+      0 0 26px 7px rgba(255, 200, 80, 0.75);
+  }
+}
+
+/* tu żeton wyląduje po puszczeniu */
+.stat--target {
+  z-index: 1;
+  border-color: #fff3c4;
+  transform: scale(1.12);
+  box-shadow:
+    0 0 0 3px #ffe08a,
+    0 0 30px 10px rgba(255, 210, 90, 0.85);
+}
+
+.stat--target .stat__valuePanel::after {
+  content: "+1";
+  position: absolute;
+  bottom: 2px;
+  right: 4px;
+  color: #ffe08a;
+  font: 700 15px/1 sans-serif;
+  text-shadow: 0 0 6px #000;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stat--upgraded .stat__value,
+  .stat__arrow,
+  .stat--eligible {
+    animation: none;
+  }
+}

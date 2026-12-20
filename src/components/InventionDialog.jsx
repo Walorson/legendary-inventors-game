@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import FitBox from "./FitBox";
 import InventionCard from "./InventionCard";
-import InventorCard from "./InventorCard";
+import InventorTile from "./InventorTile";
 import {
+  STAT_KEYS,
   buildSlots,
   contributionSize,
   emptySlots,
@@ -75,8 +76,8 @@ function launchSoul(layer, from, to, color, delay, onLand) {
 
 const STATS = [
   { name: "Elektryczność", icon: electricity },
-  { name: "Mechanika", icon: mechanics },
   { name: "Chemia", icon: chemistry },
+  { name: "Mechanika", icon: mechanics },
   { name: "Matematyka", icon: math },
 ];
 
@@ -163,7 +164,9 @@ export default function InventionDialog({ invention, player, players, onPlace, o
     const source = dialogRef.current.querySelector(
       '.invention-dialog__inventor[aria-pressed="true"]'
     );
-    const stats = source.querySelectorAll(".stat"); // pola statystyk z Twojego Stat.jsx
+    // pola statystyk z Stat.jsx; karta wynalazcy ma je w innej kolejności niż wynalazek,
+    // więc szukamy ich po kluczu, a nie po pozycji
+    const stats = STAT_KEYS.map((key) => source.querySelector(`.stat[data-stat="${key}"]`));
     const targets = cardRef.current.querySelectorAll('[data-state="preview"]');
 
     // Pola podglądu są w kolejności statystyk, więc przypisujemy im kategorie po kolei
@@ -265,19 +268,17 @@ export default function InventionDialog({ invention, player, players, onPlace, o
                   key={inventor.id}
                   className="invention-dialog__inventor"
                   aria-pressed={inventor.id === selectedId}
-                  disabled={size === 0 || isBusy}
+                  disabled={inventor.asleep || size === 0 || isBusy}
                   onClick={() => setSelectedId(inventor.id)}
                 >
                   <span className="invention-dialog__inventor-card">
-                    <FitBox>
-                      <InventorCard
-                        inventorName={inventor.name}
-                        inventorImage={inventor.image}
-                        stats={inventor.stats}
-                      />
-                    </FitBox>
+                    <InventorTile inventor={inventor} />
                   </span>
-                  <ContributionChips contribution={contribution} />
+                  {inventor.asleep ? (
+                    <span className="invention-dialog__none">Śpi – obudzi go kawa albo tura odpoczynku</span>
+                  ) : (
+                    <ContributionChips contribution={contribution} />
+                  )}
                 </button>
               ))}
             </div>

@@ -832,3 +832,15 @@
     animation: none;
   }
 }
+/* ---------- Bez zaznaczania ---------- */
+
+/* menu to nie tekst do kopiowania: kursor nie zaznacza napisów ani nie przeciąga obrazków */
+.main-menu,
+.main-menu * {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.main-menu img {
+  -webkit-user-drag: none;
+}

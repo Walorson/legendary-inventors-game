@@ -1,0 +1,380 @@
+/* ---------- Płytka wynalazcy ---------- */
+
+.inventor-tile {
+  --moonlight: #f8e7a6;
+  --night: #8fb3ff;
+
+  position: relative;
+  width: 100%;
+  height: 100%;
+  /* rozmiary efektów liczone od płytki (cqmin), żeby pasowały i w dużym, i w małym panelu */
+  container-type: size;
+}
+
+.inventor-tile__card {
+  position: absolute;
+  inset: 0;
+  rotate: 0deg;
+  scale: 1;
+  filter: none;
+  transition:
+    rotate 0.9s cubic-bezier(0.34, 1.45, 0.5, 1),
+    scale 0.9s cubic-bezier(0.34, 1.45, 0.5, 1),
+    translate 0.2s ease,
+    filter 0.7s ease;
+}
+
+/* ---------- Sen: płytka obraca się na bok ---------- */
+
+.inventor-tile--asleep .inventor-tile__card {
+  /* obrócona karta jest wyższa niż szersza, więc się zmniejsza, żeby nie wystawała */
+  rotate: 90deg;
+  scale: 0.8;
+  filter:
+    brightness(0.68)
+    saturate(0.6)
+    sepia(0.35)
+    hue-rotate(185deg)
+    drop-shadow(0 0 1.6cqmin color-mix(in srgb, var(--night) 55%, transparent));
+  /* spokojny oddech w rytmie snu */
+  animation: inventor-tile-breathe 4.2s ease-in-out 0.9s infinite;
+}
+
+@keyframes inventor-tile-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.03);
+  }
+}
+
+/* ---------- Warstwa snu: księżyc, gwiazdy, Zzz ---------- */
+
+.inventor-tile__dream {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+.inventor-tile--asleep .inventor-tile__dream {
+  opacity: 1;
+  /* noc zapada, gdy karta już się położy */
+  transition: opacity 0.8s ease 0.55s;
+}
+
+/* sierp księżyca z poświatą */
+.inventor-tile__moon {
+  --moon: 20cqmin;
+
+  position: absolute;
+  top: 4cqmin;
+  left: 6cqmin;
+  width: var(--moon);
+  height: var(--moon);
+  border-radius: 50%;
+  box-shadow: inset calc(var(--moon) * -0.26) calc(var(--moon) * 0.08) 0 0 var(--moonlight);
+  filter:
+    drop-shadow(0 0 calc(var(--moon) * 0.12) var(--moonlight))
+    drop-shadow(0 0 calc(var(--moon) * 0.45) color-mix(in srgb, var(--moonlight) 45%, transparent));
+  transform-origin: 70% 60%;
+  animation: inventor-tile-moon 6s ease-in-out infinite;
+}
+
+@keyframes inventor-tile-moon {
+  0%,
+  100% {
+    transform: rotate(-14deg) translateY(0);
+  }
+  50% {
+    transform: rotate(-4deg) translateY(-1.2cqmin);
+  }
+}
+
+/* migoczące gwiazdki */
+.inventor-tile__star {
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  width: var(--size);
+  height: var(--size);
+  background: #fff;
+  border-radius: 50%;
+  box-shadow:
+    0 0 6px 1px #fff,
+    0 0 14px 3px color-mix(in srgb, var(--night) 70%, transparent);
+  animation: inventor-tile-twinkle 2.6s ease-in-out var(--delay) infinite;
+}
+
+/* gwiazdka w kształcie krzyżyka */
+.inventor-tile__star::before,
+.inventor-tile__star::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(var(--size) * 4);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #fff, transparent);
+  transform: translate(-50%, -50%);
+}
+
+.inventor-tile__star::after {
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+
+@keyframes inventor-tile-twinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.6);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+/* Zzz: litery wypływają spod karty i odlatują w górę */
+.inventor-tile__z {
+  position: absolute;
+  right: 22cqmin;
+  bottom: 38cqmin;
+  font-family: var(--font-display, Georgia, serif);
+  font-size: 15cqmin;
+  font-weight: 700;
+  line-height: 1;
+  color: #e9f0ff;
+  text-shadow:
+    0 0 0.15em var(--night),
+    0 0 0.45em color-mix(in srgb, var(--night) 75%, transparent),
+    0.04em 0.06em 0 rgba(10, 16, 40, 0.8);
+  opacity: 0;
+  animation: inventor-tile-z 3.3s ease-in-out infinite;
+}
+
+.inventor-tile__z--2 {
+  font-size: 11cqmin;
+  animation-delay: 1.1s;
+}
+
+.inventor-tile__z--3 {
+  font-size: 8cqmin;
+  animation-delay: 2.2s;
+}
+
+@keyframes inventor-tile-z {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) rotate(-10deg) scale(0.4);
+  }
+  15% {
+    opacity: 1;
+  }
+  50% {
+    transform: translate(7cqmin, -14cqmin) rotate(8deg) scale(0.9);
+  }
+  80% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(16cqmin, -30cqmin) rotate(-6deg) scale(1.2);
+  }
+}
+
+/* tekst tylko dla czytników ekranu */
+.inventor-tile__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inventor-tile__card,
+  .inventor-tile__dream {
+    transition: none;
+  }
+
+  .inventor-tile--asleep .inventor-tile__card,
+  .inventor-tile__moon,
+  .inventor-tile__star {
+    animation: none;
+  }
+
+  /* Zzz zostają nieruchomo, ułożone schodkami */
+  .inventor-tile__z {
+    opacity: 1;
+    animation: none;
+  }
+
+  .inventor-tile__z--2 {
+    transform: translate(9cqmin, -12cqmin);
+  }
+
+  .inventor-tile__z--3 {
+    transform: translate(16cqmin, -22cqmin);
+  }
+}
+
+/* ---------- Żeton ulepszenia nad płytką ---------- */
+
+.inventor-tile--hovered .inventor-tile__card {
+  translate: 0 -1.5cqmin;
+}
+
+.inventor-tile--hovered:not(.inventor-tile--no-upgrade) .inventor-tile__card {
+  filter: drop-shadow(0 0 2.4cqmin rgba(255, 205, 90, 0.55));
+}
+
+/* tym żetonem nic tu nie ulepszysz */
+.inventor-tile--no-upgrade .inventor-tile__card {
+  filter: grayscale(0.7) brightness(0.7);
+}
+
+/* śpiący też może dostać ulepszenie, ale zostaje w nocnych barwach */
+.inventor-tile--asleep.inventor-tile--hovered .inventor-tile__card {
+  filter:
+    brightness(0.85)
+    saturate(0.7)
+    drop-shadow(0 0 2.4cqmin rgba(255, 205, 90, 0.55));
+}
+
+/* ---------- Kawa: śpiący czują zapach i się wiercą ---------- */
+
+.inventor-tile--smells-coffee .inventor-tile__card {
+  animation:
+    inventor-tile-breathe 4.2s ease-in-out infinite,
+    inventor-tile-fidget 0.5s ease-in-out infinite alternate;
+}
+
+@keyframes inventor-tile-fidget {
+  from {
+    translate: -0.8cqmin 0;
+  }
+  to {
+    translate: 0.8cqmin -0.6cqmin;
+  }
+}
+
+.inventor-tile--smells-coffee .inventor-tile__z {
+  color: #f3d2a2;
+  text-shadow: 0 0 0.3em #c08a52;
+}
+
+/* ---------- Pobudka ---------- */
+
+/* karta podskakuje jak wyrwana ze snu i rozjaśnia się */
+.inventor-tile--waking .inventor-tile__card {
+  animation: inventor-tile-jolt 0.9s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+@keyframes inventor-tile-jolt {
+  0% {
+    filter: brightness(0.7);
+  }
+  15% {
+    translate: 0 -6cqmin;
+    filter: brightness(1.7) saturate(1.3);
+  }
+  30% {
+    translate: -2cqmin -2cqmin;
+  }
+  45% {
+    translate: 2cqmin 0;
+  }
+  60% {
+    translate: -1cqmin 0;
+    filter: brightness(1.2);
+  }
+  100% {
+    translate: 0 0;
+    filter: none;
+  }
+}
+
+.inventor-tile__wake {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* promienie poranka za kartą */
+.inventor-tile__rays {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 130cqmin;
+  height: 130cqmin;
+  background: repeating-conic-gradient(
+    rgba(255, 214, 120, 0.55) 0deg 8deg,
+    transparent 8deg 24deg
+  );
+  border-radius: 50%;
+  mask-image: radial-gradient(circle, #000 15%, transparent 65%);
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.3);
+  animation: inventor-tile-rays 1.5s ease-out forwards;
+  mix-blend-mode: screen;
+}
+
+@keyframes inventor-tile-rays {
+  20% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.1) rotate(70deg);
+  }
+}
+
+.inventor-tile__bang {
+  position: absolute;
+  top: 4cqmin;
+  right: 10cqmin;
+  color: #ffe08a;
+  font-family: var(--font-display, Georgia, serif);
+  font-size: 34cqmin;
+  font-weight: 700;
+  line-height: 1;
+  text-shadow:
+    0 0 0.15em #ff9a2e,
+    0.04em 0.06em 0 rgba(40, 20, 0, 0.8);
+  opacity: 0;
+  transform: scale(0.2) rotate(-20deg);
+  animation: inventor-tile-bang 1.3s cubic-bezier(0.3, 1.8, 0.5, 1) forwards;
+}
+
+@keyframes inventor-tile-bang {
+  20% {
+    opacity: 1;
+    transform: scale(1.2) rotate(10deg);
+  }
+  35% {
+    transform: scale(1) rotate(-4deg);
+  }
+  75% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-8cqmin) scale(0.9);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inventor-tile--smells-coffee .inventor-tile__card,
+  .inventor-tile--waking .inventor-tile__card,
+  .inventor-tile__rays,
+  .inventor-tile__bang {
+    animation: none;
+  }
+}

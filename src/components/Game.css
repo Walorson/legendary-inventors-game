@@ -3,17 +3,17 @@
 /* ---------- Strona ---------- */
 
 .game {
-  /* kolory: burzowa noc, światło żarówki i błyskawicy (jak w menu) */
-  --ink: #07090c;
-  --panel: #10141a;
-  --plate: #1a2029;
-  --socket: #0b0e13;
+  /* kolory: steampunkowa kuźnia – brązy, mosiądz, żar */
+  --ink: #0e0805;
+  --panel: #1d140d;
+  --plate: #2b1e13;
+  --socket: #140d08;
   --brass: #e0a84e;
   --lamp: #ffcf80;
-  --spark: #a9c4ff;
-  --text: #f1ece2;
-  --text-muted: #9ca3ad;
-  --line: rgba(255, 255, 255, 0.06);
+  --spark: #ffb36b;
+  --text: #f3e6cf;
+  --text-muted: #b19c80;
+  --line: rgba(255, 210, 150, 0.08);
 
   /* kroje pisma */
   --font-display: "Poltawski Nowy", Georgia, serif;
@@ -40,40 +40,34 @@
 
   color: var(--text);
   font-family: var(--font-body);
-  /* ciepła poświata żarówki od dołu */
+  /* łuna pieca od dołu i lekko żarzące się brązowe tło */
   background:
-    radial-gradient(ellipse 46% 38% at 50% 106%, rgba(224, 150, 60, 0.34), transparent 100%),
+    radial-gradient(ellipse 60% 42% at 50% 108%, rgba(230, 120, 40, 0.42), transparent 100%),
+    radial-gradient(ellipse 80% 60% at 50% 40%, #2a1a0f, transparent 80%),
     var(--ink);
 }
 
-/* burzowe niebo z obrazu menu, mocno przyciemnione, i błyskawica z góry */
+/* obraz z menu, mocno przyciemniony i przebarwiony na brąz; tli się jak w świetle pieca */
 .game::before {
   content: "";
   position: absolute;
-  z-index: -1;
+  z-index: -2;
   inset: 0;
   background:
-    radial-gradient(ellipse 60% 45% at 55% -8%, rgba(130, 160, 240, 0.28), transparent 70%),
+    radial-gradient(ellipse 60% 45% at 50% 110%, rgba(255, 120, 30, 0.3), transparent 70%),
     url("../assets/menu/menu-background.jpg") 0% 30% / cover no-repeat;
-  opacity: 0.28;
-  filter: blur(2px) saturate(0.6);
+  opacity: 0.2;
+  filter: blur(3px) sepia(0.9) saturate(1.2) hue-rotate(-10deg);
   pointer-events: none;
-  animation: game-storm 13s linear infinite;
+  animation: game-smoulder 5s ease-in-out infinite alternate;
 }
 
-@keyframes game-storm {
-  0%,
-  71%,
-  74%,
-  77%,
-  100% {
-    opacity: 0.28;
+@keyframes game-smoulder {
+  from {
+    opacity: 0.16;
   }
-  72% {
-    opacity: 0.55;
-  }
-  75% {
-    opacity: 0.45;
+  to {
+    opacity: 0.26;
   }
 }
 
@@ -1298,5 +1292,530 @@ button.game-board__slot:focus-visible .game-board__rewards {
   .game__center::after,
   .game-queue__item--active .game-queue__position::before {
     animation: none;
+  }
+}
+/* ---------- Przeciąganie żetonów ulepszeń ---------- */
+
+.game-token--draggable .game-token__inner {
+  cursor: grab;
+  /* palcem: przeciąganie zamiast przewijania listy */
+  touch-action: none;
+}
+
+/* w ekwipunku zostaje przygaszony ślad po przeciąganym żetonie */
+.game-token--dragging {
+  opacity: 0.3;
+  filter: grayscale(0.6);
+}
+
+body.is-dragging-item,
+body.is-dragging-item * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+
+.game-drag-ghost {
+  --token: 64px;
+  --badge-ring: var(--panel);
+
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1000;
+  /* żeton wisi pod kursorem jak na sznurku: czubek kursora (cel) zostaje odsłonięty */
+  margin: 10px 0 0 calc(var(--token) / -2);
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* --tilt i --stretch ustawia co klatkę useItemDrag (wahadło + rozciąganie w ruchu) */
+@property --grab {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1.12;
+}
+
+.game-drag-ghost .game-token {
+  --grab: 1.12;
+
+  border-radius: 50%;
+  transform-origin: 50% -10px;
+  rotate: var(--tilt, 0deg);
+  scale:
+    calc(var(--grab) * (2 - var(--stretch, 1)))
+    calc(var(--grab) * var(--stretch, 1));
+  filter: drop-shadow(0 12px 14px rgba(0, 0, 0, 0.6));
+  transition: --grab 0.25s cubic-bezier(0.3, 1.8, 0.5, 1), filter 0.15s ease;
+  animation: game-ghost-pickup 0.35s cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+
+/* sznurek / szpilka, na której żeton wisi */
+.game-drag-ghost::before {
+  content: "";
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  width: 2px;
+  height: 12px;
+  background: linear-gradient(#ffe7a8, #a37a32);
+  border-radius: 2px;
+  transform: translateX(-50%) rotate(var(--tilt, 0deg));
+  transform-origin: 50% 0;
+  opacity: 0.8;
+}
+
+@keyframes game-ghost-pickup {
+  from {
+    --grab: 0.6;
+  }
+}
+
+/* nad celem, który przyjmie żeton: żeton rośnie i świeci kolorem gracza */
+.game-drag-ghost--ready .game-token {
+  --grab: 1.3;
+
+  filter:
+    drop-shadow(0 0 10px var(--player))
+    drop-shadow(0 0 22px color-mix(in srgb, var(--player) 60%, transparent));
+}
+
+/* ---------- Żetony bez działania (łańcuch) ---------- */
+
+.game-token--inactive .game-token__face:not(.game-token__face--back) {
+  filter: grayscale(1) brightness(0.65);
+  opacity: 0.7;
+}
+
+/* ---------- Odrzucone: poświata gracza, który użył żetonu ---------- */
+
+.game-discard__slot--used {
+  border-color: var(--player);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--player) 45%, transparent),
+    0 0 18px 4px color-mix(in srgb, var(--player) 55%, transparent),
+    inset 0 0 14px color-mix(in srgb, var(--player) 45%, transparent);
+  animation: game-discard-glow 2.4s ease-in-out infinite alternate;
+}
+
+@keyframes game-discard-glow {
+  to {
+    box-shadow:
+      0 0 0 2px color-mix(in srgb, var(--player) 65%, transparent),
+      0 0 28px 8px color-mix(in srgb, var(--player) 40%, transparent),
+      inset 0 0 18px color-mix(in srgb, var(--player) 60%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-discard__slot--used {
+    animation: none;
+  }
+}
+
+/* ---------- Dwa klocki nad wynalazkiem ---------- */
+
+.game-board__slot--drop {
+  border-radius: 10px;
+  outline: 3px dashed var(--lamp);
+  outline-offset: 4px;
+  box-shadow: 0 0 30px rgba(255, 207, 128, 0.45);
+  transform: scale(1.03);
+  transition: transform 0.15s ease;
+}
+
+/* wynalazek bez wolnych pól nie przyjmie klocków */
+.game-board__slot--drop-full {
+  filter: grayscale(0.8) brightness(0.6);
+}
+
+/* ---------- Odrzucona karta: pomięty projekt ---------- */
+
+.game-discard__slot--blueprint {
+  border-color: #4f8fd6;
+  box-shadow: 0 0 14px rgba(79, 143, 214, 0.45);
+}
+
+.crumpled-blueprint {
+  width: 78%;
+  height: 78%;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.6));
+  animation: game-pop 0.3s ease-out;
+}
+
+/* ---------- Żeton wraca do ekwipunku (nikt go nie przyjął) ---------- */
+
+.game-drag-ghost--returning {
+  z-index: 999;
+}
+
+.game-drag-ghost--returning .game-token {
+  rotate: 0deg;
+  animation: none;
+  transition: none;
+}
+
+/* podpowiedź pod żetonem w ręce: dlaczego tu go nie przyjmie */
+.game-drag-ghost__reason {
+  position: absolute;
+  top: calc(var(--token) + 18px);
+  left: 50%;
+  padding: 4px 10px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  background: rgba(20, 10, 10, 0.9);
+  border: 1px solid #d9644a;
+  border-radius: 999px;
+  translate: -50% 0;
+  animation: rewards-fade 0.15s ease-out;
+}
+
+/* ---------- Przycisk pobudki pod wynalazcami ---------- */
+
+.game-wake {
+  display: flex;
+  flex: none;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 16px;
+  color: #f8e7a6;
+  font: inherit;
+  font-weight: 600;
+  background:
+    linear-gradient(90deg, rgba(60, 80, 160, 0.35), rgba(255, 196, 77, 0.18));
+  border: 1px solid rgba(248, 231, 166, 0.35);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 0.15s, box-shadow 0.15s, transform 0.15s;
+}
+
+.game-wake:hover:not(:disabled) {
+  box-shadow: 0 0 0 2px var(--lamp), 0 0 18px rgba(255, 207, 128, 0.35);
+  transform: translateY(-1px);
+}
+
+.game-wake:focus-visible {
+  outline: 2px solid var(--lamp);
+  outline-offset: 3px;
+}
+
+.game-wake:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+/* sierp księżyca, który w hoverze robi się słońcem */
+.game-wake__icon {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  box-shadow: inset -5px 2px 0 0 #f8e7a6;
+  transition: box-shadow 0.3s, background-color 0.3s;
+}
+
+.game-wake:hover:not(:disabled) .game-wake__icon {
+  background: #ffc44d;
+  box-shadow: 0 0 10px #ffd25a;
+}
+
+.game-wake__count {
+  padding: 1px 8px;
+  color: var(--ink);
+  font-size: 13px;
+  background: #f8e7a6;
+  border-radius: 999px;
+}
+
+/* ---------- Świeżo zdobyte nagrody ---------- */
+
+/* zakładka, w której są nowe rzeczy */
+.game-tabs__tab--fresh {
+  animation: game-fresh-tab 1.6s ease-in-out infinite;
+}
+
+@keyframes game-fresh-tab {
+  50% {
+    box-shadow: 0 0 0 2px var(--lamp), 0 0 16px rgba(255, 207, 128, 0.55);
+  }
+}
+
+.game-tabs__new {
+  padding: 1px 7px;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--lamp);
+  border-radius: 999px;
+}
+
+/* nagroda jeszcze leci: miejsce w ekwipunku czeka puste */
+.game-token--arriving,
+.game-collection__card--arriving {
+  visibility: hidden;
+}
+
+/* nowa rzecz: pulsujący złoty pierścień i iskierka, aż się na nią najedzie */
+.game-token--fresh {
+  position: relative;
+  animation: game-fresh-pop 0.5s cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+
+.game-token--fresh::after,
+.game-collection__card--fresh::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--lamp), 0 0 18px var(--lamp);
+  pointer-events: none;
+  animation: game-fresh-ring 1.4s ease-in-out infinite;
+}
+
+.game-collection__card--fresh {
+  position: relative;
+  animation: game-fresh-pop 0.5s cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+
+.game-collection__card--fresh::after {
+  border-radius: 10px;
+}
+
+.game-token--fresh::before,
+.game-collection__card--fresh::before {
+  content: "Nowe";
+  position: absolute;
+  z-index: 2;
+  top: -8px;
+  right: -10px;
+  padding: 1px 6px;
+  color: var(--ink);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: var(--lamp);
+  border-radius: 999px;
+  pointer-events: none;
+}
+
+@keyframes game-fresh-pop {
+  from {
+    scale: 0.4;
+  }
+}
+
+@keyframes game-fresh-ring {
+  50% {
+    opacity: 0.35;
+    scale: 1.08;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-tabs__tab--fresh,
+  .game-token--fresh,
+  .game-collection__card--fresh,
+  .game-token--fresh::after,
+  .game-collection__card--fresh::after {
+    animation: none;
+  }
+}
+
+/* ---------- Rozkładanie wynalazków na początku gry ---------- */
+
+/* Karty spadają po kolei z góry i uderzają w stół jak stempel; przy uderzeniu
+   wzbija się kurz. --deal-start/step/fall ustawia Game (stałe DEAL_*). */
+.game-board--dealing {
+  pointer-events: none;
+}
+
+.game-board--dealing .game-board__slot {
+  --land: calc(var(--deal-start) + var(--deal-i) * var(--deal-step) + var(--deal-fall) * 0.62);
+
+  animation: game-deal-stamp var(--deal-fall) cubic-bezier(0.55, 0, 0.75, 0.3)
+    calc(var(--deal-start) + var(--deal-i) * var(--deal-step)) both;
+}
+
+@keyframes game-deal-stamp {
+  /* wysoko nad stołem: duża, przechylona, z miękkim dalekim cieniem */
+  from {
+    opacity: 0;
+    scale: 1.9;
+    rotate: -9deg;
+    translate: 0 -40px;
+    filter: drop-shadow(0 60px 40px rgba(0, 0, 0, 0.25)) brightness(1.15);
+  }
+  20% {
+    opacity: 1;
+  }
+  /* uderzenie: zgniecenie o stół, cień twardy i krótki */
+  62% {
+    scale: 0.93 0.9;
+    rotate: 0deg;
+    translate: 0 0;
+    filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.8)) brightness(0.9);
+    animation-timing-function: cubic-bezier(0.2, 1.6, 0.4, 1);
+  }
+  80% {
+    scale: 1.03 1.04;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+    rotate: 0deg;
+    translate: 0 0;
+    filter: none;
+  }
+}
+
+/* żetony nagród wyskakują spod karty dopiero po uderzeniu */
+.game-board--dealing .game-board__rewards .game-token {
+  animation: game-deal-token 0.45s cubic-bezier(0.3, 1.8, 0.5, 1) calc(var(--land) + 0.12s) both;
+}
+
+.game-board--dealing .game-board__rewards .game-token + .game-token {
+  animation-delay: calc(var(--land) + 0.22s);
+}
+
+@keyframes game-deal-token {
+  from {
+    opacity: 0;
+    scale: 0.2;
+    translate: 0 -30%;
+  }
+}
+
+/* kurz przy uderzeniu karty */
+.game-dust {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* fala uderzeniowa: płaski pierścień kurzu rozchodzący się spod karty */
+.game-dust__ring {
+  position: absolute;
+  top: 55%;
+  left: 50%;
+  width: 100%;
+  height: 60%;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    transparent 55%,
+    rgba(214, 190, 150, 0.45) 75%,
+    transparent
+  );
+  opacity: 0;
+  translate: -50% -50%;
+  animation: game-dust-ring 0.7s ease-out var(--land) both;
+}
+
+@keyframes game-dust-ring {
+  from {
+    opacity: 1;
+    scale: 0.6;
+  }
+  to {
+    opacity: 0;
+    scale: 1.5;
+  }
+}
+
+/* kłąb kurzu: rozmyta, jasnobrązowa mgiełka, która rośnie, odpływa i rzednie */
+.game-dust__puff {
+  position: absolute;
+  width: calc(var(--size) * 34%);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 45% 40%,
+    rgba(236, 220, 190, 0.75),
+    rgba(196, 170, 130, 0.45) 45%,
+    transparent 70%
+  );
+  filter: blur(6px);
+  opacity: 0;
+  translate: -50% -50%;
+  animation: game-dust-puff 1.1s cubic-bezier(0.15, 0.7, 0.3, 1) calc(var(--land) + var(--wait)) both;
+}
+
+@keyframes game-dust-puff {
+  from {
+    opacity: 0;
+    scale: 0.2;
+  }
+  15% {
+    opacity: 0.95;
+  }
+  to {
+    opacity: 0;
+    scale: 1.7;
+    translate: calc(-50% + var(--dx) * 70%) calc(-50% + var(--dy) * 50% - 25%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-board--dealing .game-board__slot,
+  .game-board--dealing .game-board__rewards .game-token {
+    animation: none;
+  }
+
+  .game-dust {
+    display: none;
+  }
+}
+
+/* ---------- Wejście do gry po prezentacji drużyn ---------- */
+
+/* Panele wychodzą po kolei z płomieni (EntranceFire): unoszą się od dołu rozżarzone
+   do pomarańczowej bieli, z poświatą żaru, i stygną do zwykłych kolorów. */
+.game--entering .game-panel {
+  animation: game-panel-forge 0.85s cubic-bezier(0.2, 0.8, 0.3, 1) var(--panel-in, 0s) both;
+}
+
+.game--entering .game-opponents .game-panel:nth-child(1) { --panel-in: 0.05s; }
+.game--entering .game-opponents .game-panel:nth-child(2) { --panel-in: 0.12s; }
+.game--entering .game-opponents .game-panel:nth-child(3) { --panel-in: 0.19s; }
+.game--entering .game-opponents .game-panel:nth-child(4) { --panel-in: 0.26s; }
+.game--entering .game-opponents .game-panel:nth-child(n + 5) { --panel-in: 0.33s; }
+.game--entering .game-queue { --panel-in: 0.1s; }
+.game--entering .game-board { --panel-in: 0.15s; }
+.game--entering .game-discard { --panel-in: 0.3s; }
+.game--entering .game__side .game-panel { --panel-in: 0.2s; }
+
+@keyframes game-panel-forge {
+  0% {
+    opacity: 0;
+    translate: 0 60px;
+    filter: sepia(1) saturate(5) brightness(2.6) blur(6px);
+    box-shadow: 0 0 60px rgba(255, 120, 30, 0.9);
+  }
+  35% {
+    opacity: 1;
+    translate: 0 -4px;
+    filter: sepia(1) saturate(3) brightness(1.7) blur(1px);
+    box-shadow: 0 0 40px rgba(255, 120, 30, 0.7);
+  }
+  100% {
+    opacity: 1;
+    translate: 0 0;
+    filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game--entering .game-panel {
+    animation: game-panel-fade 0.3s ease-out both;
+  }
+}
+
+@keyframes game-panel-fade {
+  from {
+    opacity: 0;
   }
 }

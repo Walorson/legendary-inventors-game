@@ -13,7 +13,7 @@ import { SOUNDS, playEffect, playVoice } from "../sounds";
 const INFLATE = 1700; // pojawienie się + nadymanie
 const EXPLODE = 1150; // wybuch, odłamki i błysk
 const REVEAL_AT = 500; // po ilu ms od wybuchu pokazuje się, kto wynalazł
-const REVEAL = 4100; // jak długo widać wynalazcę, zanim otworzy się okno nagród
+const REVEAL = 3600; // jak długo widać wynalazcę, zanim otworzy się okno nagród
 
 const COLS = 5;
 const ROWS = 3;

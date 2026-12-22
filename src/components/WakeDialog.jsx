@@ -39,7 +39,11 @@ export default function WakeDialog({ player, coffee, reason, onCoffee, onRest, o
           <span className="wake-dialog__moon" aria-hidden="true" />
           <div>
             {reason === "stuck" && (
-              <p className="wake-dialog__kicker">Żaden z Twoich wynalazców nic tu nie dołoży</p>
+              <p className="wake-dialog__kicker">
+                {sleeping.length === player.inventors.length
+                  ? "Wszyscy Twoi naukowcy śpią"
+                  : "Żaden z Twoich wynalazców nic tu nie dołoży"}
+              </p>
             )}
             <h2 className="wake-dialog__title" id="wake-dialog-title">
               Obudzić śpiących naukowców?

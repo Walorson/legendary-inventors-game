@@ -59,6 +59,14 @@ export const anquityTeam = new Team(
 // Wszystkie zestawy do losowania na początku gry
 export const TEAMS = [xxCenturyTeam, modernTeam, earlyModernTeam, medievalTeam, anquityTeam]
 
+// Polskie nazwy drużyn (klucz: Team.name)
+export const TEAM_LABELS = {
+    "XX Century": "XX wiek",
+    "Modern": "Nowożytność",
+    "Early Modern": "Wczesna nowożytność",
+    "Medieval": "Średniowiecze",
+    "Anquity": "Starożytność",
+}
 
 // Wynalazczynie: przy wyborze i budzeniu słychać damskie "hmm" (pozostali: męskie)
 export const FEMALE_INVENTORS = new Set([

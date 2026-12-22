@@ -146,6 +146,9 @@ button.rewards__reward:focus-visible {
 
 button.rewards__reward:disabled {
   cursor: default;
+}
+
+button.rewards__reward--taken {
   opacity: 0.4;
 }
 

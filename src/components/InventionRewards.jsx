@@ -36,6 +36,7 @@ export default function InventionRewards({
   picks, // rewardId -> playerId
   players,
   currentPickerId,
+  canPick, // false, gdy wybiera bot: okno tylko pokazuje, co się dzieje
   isSolo,
   queue = [], // kolejność wybierania: [{ id, name, color, share }]
   onPick,
@@ -115,8 +116,8 @@ export default function InventionRewards({
                 ) : (
                   <button
                     type="button"
-                    className="rewards__reward"
-                    disabled={Boolean(takenBy)}
+                    className={`rewards__reward ${takenBy ? "rewards__reward--taken" : ""}`}
+                    disabled={!canPick || Boolean(takenBy)}
                     onClick={() => onPick(reward.id)}
                   >
                     <RewardContent reward={reward} />
@@ -128,7 +129,7 @@ export default function InventionRewards({
           })}
         </ul>
 
-        {isSolo && (
+        {isSolo && canPick && (
           <button type="button" className="rewards__take-all" onClick={onTakeAll}>
             Zabierz wszystko
           </button>

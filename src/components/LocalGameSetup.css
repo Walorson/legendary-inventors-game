@@ -1,0 +1,160 @@
+/* Panel tworzenia gry lokalnej (LocalGameSetup.jsx), wewnątrz .main-menu (kolory, czcionki) */
+
+/* szerszy panel i mniejszy tytuł, żeby całość mieściła się bez przewijania */
+.main-menu__content--setup {
+  gap: clamp(16px, 3vh, 36px);
+  width: min(100%, 820px);
+}
+
+.main-menu__content--setup .main-menu__title {
+  font-size: calc(clamp(40px, min(5vw, 7vh), 92px) * var(--font-scale, 1));
+}
+
+.setup {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 10px 36px;
+}
+
+.setup__eras,
+.setup__teams {
+  min-width: 0;
+  margin: 0;
+  padding: 6px 0;
+  border: 0;
+}
+
+.setup__eras legend,
+.setup__teams legend {
+  margin-bottom: 6px;
+}
+
+/* ---------- Ery ---------- */
+
+.setup__era {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 0;
+  font-family: var(--font-digital);
+  font-size: calc(15px * var(--font-scale, 1));
+  cursor: pointer;
+}
+
+.setup__era input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--amber);
+  cursor: inherit;
+}
+
+.setup__era:has(:disabled) {
+  color: var(--text-muted);
+  opacity: 0.6;
+  cursor: default;
+}
+
+.setup__era small {
+  margin-left: auto;
+  font-size: 0.8em;
+}
+
+/* ---------- Drużyny ---------- */
+
+/* stałe miejsce na pięciu graczy: panel nie skacze przy zmianie ich liczby */
+.setup__teams {
+  min-height: calc(5 * 46px + 34px);
+}
+
+.setup__seat {
+  display: grid;
+  grid-template-columns: 4.2em minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  height: 46px;
+  font-family: var(--font-digital);
+  font-size: calc(15px * var(--font-scale, 1));
+}
+
+.setup__who {
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.setup__seat:first-of-type .setup__who {
+  color: var(--lamp);
+}
+
+.setup__seat select {
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  padding: 0 8px;
+  color: var(--text);
+  font: inherit;
+  text-overflow: ellipsis;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.setup__seat option {
+  color: var(--text);
+  background: #14181f;
+}
+
+.setup__seat select:focus-visible,
+.setup__era input:focus-visible {
+  outline: 2px solid var(--spark);
+  outline-offset: 2px;
+}
+
+.setup__faces {
+  display: flex;
+  gap: 4px;
+}
+
+.setup__face {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  color: var(--text-muted);
+  object-fit: cover;
+  object-position: 50% 20%;
+  background-color: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 8px;
+}
+
+/* ---------- Przyciski ---------- */
+
+.setup__actions {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 12px;
+  margin-top: 6px;
+}
+
+/* wąski ekran: jedna kolumna, przewija się sam panel, a nie menu */
+@media (max-width: 760px) {
+  .main-menu__content--setup {
+    max-height: 100%;
+  }
+
+  .main-menu__content--setup .main-menu__panel {
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .setup {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .setup__teams {
+    min-height: 0;
+  }
+}

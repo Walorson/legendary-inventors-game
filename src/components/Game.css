@@ -447,9 +447,11 @@
 .game-opponent__footer {
   display: flex;
   flex: none;
+  /* gdy przycisk nie mieści się obok liczników, schodzi pod nie */
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 8px 10px;
   min-width: 0;
 }
 
@@ -459,13 +461,14 @@
 
 .game-opponent:not(.game-opponent--open) .game-opponent__toggle {
   min-width: 0;
+  margin-left: auto;
 }
 
 /* ile patentów i przedmiotów ma gracz */
 .game-summary {
   display: flex;
+  flex: none;
   gap: 6px;
-  min-width: 0;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1067,7 +1070,7 @@ button.game-token__inner:focus-visible,
 }
 
 /* najechanie: karta lekko rośnie, a żetony-nagrody bledną, żeby nic nie zasłaniały */
-button.game-board__slot:hover,
+button.game-board__slot:hover:not(:disabled),
 button.game-board__slot:focus-visible {
   z-index: 2;
   filter: brightness(1.1);
@@ -1114,13 +1117,53 @@ button.game-board__slot {
   transition: opacity 0.2s;
 }
 
-button.game-board__slot:hover .game-board__rewards,
+button.game-board__slot:hover:not(:disabled) .game-board__rewards,
 button.game-board__slot:focus-visible .game-board__rewards {
   opacity: 0.25;
 }
 
 .game-board__rewards .game-token__face {
   box-shadow: 0 3px 12px rgba(0, 0, 0, 0.6);
+}
+
+.game-board__slot:disabled {
+  color: inherit;
+  cursor: default;
+}
+
+/* bot zaraz położy tu klocki */
+button.game-board__slot--bot {
+  z-index: 2;
+  box-shadow:
+    0 0 0 3px var(--player),
+    0 0 30px color-mix(in srgb, var(--player) 60%, transparent);
+  transform: scale(1.05);
+}
+
+/* zapowiedź ruchu bota, nad stołem */
+.game-bot {
+  position: absolute;
+  z-index: 3;
+  bottom: 10px;
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  margin: 0;
+  padding: 9px 20px;
+  color: var(--text);
+  font-size: calc(16px * var(--font-scale, 1));
+  line-height: 1.2;
+  text-align: center;
+  background: rgba(14, 11, 9, 0.92);
+  border: 1px solid var(--player);
+  border-radius: 99px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.6);
+  translate: -50% 0;
+  pointer-events: none;
+}
+
+.game-bot strong {
+  color: var(--player);
 }
 
 /* miejsce po ukończonym wynalazku */

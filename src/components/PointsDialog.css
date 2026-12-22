@@ -1,0 +1,154 @@
+/* Lista punktów zwycięstwa gracza. Leży wewnątrz .game, więc korzysta z jej kolorów i krojów. */
+
+.points-dialog,
+.points-dialog [class^="points-dialog"] {
+  box-sizing: border-box;
+}
+
+.points-dialog {
+  position: fixed;
+  z-index: 60;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(10, 7, 4, 0.82);
+  animation: rewards-fade 0.2s ease-out;
+}
+
+.points-dialog__window {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: min(100%, 520px);
+  max-height: calc(100vh - 40px);
+  padding: 28px;
+  background: var(--panel);
+  border-radius: 20px;
+  box-shadow:
+    0 0 0 2px var(--player),
+    0 24px 60px rgba(0, 0, 0, 0.6);
+  animation: rewards-rise 0.35s cubic-bezier(0.2, 1.2, 0.4, 1);
+}
+
+.points-dialog__title {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: calc(28px * var(--font-scale, 1));
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.points-dialog__owner {
+  display: block;
+  color: var(--player);
+  font-family: var(--font-body);
+  font-size: calc(15px * var(--font-scale, 1));
+  font-weight: 600;
+}
+
+.points-dialog__groups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.points-dialog__groups > div {
+  padding: 10px 14px;
+  background: var(--socket);
+  border-radius: 12px;
+}
+
+.points-dialog__groups dt {
+  color: var(--text-muted);
+  font-size: calc(14px * var(--font-scale, 1));
+}
+
+.points-dialog__groups dd {
+  margin: 2px 0 0;
+  color: var(--lamp);
+  font-size: calc(22px * var(--font-scale, 1));
+  font-weight: 600;
+}
+
+.points-dialog__groups dd span {
+  color: var(--text-muted);
+  font-size: calc(15px * var(--font-scale, 1));
+  font-weight: 500;
+}
+
+.points-dialog__list {
+  --points-size: 42px;
+
+  flex: 0 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0 8px 0 0;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: #6b533a transparent;
+}
+
+.points-dialog__list:focus-visible {
+  outline: 2px solid var(--lamp);
+  outline-offset: 4px;
+}
+
+.points-dialog__list li {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 7px 0;
+}
+
+.points-dialog__list li + li {
+  border-top: 1px solid var(--line);
+}
+
+.points-dialog__name {
+  flex: 1;
+  min-width: 0;
+  color: var(--text);
+  font-size: calc(17px * var(--font-scale, 1));
+  font-weight: 500;
+}
+
+.points-dialog__kind,
+.points-dialog__empty {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: calc(15px * var(--font-scale, 1));
+}
+
+.points-dialog__close {
+  flex: none;
+  align-self: flex-end;
+  padding: 10px 24px;
+  color: var(--text);
+  font: inherit;
+  font-size: calc(16px * var(--font-scale, 1));
+  font-weight: 500;
+  background: var(--plate);
+  border: 0;
+  border-radius: 99px;
+  cursor: pointer;
+}
+
+.points-dialog__close:hover {
+  background: #3d2b1c;
+}
+
+.points-dialog__close:focus-visible {
+  outline: 2px solid var(--lamp);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .points-dialog,
+  .points-dialog__window {
+    animation: none;
+  }
+}

@@ -53,6 +53,8 @@
 }
 
 .invention-dialog__left {
+  --points-size: 40px;
+
   text-align: right;
 }
 
@@ -416,4 +418,8 @@
   .invention-dialog {
     transition-duration: 0.3s;
   }
+}
+/* żeton punktów w nagłówku nie podwyższa okna */
+.invention-dialog__left .points-token {
+  margin-block: -10px;
 }

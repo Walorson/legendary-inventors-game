@@ -14,6 +14,9 @@ import cardSlam from "./assets/sounds/card-slam.mp3";
 import fireIntro from "./assets/sounds/fire-intro.mp3";
 import eraStart from "./assets/sounds/era-start.mp3";
 import discardToken from "./assets/sounds/discard-token.mp3";
+import scream1 from "./assets/sounds/screams/scream1.mp3";
+import scream2 from "./assets/sounds/screams/scream2.mp3";
+import scream3 from "./assets/sounds/screams/scream3.mp3";
 import { FEMALE_INVENTORS } from "./data/teams";
 
 /* Dźwięki gry. Efekty biorą głośność z Opcje → Efekty, ambient z Opcje → Muzyka. */
@@ -42,19 +45,38 @@ export const SOUNDS = {
   eraStart: { url: eraStart, maxDuration: 4200, fade: 1500 },
 };
 
-// Gra efekt. sound: wpis z SOUNDS; options nadpisują jego ustawienia (np. { maxDuration: 1200 })
+// Krzyki do jumpscare'u przed menu (losowany jeden). start pomija ciszę na początku,
+// żeby krzyk zaczynał się równo ze skokiem twarzy
+export const SCREAMS = [
+  // to nagranie jest ok. 4 razy cichsze od pozostałych: wyrównane do nich
+  { url: scream1, start: 0.14, volume: 4 },
+  { url: scream2, start: 0.04 },
+  { url: scream3, start: 0.05 },
+];
+
+// Wczytuje dźwięk zawczasu i ustawia go na początku, żeby potem ruszył bez opóźnienia.
+// Zwrócony element podaje się do playEffect jako options.audio
+export function prepareEffect({ url, start = 0 }) {
+  const audio = new Audio();
+  audio.preload = "auto";
+  audio.src = url;
+  if (start) audio.currentTime = start;
+  return audio;
+}
+
+// Gra efekt i zwraca jego element Audio (null, gdy efekty są wyciszone). sound: wpis z SOUNDS; options nadpisują jego ustawienia (np. { maxDuration: 1200 })
 export function playEffect(sound, options = {}) {
   const { url, volume = 1, start = 0, maxDuration, fade = 400 } = { ...sound, ...options };
   const level = Math.min(1, volume * effectsVolumeFactor());
-  if (level <= 0) return;
+  if (level <= 0) return null;
 
-  const audio = new Audio(url);
+  const audio = options.audio ?? new Audio(url);
   audio.volume = level;
-  if (start) audio.currentTime = start;
+  if (start && !options.audio) audio.currentTime = start;
   audio.play().catch(() => {
     // przeglądarka nie pozwoliła zagrać: gra idzie dalej bez dźwięku
   });
-  if (!maxDuration) return;
+  if (!maxDuration) return audio;
 
   // ściszanie od (maxDuration - fade) do maxDuration, potem stop
   const fadeStart = performance.now() + Math.max(0, maxDuration - fade);
@@ -71,6 +93,7 @@ export function playEffect(sound, options = {}) {
   requestAnimationFrame(step);
   // zapas, gdy karta jest w tle i klatki animacji nie przychodzą
   setTimeout(() => audio.pause(), maxDuration + 100);
+  return audio;
 }
 
 /* ---------- Głosy wynalazców ("hmm") ---------- */

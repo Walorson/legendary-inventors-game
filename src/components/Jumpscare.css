@@ -1,0 +1,276 @@
+/* Jumpscare przed menu (Jumpscare.jsx). Czas całości: --scare.
+   0–10% twarz skacze na ekran, 10–28% drży tuż przed kamerą,
+   28–94% glitch (od 42% z napisem ERROR), na końcu obraz gaśnie i wchodzi menu. */
+
+.jumpscare {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.jumpscare--playing {
+  opacity: 1;
+}
+
+.jumpscare__leap,
+.jumpscare__glitch,
+.jumpscare__face,
+.jumpscare__lines {
+  position: absolute;
+  inset: 0;
+}
+
+.jumpscare__face {
+  background: var(--face) center / cover no-repeat;
+}
+
+/* brzegi zdjęcia giną w ciemności, gdy twarz jest jeszcze daleko */
+.jumpscare__leap {
+  mask:
+    linear-gradient(transparent, #000 14% 86%, transparent),
+    linear-gradient(90deg, transparent, #000 14% 86%, transparent);
+  mask-composite: intersect;
+}
+
+.jumpscare--playing .jumpscare__leap {
+  animation: jumpscare-leap var(--scare) both;
+}
+
+@keyframes jumpscare-leap {
+  0% {
+    transform: scale(0.08);
+    animation-timing-function: cubic-bezier(0.7, 0, 0.9, 0.5);
+  }
+  10% {
+    transform: scale(1.5);
+  }
+  /* uderzenie w ekran i drżenie */
+  12% {
+    transform: translate(-1.6%, 1.2%) scale(1.4) rotate(-1.2deg);
+  }
+  14.5% {
+    transform: translate(1.8%, -1%) scale(1.46) rotate(1.4deg);
+  }
+  17% {
+    transform: translate(-1.4%, -1.4%) scale(1.42) rotate(-1deg);
+  }
+  19.5% {
+    transform: translate(1.2%, 1.2%) scale(1.46) rotate(0.9deg);
+  }
+  22% {
+    transform: translate(-1%, 0.8%) scale(1.43) rotate(-0.6deg);
+  }
+  25% {
+    transform: translate(0.6%, -0.6%) scale(1.45);
+  }
+  28% {
+    transform: scale(1.45);
+  }
+  /* przez cały glitch twarz powoli się zbliża */
+  94% {
+    transform: scale(1.8);
+  }
+  /* obraz gaśnie jak stary ekran: zapada się do linii */
+  97% {
+    transform: scale(1.8, 0.006);
+  }
+  100% {
+    transform: scale(0, 0.006);
+  }
+}
+
+/* ---------- Glitch ---------- */
+
+/* warstwy glitcha pojawiają się na swój czas, a w środku zapętlają się krótkie skoki
+   o różnej długości, więc układ się nie powtarza */
+.jumpscare__glitch,
+.jumpscare__lines,
+.jumpscare__error {
+  opacity: 0;
+}
+
+.jumpscare--playing .jumpscare__glitch,
+.jumpscare--playing .jumpscare__lines {
+  animation: jumpscare-glitch-on var(--scare) steps(1) both;
+}
+
+.jumpscare--playing .jumpscare__error {
+  animation: jumpscare-error-on var(--scare) steps(1) both;
+}
+
+@keyframes jumpscare-glitch-on {
+  0% {
+    opacity: 0;
+  }
+  28% {
+    opacity: 1;
+  }
+  94%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes jumpscare-error-on {
+  0% {
+    opacity: 0;
+  }
+  42% {
+    opacity: 1;
+  }
+  94%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.jumpscare__face--red,
+.jumpscare__face--cyan {
+  background-blend-mode: multiply;
+  mix-blend-mode: screen;
+  opacity: 0.9;
+}
+
+.jumpscare__face--red {
+  --shift: -1;
+  background-color: #ff1030;
+}
+
+.jumpscare__face--cyan {
+  --shift: 1;
+  background-color: #10e0ff;
+}
+
+.jumpscare__face--slice {
+  filter: contrast(1.6) brightness(1.4);
+}
+
+.jumpscare--playing .jumpscare__face--red,
+.jumpscare--playing .jumpscare__face--cyan {
+  animation: jumpscare-split 0.58s steps(1) infinite;
+}
+
+.jumpscare--playing .jumpscare__face--slice {
+  animation: jumpscare-slice 0.72s steps(1) infinite;
+}
+
+.jumpscare--playing .jumpscare__face--slice-2 {
+  animation: jumpscare-slice-2 0.5s steps(1) infinite;
+}
+
+@keyframes jumpscare-split {
+  0% {
+    transform: translateX(calc(var(--shift) * 1.5%));
+  }
+  18% {
+    transform: translateX(calc(var(--shift) * 4%));
+  }
+  36% {
+    transform: translate(calc(var(--shift) * -2.5%), 1%);
+  }
+  54% {
+    transform: translateX(calc(var(--shift) * 6%));
+  }
+  72% {
+    transform: translate(calc(var(--shift) * 2.5%), -1%);
+  }
+  86% {
+    transform: translateX(calc(var(--shift) * 9%));
+  }
+}
+
+/* poziome paski obrazu przeskakują w bok */
+@keyframes jumpscare-slice {
+  0% {
+    clip-path: inset(22% 0 66% 0);
+    transform: translateX(-7%);
+  }
+  15% {
+    clip-path: inset(58% 0 30% 0);
+    transform: translateX(9%);
+  }
+  30% {
+    clip-path: inset(36% 0 55% 0);
+    transform: translateX(-12%);
+  }
+  46% {
+    clip-path: inset(66% 0 18% 0);
+    transform: translateX(6%);
+  }
+  62% {
+    clip-path: inset(26% 0 54% 0);
+    transform: translateX(14%);
+  }
+  80% {
+    clip-path: inset(48% 0 38% 0);
+    transform: translateX(-16%);
+  }
+}
+
+@keyframes jumpscare-slice-2 {
+  0% {
+    clip-path: inset(76% 0 18% 0);
+    transform: translateX(12%);
+  }
+  24% {
+    clip-path: inset(44% 0 53% 0);
+    transform: translateX(-20%);
+  }
+  48% {
+    clip-path: inset(30% 0 64% 0);
+    transform: translateX(18%);
+  }
+  74% {
+    clip-path: inset(62% 0 34% 0);
+    transform: translateX(-9%);
+  }
+}
+
+/* linie obrazu jak na monitorze */
+.jumpscare__lines {
+  background: repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0.45) 0 2px, transparent 2px 5px);
+}
+
+.jumpscare__error {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+}
+
+.jumpscare__error span {
+  display: block;
+  padding: 0 0.25em;
+  color: #fff;
+  font-family: "VT323", "Courier New", monospace;
+  font-size: clamp(90px, 17vw, 300px);
+  line-height: 0.85;
+  letter-spacing: 0.06em;
+  background: #d4001e;
+}
+
+.jumpscare--playing .jumpscare__error span {
+  animation: jumpscare-error 0.66s steps(1) infinite;
+}
+
+@keyframes jumpscare-error {
+  0% {
+    transform: translateX(-4%);
+  }
+  16% {
+    transform: translateX(3%) skewX(-14deg);
+  }
+  30% {
+    transform: none;
+  }
+  64% {
+    transform: translateX(-2%) skewX(18deg) scaleY(1.3);
+  }
+  78% {
+    transform: translateX(2%);
+  }
+}

@@ -1,8 +1,9 @@
 import { useEffect, useRef } from "react";
 import FitBox from "./FitBox";
 import ItemToken from "./ItemToken";
+import PointsToken from "./PointsToken";
 import InventionCard from "./InventionCard";
-import { inventionTitle } from "./gameLogic";
+import { inventionPoints, inventionTitle } from "./gameLogic";
 import "./InventionRewards.css";
 
 function RewardContent({ reward }) {
@@ -13,6 +14,9 @@ function RewardContent({ reward }) {
           <FitBox>
             <InventionCard invention={reward.invention} />
           </FitBox>
+          <span className="rewards__points">
+            <PointsToken points={inventionPoints(reward.invention)} />
+          </span>
         </span>
         <span className="rewards__caption">Karta wynalazku</span>
       </>

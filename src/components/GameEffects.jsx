@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "re
 import InventionCard from "./InventionCard";
 import ItemToken from "./ItemToken";
 import PatentCard from "./PatentCard";
+import PointsToken from "./PointsToken";
 import upgradeIcon from "../assets/items/upgrade.svg";
 import "./GameEffects.css";
 import { particleFactor } from "../settings";
@@ -343,7 +344,6 @@ function LootFx({ effect, onDone }) {
   const outerRef = useRef(null);
   const burstRef = useRef(null);
   const finish = useEffectEvent(() => onDone(effect));
-  const isCard = reward.type === "invention";
 
   useLayoutEffect(() => {
     const outer = outerRef.current;
@@ -396,11 +396,17 @@ function LootFx({ effect, onDone }) {
     <>
       <div className="fx-loot" ref={outerRef} style={{ "--player": color }}>
         <span className="fx-loot__glow" />
-        {isCard ? (
+        {reward.type === "invention" && (
           <span className="fx-loot__patent">
             <PatentCard invention={reward.invention} />
           </span>
-        ) : (
+        )}
+        {reward.type === "points" && (
+          <span className="fx-loot__points">
+            <PointsToken points={reward.points} />
+          </span>
+        )}
+        {reward.type === "item" && (
           <span className="fx-loot__token">
             <ItemToken item={reward.item} as="span" />
           </span>

@@ -166,7 +166,7 @@
 }
 
 .game-player__name {
-  flex: 1;
+  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -573,7 +573,62 @@
   transform: translateY(2px) rotate(-135deg);
 }
 
-/* ktoś jest rozwinięty, a graczy jest dużo: reszta w jednym wierszu */
+/* pula punktów zwycięstwa tuż za nazwą */
+.game-points {
+  display: flex;
+  flex: none;
+  gap: 5px;
+  align-items: center;
+  padding: 3px 11px 3px 6px;
+  color: var(--lamp);
+  font-size: calc(clamp(15px, var(--name-size, 22px) * 0.72, 20px) * var(--font-scale, 1));
+  font-family: inherit;
+  font-weight: 600;
+  line-height: 1.2;
+  background: var(--socket);
+  border: 0;
+  border-radius: 99px;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--brass) 55%, transparent);
+  cursor: pointer;
+}
+
+.game-points:hover {
+  background: var(--plate);
+  box-shadow: 0 0 0 2px var(--brass);
+}
+
+.game-points:focus-visible {
+  outline: 2px solid var(--lamp);
+  outline-offset: 3px;
+}
+
+.game-points__icon {
+  width: 1.25em;
+  height: 1.25em;
+  background: linear-gradient(145deg, #fff0a8, #e2a72e 55%, #a86d0c);
+  -webkit-mask: var(--cog) center / contain no-repeat;
+  mask: var(--cog) center / contain no-repeat;
+}
+
+.game-points__total {
+  font-variant-numeric: tabular-nums;
+  /* rośnie, gdy żetony dolecą */
+  animation: game-points-pop 0.6s cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+
+@keyframes game-points-pop {
+  40% {
+    scale: 1.6;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-points__total {
+    animation: none;
+  }
+}
+
+/* ktoś jest rozwinięty, a graczy jest dużo: reszta w dwóch niskich wierszach */
 .game-opponents--squeezed {
   --card-gap: 6px;
   --name-size: 18px;
@@ -582,14 +637,8 @@
 .game-opponents--squeezed .game-opponent:not(.game-opponent--open) {
   flex: 1 1 auto;
   max-height: 116px;
-  flex-direction: row;
-  align-items: center;
-  gap: 8px;
+  gap: 4px;
   padding: 6px 8px 6px 14px;
-}
-
-.game-opponents--squeezed .game-opponent:not(.game-opponent--open) .game-player__header {
-  flex: 1;
 }
 
 .game-opponents--squeezed .game-opponent:not(.game-opponent--open) .game-summary__stat {
@@ -1104,14 +1153,17 @@ button.game-board__slot {
 /* nagrody za wynalazek: na środku pod kartą */
 .game-board__rewards {
   --badge-ring: var(--panel);
+  /* większy od żetonów, których się używa */
+  --points-size: 156px;
 
   position: absolute;
-  z-index: 1;
+  z-index: 10; /* nad wszystkimi warstwami karty */
   /* zapas na znaczek wartości, który wystaje pod żeton */
   bottom: 8px;
   left: 50%;
   display: flex;
   gap: 12px;
+  align-items: flex-end;
   transform: translateX(-50%);
   pointer-events: none;
   transition: opacity 0.2s;
@@ -1719,6 +1771,10 @@ body.is-dragging-item * {
   animation: game-deal-token 0.45s cubic-bezier(0.3, 1.8, 0.5, 1) calc(var(--land) + 0.12s) both;
 }
 
+.game-board--dealing .game-board__rewards .points-token {
+  animation: game-deal-token 0.45s cubic-bezier(0.3, 1.8, 0.5, 1) calc(var(--land) + 0.32s) both;
+}
+
 .game-board--dealing .game-board__rewards .game-token + .game-token {
   animation-delay: calc(var(--land) + 0.22s);
 }
@@ -1804,6 +1860,7 @@ body.is-dragging-item * {
 
 @media (prefers-reduced-motion: reduce) {
   .game-board--dealing .game-board__slot,
+  .game-board--dealing .game-board__rewards .points-token,
   .game-board--dealing .game-board__rewards .game-token {
     animation: none;
   }
@@ -2086,13 +2143,25 @@ body.is-dragging-item * {
 
 /* ---------- Znacznik Leonarda da Vinci przy nazwie gracza ---------- */
 
-/* aniołek lata obok nazwy, nie powiększając nagłówka */
+/* aniołek lata w prawym górnym rogu panelu: nie zabiera miejsca nazwie i punktom */
+.game-me,
+.game-opponent {
+  position: relative;
+}
+
 .game-player__leonardo {
-  display: grid;
-  flex: none;
-  place-items: center;
-  height: 1em;
-  margin-left: auto;
-  overflow: visible;
-  font-size: calc(var(--name-size, 22px) * var(--font-scale, 1));
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 5;
+  pointer-events: none;
+}
+
+/* rozwinięta albo ściśnięta karta: mniejszy, żeby nie zasłaniał portretów i przycisku */
+.game-opponent--open .game-player__leonardo,
+.game-opponents--squeezed .game-player__leonardo {
+  top: 0;
+  right: 0;
+  scale: 0.75;
+  transform-origin: top right;
 }

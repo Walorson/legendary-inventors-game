@@ -1,0 +1,207 @@
+/* Okno podglądu wynalazcy. Leży wewnątrz .game, więc korzysta z jej kolorów i krojów. */
+
+.inventor-preview,
+.inventor-preview [class^="inventor-preview"] {
+  box-sizing: border-box;
+}
+
+.inventor-preview {
+  position: fixed;
+  z-index: 60;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  overflow-y: auto;
+  background: rgba(10, 7, 4, 0.82);
+  animation: rewards-fade 0.2s ease-out;
+}
+
+.inventor-preview__window {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: 38px;
+  align-items: center;
+  width: min(100%, 940px);
+  padding: 34px;
+  background: var(--panel);
+  border-radius: 20px;
+  box-shadow:
+    0 0 0 2px var(--player),
+    0 24px 60px rgba(0, 0, 0, 0.6);
+  animation: rewards-rise 0.35s cubic-bezier(0.2, 1.2, 0.4, 1);
+}
+
+.inventor-preview__card {
+  aspect-ratio: 1;
+}
+
+.inventor-preview__info {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+.inventor-preview__owner {
+  margin: 0 0 4px;
+  color: var(--text-muted);
+  font-size: calc(15px * var(--font-scale, 1));
+}
+
+.inventor-preview__owner strong {
+  color: var(--player);
+}
+
+.inventor-preview__title {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: calc(32px * var(--font-scale, 1));
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.inventor-preview__stats {
+  width: 100%;
+  font-size: calc(16px * var(--font-scale, 1));
+  border-collapse: collapse;
+}
+
+.inventor-preview__stats th,
+.inventor-preview__stats td {
+  padding: 8px 10px 8px 0;
+  font-weight: 500;
+  text-align: left;
+}
+
+.inventor-preview__stats thead th {
+  padding-top: 0;
+  color: var(--text-muted);
+  font-size: calc(14px * var(--font-scale, 1));
+}
+
+.inventor-preview__stats tbody tr {
+  border-top: 1px solid var(--line);
+}
+
+.inventor-preview__stats img {
+  width: 28px;
+  height: 28px;
+  margin-right: 10px;
+  object-fit: contain;
+  vertical-align: middle;
+}
+
+.inventor-preview__stats .inventor-preview__value {
+  font-size: calc(20px * var(--font-scale, 1));
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.inventor-preview__pips {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  min-width: 96px;
+}
+
+.inventor-preview__pips > span:not(.inventor-preview__check) {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--brass);
+  border-radius: 3px;
+}
+
+.inventor-preview__pips > .is-filled {
+  background: var(--brass);
+}
+
+.inventor-preview__stats .is-done .is-filled {
+  background: #7fe9ff;
+  border-color: #7fe9ff;
+}
+
+.inventor-preview__check {
+  color: #7fe9ff;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.inventor-preview__quest {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 14px 16px;
+  color: var(--text-muted);
+  font-size: calc(15px * var(--font-scale, 1));
+  line-height: 1.35;
+  background: var(--socket);
+  border-radius: 12px;
+}
+
+.inventor-preview__quest strong {
+  color: var(--lamp);
+  font-size: calc(18px * var(--font-scale, 1));
+}
+
+.inventor-preview__reward {
+  --points-size: 48px;
+
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 6px;
+}
+
+.inventor-preview__quest--done {
+  box-shadow:
+    0 0 0 1px #7fe9ff,
+    0 0 24px rgba(127, 233, 255, 0.3);
+}
+
+.inventor-preview__quest--done strong {
+  color: #7fe9ff;
+}
+
+.inventor-preview__close {
+  align-self: flex-end;
+  padding: 10px 24px;
+  color: var(--text);
+  font: inherit;
+  font-size: calc(16px * var(--font-scale, 1));
+  font-weight: 500;
+  background: var(--plate);
+  border: 0;
+  border-radius: 99px;
+  cursor: pointer;
+}
+
+.inventor-preview__close:hover {
+  background: #3d2b1c;
+}
+
+.inventor-preview__close:focus-visible {
+  outline: 2px solid var(--lamp);
+  outline-offset: 3px;
+}
+
+@media (max-width: 760px) {
+  .inventor-preview__window {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    padding: 24px;
+  }
+
+  .inventor-preview__card {
+    width: min(100%, 300px);
+    margin: 0 auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inventor-preview,
+  .inventor-preview__window {
+    animation: none;
+  }
+}

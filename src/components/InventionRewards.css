@@ -156,6 +156,16 @@ button.rewards__reward--taken {
   display: block;
   width: 100%;
   aspect-ratio: 7 / 4;
+  position: relative;
+}
+
+/* punkty idą razem z kartą: większe od żetonów obok */
+.rewards__points {
+  --points-size: 128px;
+
+  position: absolute;
+  right: 12%;
+  bottom: -10px;
 }
 
 .rewards__item {

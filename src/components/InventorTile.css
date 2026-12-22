@@ -24,6 +24,39 @@
     filter 0.7s ease;
 }
 
+/* ---------- Oświecenie: karta świeci (aura w EnlightenedAura.css) ---------- */
+
+.inventor-tile--enlightened .inventor-tile__card {
+  filter: brightness(1.22) saturate(1.2);
+}
+
+/* ---------- Kliknięcie płytki otwiera podgląd ---------- */
+
+.inventor-tile__open {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.inventor-tile__open:hover {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--lamp) 60%, transparent);
+}
+
+.inventor-tile__open:focus-visible {
+  outline: 2px solid var(--lamp);
+  outline-offset: 2px;
+}
+
+/* przeciągany żeton musi trafiać w statystyki pod przyciskiem */
+body.is-dragging-item .inventor-tile__open {
+  pointer-events: none;
+}
+
 /* ---------- Sen: płytka obraca się na bok ---------- */
 
 .inventor-tile--asleep .inventor-tile__card {

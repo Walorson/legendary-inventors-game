@@ -449,7 +449,25 @@
   transform: translateX(4px);
 }
 
-/* Graj: świeci jak żarówka */
+/* niedostępny jeszcze tryb gry: wyszarzony */
+.main-menu__button:disabled {
+  color: var(--text-muted);
+  opacity: 0.5;
+  filter: grayscale(1);
+  cursor: not-allowed;
+  transform: none;
+}
+
+.main-menu__button:disabled::before {
+  transform: none;
+}
+
+.main-menu__button small {
+  margin-left: auto;
+  font-size: 0.7em;
+}
+
+/* najważniejszy przycisk: świeci jak żarówka */
 .main-menu__button--primary {
   color: #1a1206;
   background: linear-gradient(180deg, #f2c46e, var(--amber));

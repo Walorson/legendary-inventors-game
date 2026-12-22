@@ -8,6 +8,8 @@ import menuMusic from "../assets/menu/menu-music.mp3";
 import { FONT_SIZES, GRAPHICS, setSetting, useSettings, volumeFactor } from "../settings";
 import { quality } from "../images";
 import SettingsPreview from "./SettingsPreview";
+import LocalGameSetup from "./LocalGameSetup";
+import { Choice, MenuButton } from "./MenuControls";
 import { SOUNDS, playEffect } from "../sounds";
 
 /* ---------- Do uzupełnienia ---------- */
@@ -337,22 +339,6 @@ function Title({ text }) {
   );
 }
 
-function MenuButton({ primary = false, children, ...props }) {
-  return (
-    <button
-      type="button"
-      className={`main-menu__button ${primary ? "main-menu__button--primary" : ""}`}
-      // dźwięk przy najechaniu myszką
-      onPointerEnter={(event) => {
-        if (event.pointerType === "mouse" && !props.disabled) playEffect(SOUNDS.menuHover);
-      }}
-      {...props}
-    >
-      {children}
-    </button>
-  );
-}
-
 function Switch({ checked, onChange, children }) {
   return (
     <button
@@ -388,35 +374,16 @@ function VolumeSlider({ label, value, onChange, onCommit }) {
   );
 }
 
-// Wybór jednej z kilku opcji (np. rozmiar czcionki): rząd przycisków jak przełącznik
-function Choice({ label, options, value, onChange }) {
-  return (
-    <fieldset className="main-menu__choice">
-      <legend className="main-menu__setting-label">{label}</legend>
-      <div className="main-menu__choice-options">
-        {options.map((option) => (
-          <button
-            key={option.value}
-            type="button"
-            aria-pressed={option.value === value}
-            onClick={() => onChange(option.value)}
-          >
-            {option.label}
-          </button>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
-
 /* ---------- Menu główne ---------- */
 
 export default function MainMenu({ onPlay }) {
-  const [view, setView] = useState("main"); // "main" | "options" | "authors"
+  const [view, setView] = useState("main"); // "main" | "create" | "local" | "options" | "authors"
   const [glitchEnabled, setGlitchEnabled] = useState(() =>
     readSetting(STORAGE.glitch, !prefersReducedMotion())
   );
-  const [isLeaving, setIsLeaving] = useState(false);
+  // ustawienia utworzonej gry; gdy już są, menu gaśnie i włącza się gra
+  const [setup, setSetup] = useState(null);
+  const isLeaving = setup !== null;
   const settings = useSettings();
   // wyciszenie = głośność 0; przycisk w rogu przywraca poprzednią głośność
   const musicEnabled = settings.volume > 0;
@@ -425,12 +392,12 @@ export default function MainMenu({ onPlay }) {
   const glitch = useGlitch(glitchEnabled && !isLeaving);
   useMenuMusic(musicEnabled, isLeaving, settings.volume);
 
-  // Po kliknięciu "Graj" obraz i muzyka gasną, a potem włącza się gra
+  // Po rozpoczęciu gry obraz i muzyka gasną, a potem włącza się gra
   useEffect(() => {
-    if (!isLeaving) return undefined;
-    const timer = setTimeout(onPlay, EXIT_DURATION);
+    if (!setup) return undefined;
+    const timer = setTimeout(() => onPlay(setup), EXIT_DURATION);
     return () => clearTimeout(timer);
-  }, [isLeaving, onPlay]);
+  }, [setup, onPlay]);
 
   const toggleGlitch = () => {
     setGlitchEnabled(!glitchEnabled);
@@ -477,18 +444,50 @@ export default function MainMenu({ onPlay }) {
       <div className="main-menu__tv" aria-hidden="true" />
       <CameraOverlay glitch={glitch} />
 
-      <div className={`main-menu__content ${view === "options" ? "main-menu__content--wide" : ""}`}>
+      <div
+        className={[
+          "main-menu__content",
+          view === "options" && "main-menu__content--wide",
+          view === "local" && "main-menu__content--wide main-menu__content--setup",
+        ]
+          .filter(Boolean)
+          .join(" ")}
+      >
         <Title text={GAME_TITLE} />
 
         <main className="main-menu__panel">
           {view === "main" && (
             <nav className="main-menu__view" aria-label="Menu główne">
-              <MenuButton primary disabled={isLeaving} onClick={() => setIsLeaving(true)}>
-                Graj
+              <MenuButton primary onClick={() => setView("create")}>
+                Stwórz grę
               </MenuButton>
               <MenuButton onClick={() => setView("options")}>Opcje</MenuButton>
               <MenuButton onClick={() => setView("authors")}>Autorzy</MenuButton>
             </nav>
+          )}
+
+          {view === "create" && (
+            <section className="main-menu__view">
+              <h2 className="main-menu__heading">Stwórz grę</h2>
+              <MenuButton primary autoFocus onClick={() => setView("local")}>
+                Gra lokalna
+              </MenuButton>
+              <MenuButton disabled>
+                Gra sieciowa <small>wkrótce</small>
+              </MenuButton>
+              <MenuButton disabled>
+                Hotseat <small>wkrótce</small>
+              </MenuButton>
+              <MenuButton onClick={() => setView("main")}>Wróć</MenuButton>
+            </section>
+          )}
+
+          {view === "local" && (
+            <LocalGameSetup
+              disabled={isLeaving}
+              onStart={setSetup}
+              onBack={() => setView("create")}
+            />
           )}
 
           {view === "options" && (

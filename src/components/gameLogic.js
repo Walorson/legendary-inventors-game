@@ -16,14 +16,11 @@ export function drawRandom(list, count) {
 
 /* ---------- Zespoły wynalazców ---------- */
 
-// Losuje zespół dla każdego gracza. Dopóki starcza zespołów, każdy gracz ma inny;
-// przy większej liczbie graczy pula jest tasowana od nowa i zespoły się powtarzają.
-export function dealTeams(teams, count) {
-  const dealt = [];
-  while (dealt.length < count) {
-    dealt.push(...drawRandom(teams, Math.min(teams.length, count - dealt.length)));
-  }
-  return dealt;
+// Zamienia wybory z panelu tworzenia gry na drużyny: null (losowa) dostaje losowy zespół
+// spośród tych, których nikt nie wybrał, więc każdy gracz ma inny.
+export function resolveTeams(choices, teams) {
+  const free = drawRandom(teams.filter((team) => !choices.includes(team)), teams.length);
+  return choices.map((team) => team ?? free.pop());
 }
 
 // Model Inventor trzyma statystyki jako obiekt, a logika gry (wymagania wynalazków,

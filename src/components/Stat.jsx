@@ -33,8 +33,8 @@ const Stat = ({ icon = "", value = 1, alt = "Statystyka", type, upgrades = 0, dr
                     </span>
                 )}
             </div>
-    </div>
-    )
+        </div>
+    );
 }
 
 export default Stat;

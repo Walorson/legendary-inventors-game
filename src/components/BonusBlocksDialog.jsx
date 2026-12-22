@@ -4,6 +4,7 @@ import InventionCard from "./InventionCard";
 import ItemToken from "./ItemToken";
 import { BONUS_BLOCKS, emptySlots, inventionTitle } from "./gameLogic";
 import "./BonusBlocksDialog.css";
+import { SOUNDS, playEffect } from "../sounds";
 
 // Żeton "Dwa dowolne punkty wynalazku" upuszczony na wynalazek:
 // gracz klika do dwóch wolnych pól (dowolne statystyki). Tura się nie kończy.
@@ -108,7 +109,11 @@ export default function BonusBlocksDialog({ invention, item, player, players, on
             type="button"
             className="bonus-dialog__button bonus-dialog__button--primary"
             disabled={chosen === 0}
-            onClick={() => onConfirm(selected)}
+            data-own-sound
+            onClick={() => {
+              playEffect(SOUNDS.puttingBlocks);
+              onConfirm(selected);
+            }}
           >
             {chosen === 0 ? "Wybierz pola" : `Dołóż klocki (${chosen})`}
           </button>

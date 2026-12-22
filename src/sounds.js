@@ -1,0 +1,135 @@
+import { effectsVolumeFactor, getSettings, subscribeSettings, volumeFactor } from "./settings";
+import wakingUp from "./assets/sounds/waking-up.mp3";
+import puttingBlocks from "./assets/sounds/putting-blocks.mp3";
+import menuHover from "./assets/sounds/menu-hover.mp3";
+import itemGet from "./assets/sounds/item-get.mp3";
+import inventorUpgrade from "./assets/sounds/inventor-upgrade.mp3";
+import inventorSleep from "./assets/sounds/inventor-sleep.mp3";
+import inventionOpening from "./assets/sounds/invention-opening.mp3";
+import inventionFinish from "./assets/sounds/invention-finish.mp3";
+import gameButton from "./assets/sounds/game-button.mp3";
+import gameAmbient from "./assets/sounds/game-ambient.mp3";
+import gameAmbient2 from "./assets/sounds/game-ambient-2.mp3";
+import cardSlam from "./assets/sounds/card-slam.mp3";
+import fireIntro from "./assets/sounds/fire-intro.mp3";
+import eraStart from "./assets/sounds/era-start.mp3";
+import { FEMALE_INVENTORS } from "./data/teams";
+
+/* Dźwięki gry. Efekty biorą głośność z Opcje → Efekty, ambient z Opcje → Muzyka. */
+
+// Ustawienia każdego efektu:
+//   volume: względna głośność, start: od której sekundy nagrania (pomija ciszę na początku),
+//   maxDuration: najdłużej ile ms gra (potem cichnie przez `fade` ms i milknie)
+export const SOUNDS = {
+  wakingUp: { url: wakingUp, volume: 0.5, maxDuration: 2000, fade: 700 },
+  // dźwięk narasta: najgłośniej jest 0,7 s od początku nagrania
+  puttingBlocks: { url: puttingBlocks, peak: 0.7 },
+  menuHover: { url: menuHover, volume: 0.6 },
+  itemGet: { url: itemGet },
+  inventorUpgrade: { url: inventorUpgrade },
+  inventorSleep: { url: inventorSleep, volume: 0.5 },
+  inventionOpening: { url: inventionOpening },
+  // najgłośniejsze uderzenie wybuchu jest 0,4 s od początku nagrania
+  inventionFinish: { url: inventionFinish, peak: 0.4 },
+  gameButton: { url: gameButton, volume: 0.7 },
+  // początek gry: karta uderza o stół (uderzenie 0,1 s od początku), ogień, wejście ery
+  cardSlam: { url: cardSlam, peak: 0.1, volume: 0.8 },
+  fireIntro: { url: fireIntro },
+  // nagranie ma prawie 7 s: gra przez napis i pierwsze karty, potem cichnie
+  eraStart: { url: eraStart, maxDuration: 4200, fade: 1500 },
+};
+
+// Gra efekt. sound: wpis z SOUNDS; options nadpisują jego ustawienia (np. { maxDuration: 1200 })
+export function playEffect(sound, options = {}) {
+  const { url, volume = 1, start = 0, maxDuration, fade = 400 } = { ...sound, ...options };
+  const level = Math.min(1, volume * effectsVolumeFactor());
+  if (level <= 0) return;
+
+  const audio = new Audio(url);
+  audio.volume = level;
+  if (start) audio.currentTime = start;
+  audio.play().catch(() => {
+    // przeglądarka nie pozwoliła zagrać: gra idzie dalej bez dźwięku
+  });
+  if (!maxDuration) return;
+
+  // ściszanie od (maxDuration - fade) do maxDuration, potem stop
+  const fadeStart = performance.now() + Math.max(0, maxDuration - fade);
+  const step = (now) => {
+    if (audio.paused || audio.ended) return;
+    const progress = (now - fadeStart) / fade;
+    if (progress >= 1) {
+      audio.pause();
+      return;
+    }
+    if (progress > 0) audio.volume = level * (1 - progress);
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+  // zapas, gdy karta jest w tle i klatki animacji nie przychodzą
+  setTimeout(() => audio.pause(), maxDuration + 100);
+}
+
+/* ---------- Głosy wynalazców ("hmm") ---------- */
+
+const voices = (files) => Object.values(files);
+const VOICES = {
+  male: voices(import.meta.glob("./assets/sounds/voices/male/*.mp3", { eager: true, import: "default" })),
+  female: voices(import.meta.glob("./assets/sounds/voices/female/*.mp3", { eager: true, import: "default" })),
+};
+
+// Losowe "hmm" z bazy męskiej albo damskiej, zależnie od wynalazcy (po nazwisku)
+export function playVoice(name, options) {
+  const list = VOICES[FEMALE_INVENTORS.has(name) ? "female" : "male"];
+  const url = list[Math.floor(Math.random() * list.length)];
+  playEffect({ url }, options);
+}
+
+// Kilka postaci naraz (np. przy budziku): każda swoje "hmm", z małym rozstrzałem w czasie,
+// żeby nie brzmiało jak chór. start: po ilu ms pierwszy głos
+export function playVoices(names, { start = 0, gap = 260, jitter = 140 } = {}) {
+  names.forEach((name, i) => {
+    const delay = start + i * gap + Math.random() * jitter;
+    setTimeout(() => playVoice(name), delay);
+  });
+}
+
+/* ---------- Ambient w grze ---------- */
+
+// Dwa nagrania na zmianę, w kółko, o połowę ciszej niż muzyka
+const AMBIENT_TRACKS = [gameAmbient, gameAmbient2];
+const AMBIENT_VOLUME = 0.5;
+
+// Włącza ambient; zwraca funkcję, która go wyłącza. Głośność śledzi suwak Muzyka.
+export function startAmbient() {
+  const audio = new Audio();
+  let track = 0;
+  const level = () => AMBIENT_VOLUME * volumeFactor();
+
+  const play = () => {
+    audio.src = AMBIENT_TRACKS[track];
+    audio.volume = level();
+    if (getSettings().volume > 0) audio.play().catch(() => {});
+  };
+  const next = () => {
+    track = (track + 1) % AMBIENT_TRACKS.length;
+    play();
+  };
+  audio.addEventListener("ended", next);
+  play();
+
+  // zmiana głośności w trakcie gry (lub wyciszenie i ponowne włączenie)
+  const unsubscribe = subscribeSettings(() => {
+    audio.volume = level();
+    if (level() === 0) audio.pause();
+    else if (audio.paused) audio.play().catch(() => {});
+  });
+
+  return () => {
+    unsubscribe();
+    audio.removeEventListener("ended", next);
+    audio.pause();
+    audio.removeAttribute("src");
+    audio.load();
+  };
+}

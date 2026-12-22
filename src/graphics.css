@@ -1,0 +1,170 @@
+/* Jakość grafiki (Opcje → Grafika). Atrybut data-graphics na <html> ustawia src/settings.js.
+   Wysokie = pełny wygląd z plików komponentów plus cienie, połysk i bogatsze faktury z tego pliku.
+   Niskie zdejmują rozmycia, animowane tło i drobne ozdoby (obrazki są wtedy pomniejszone, src/images.js).
+   Selektor z html[...] wygrywa ze stylami komponentów. */
+
+/* ---------- Niskie ---------- */
+
+html[data-graphics="low"] * {
+  backdrop-filter: none !important;
+}
+
+/* tło gry: bez rozmycia, ziarna i ruchu */
+html[data-graphics="low"] .game::before {
+  filter: sepia(0.9);
+  animation: none;
+}
+
+html[data-graphics="low"] .game::after {
+  background: radial-gradient(ellipse at center, transparent 60%, rgba(0, 0, 0, 0.55) 100%);
+}
+
+html[data-graphics="low"] .game__center::before,
+html[data-graphics="low"] .game__center::after {
+  animation: none;
+  filter: none;
+}
+
+html[data-graphics="low"] .game-backdrop__gear {
+  filter: sepia(0.6) brightness(0.9);
+  animation: none;
+}
+
+html[data-graphics="low"] .game-backdrop__hot {
+  filter: none;
+  animation: none;
+  opacity: 0.6;
+}
+
+/* karty wynalazków: gładkie, bez faktury papieru */
+html[data-graphics="low"] .invention-card::after {
+  display: none;
+}
+
+/* stół: bez plam, wiórów i cieni narzędzi */
+html[data-graphics="low"] .workbench__stain {
+  display: none;
+}
+
+html[data-graphics="low"] .workbench__tool {
+  filter: none;
+}
+
+/* zamiast rozmycia (kosztowne) samo przygaszenie */
+html[data-graphics="low"] .game-board:not(.game-board--dealing) .workbench {
+  filter: brightness(0.6);
+}
+
+/* rozmyte tło gry: pomniejszona kopia obrazu z menu */
+html[data-graphics="low"] .game::before {
+  background:
+    radial-gradient(ellipse 60% 45% at 50% 110%, rgba(255, 120, 30, 0.3), transparent 70%),
+    url("./assets/low/menu/menu-background.jpg") 0% 30% / cover no-repeat;
+}
+
+/* prezentacja drużyn: bez dymu i iskier kowali */
+html[data-graphics="low"] .forge__smoke,
+html[data-graphics="low"] .forge-smith__spark {
+  display: none;
+}
+
+html[data-graphics="low"] .forge-gear {
+  filter: none;
+}
+
+/* ---------- Wysokie ---------- */
+
+/* panele: głębszy cień, ciepła poświata pieca i połysk na górnej krawędzi metalu */
+html[data-graphics="high"] .game-panel:not(.game-player--active) {
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    inset 0 1px 0 rgba(255, 230, 180, 0.14),
+    inset 0 -24px 40px rgba(0, 0, 0, 0.28),
+    0 18px 44px rgba(0, 0, 0, 0.6),
+    0 0 28px rgba(255, 140, 50, 0.07);
+}
+
+/* (bez planszy: ta ma własny blat stołu) */
+html[data-graphics="high"] .game-panel:not(.game-board) {
+  background-image:
+    linear-gradient(165deg, rgba(255, 220, 160, 0.06), transparent 35%),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.012) 0 1px, transparent 1px 3px);
+}
+
+html[data-graphics="high"] .game-player--active {
+  box-shadow:
+    0 0 0 2px var(--brass),
+    inset 0 1px 0 rgba(255, 230, 180, 0.18),
+    0 18px 44px rgba(0, 0, 0, 0.6),
+    0 0 40px rgba(255, 178, 84, 0.3);
+}
+
+/* karty wynalazków: wyraźniejsza faktura, złota poświata i przesuwający się połysk */
+html[data-graphics="high"] .invention-card {
+  box-shadow:
+    inset 0 0 35px #0009,
+    inset 0 1px 0 #ffe7b455,
+    0 0 0 3px #20150d,
+    0 12px 28px #0008,
+    0 0 18px #e0a84e22;
+}
+
+html[data-graphics="high"] .invention-card::after {
+  opacity: 0.85;
+}
+
+html[data-graphics="high"] .invention-card::before {
+  background: linear-gradient(
+      115deg,
+      transparent 35%,
+      rgba(255, 240, 200, 0.14) 47%,
+      rgba(255, 255, 255, 0.2) 50%,
+      rgba(255, 240, 200, 0.14) 53%,
+      transparent 65%
+    )
+    -150% 0 / 250% 100% no-repeat;
+  animation: graphics-sheen 7s ease-in-out infinite;
+}
+
+@keyframes graphics-sheen {
+  0%,
+  60% {
+    background-position: 150% 0;
+  }
+  100% {
+    background-position: -150% 0;
+  }
+}
+
+/* żetony: wypukły, lśniący metal */
+html[data-graphics="high"] .game-token__face {
+  box-shadow:
+    inset 0 2px 3px rgba(255, 255, 255, 0.35),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.45),
+    0 3px 8px rgba(0, 0, 0, 0.55);
+}
+
+/* tło: koła zębate mocniej się żarzą, rozgrzane punkty jaśniejsze */
+html[data-graphics="high"] .game-backdrop__gear {
+  filter: blur(var(--blur)) sepia(0.6) brightness(1)
+    drop-shadow(0 0 16px rgba(255, 130, 40, 0.75));
+}
+
+html[data-graphics="high"] .game-backdrop__hot {
+  filter: blur(4px) brightness(1.2);
+}
+
+/* menu główne: panel z połyskiem szkła */
+html[data-graphics="high"] .main-menu__panel {
+  background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.07), transparent 40%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 24px 60px rgba(0, 0, 0, 0.6),
+    0 0 40px rgba(224, 168, 78, 0.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-graphics="high"] .invention-card::before {
+    animation: none;
+  }
+}

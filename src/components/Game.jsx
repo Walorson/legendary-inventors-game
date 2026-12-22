@@ -39,7 +39,9 @@ import {
   upgradableStats,
   upgradeInventor,
   STAT_KEYS,
+  eraLabel,
 } from "./gameLogic";
+import Workbench from "./Workbench";
 import useItemDrag from "./useItemDrag";
 import { TEAMS } from "../data/teams";
 import InventorTile from "./InventorTile";
@@ -47,6 +49,7 @@ import BonusBlocksDialog from "./BonusBlocksDialog";
 import CrumpledBlueprint from "./CrumpledBlueprint";
 import WakeDialog from "./WakeDialog";
 import TeamIntro from "./TeamIntro";
+import { SOUNDS, playEffect, playVoices, startAmbient } from "../sounds";
 import GameBackdrop, { EntranceFire } from "./GameBackdrop";
 import GameEffects, { RestBanner } from "./GameEffects";
 import "./Game.css";
@@ -146,9 +149,12 @@ const VISIBLE_TURNS = 4;
 
 // Rozkładanie wynalazków na początku gry: karty spadają po kolei jak stempel.
 // Czasy muszą się zgadzać z animacjami .game-board--dealing w Game.css.
-// najpierw panele graczy wychodzą z ognia (.game--entering), potem spadają karty
-const PANELS_IN = 1.3; // s, wejście paneli
-const DEAL_START = PANELS_IN + 0.1; // s, zanim spadnie pierwsza karta
+// najpierw panele graczy wychodzą z ognia (.game--entering), gdy ogień zgaśnie, na środku
+// pojawia się ERA i nazwa epoki (.game-era), a dopiero po niej spadają karty
+const FIRE_OUT = 2.0; // s, ogień zgasł (backdrop-fire-out w GameBackdrop.css: 0.4s + 1.6s)
+const ERA_AT = FIRE_OUT; // s, pojawia się napis z erą
+const ERA_SHOW = 2.6; // s, jak długo widać napis
+const DEAL_START = ERA_AT + ERA_SHOW; // s, zanim spadnie pierwsza karta
 const DEAL_STEP = 0.24; // s między kolejnymi kartami
 const DEAL_FALL = 0.6; // s jednego spadania
 const DEAL_DURATION = (DEAL_START + BOARD_SIZE * DEAL_STEP + DEAL_FALL + 1.1) * 1000;
@@ -662,6 +668,44 @@ export default function Game() {
     return () => clearTimeout(timer);
   }, [showIntro]);
 
+  // Dźwięki początku gry: ogień, wejście ery, a potem uderzenie każdej karty o stół
+  const startSounds = useEffectEvent(() => {
+    const at = (seconds, play) => setTimeout(play, Math.max(0, seconds * 1000));
+    const timers = [
+      at(0, () => playEffect(SOUNDS.fireIntro)),
+      at(ERA_AT, () => playEffect(SOUNDS.eraStart)),
+    ];
+    board.forEach((invention, i) => {
+      if (!invention) return;
+      // chwila uderzenia jak --land w .game-board--dealing (62% spadania)
+      const land = DEAL_START + i * DEAL_STEP + DEAL_FALL * 0.62;
+      timers.push(at(land - SOUNDS.cardSlam.peak, () => playEffect(SOUNDS.cardSlam)));
+    });
+    return timers;
+  });
+  useEffect(() => {
+    if (showIntro || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
+    const timers = startSounds();
+    return () => timers.forEach(clearTimeout);
+  }, [showIntro]);
+
+  // Dźwięki w trakcie gry (po prezentacji drużyn): ambient w pętli i klikanie przycisków.
+  // Przyciski z własnym dźwiękiem (np. karta wynalazku) mają atrybut data-own-sound.
+  useEffect(() => {
+    if (showIntro) return undefined;
+    const stopAmbient = startAmbient();
+    const onClick = (event) => {
+      const button = event.target.closest?.('button, [role="button"]');
+      if (!button || button.disabled || button.closest("[data-own-sound]")) return;
+      playEffect(SOUNDS.gameButton);
+    };
+    document.addEventListener("click", onClick);
+    return () => {
+      stopAmbient();
+      document.removeEventListener("click", onClick);
+    };
+  }, [showIntro]);
+
   const activePlayerId = players[currentIndex].id;
   const isMyTurn = activePlayerId === MY_PLAYER_ID && restingId === null;
 
@@ -689,6 +733,14 @@ export default function Game() {
 
   // Animacja pobudki na płytkach
   const wakeTiles = (ids) => {
+    if (ids.length) {
+      // budzik, a po nim każdy budzący się wynalazca mruczy swoje "hmm"
+      playEffect(SOUNDS.wakingUp);
+      const names = players.flatMap((player) => player.inventors)
+        .filter((inventor) => ids.includes(inventor.id))
+        .map((inventor) => inventor.name);
+      playVoices(names, { start: 450 });
+    }
     setWaking(ids);
     setTimeout(() => setWaking([]), 1500);
   };
@@ -753,6 +805,7 @@ export default function Game() {
     setBoard(nextBoard);
     setOpenInventionId(null);
     // użyty wynalazca idzie spać (płytka się obraca)
+    playEffect(SOUNDS.inventorSleep);
     setPlayers((current) => putToSleep(current, activePlayerId, inventor.id));
 
     if (isInventionComplete(invention)) completeInvention(invention, activePlayerId, true);
@@ -772,6 +825,9 @@ export default function Game() {
       .filter((reward) => round.picks[reward.id] === MY_PLAYER_ID)
       .map((reward) => rewardId(reward));
     setArriving((current) => [...current, ...mine]);
+    // moja nagroda wyskakuje na środku ekranu: dźwięk zdobycia (raz, przy pierwszej mojej)
+    const firstMine = won.findIndex((reward) => round.picks[reward.id] === MY_PLAYER_ID);
+    if (firstMine >= 0) setTimeout(() => playEffect(SOUNDS.itemGet), firstMine * 220);
     won.forEach((reward, i) => {
       const ownerId = round.picks[reward.id];
       const isMine = ownerId === MY_PLAYER_ID;
@@ -923,6 +979,7 @@ export default function Game() {
         )
       );
       // żeton zostaje zapieczętowany w wynalazcy, a potem pojawia się w odrzuconych
+      playEffect(SOUNDS.inventorUpgrade);
       addEffect({
         type: "upgrade",
         item,
@@ -1008,6 +1065,20 @@ export default function Game() {
     <div className={`game ${dealing ? "game--entering" : ""}`} ref={gameRef}>
       <GameBackdrop />
       {dealing && <EntranceFire />}
+      {dealing && (
+        <div
+          className="game-era"
+          style={{ "--era-at": `${ERA_AT}s`, "--era-show": `${ERA_SHOW}s` }}
+          role="status"
+        >
+          <span className="game-era__label">ERA</span>
+          <span className="game-era__rule" />
+          <span className="game-era__name">
+            {eraLabel(Math.min(...board.filter(Boolean).map((invention) => invention.era)))}
+          </span>
+          <span className="game-era__rule" />
+        </div>
+      )}
       <Opponents
         players={opponents}
         activePlayerId={activePlayerId}
@@ -1033,6 +1104,7 @@ export default function Game() {
             "--deal-fall": `${DEAL_FALL}s`,
           }}
         >
+          <Workbench />
           {board.map((invention, i) =>
             invention ? (
               <button
@@ -1050,7 +1122,12 @@ export default function Game() {
                 aria-label={`Wynalazek: ${inventionTitle(invention)}. Nagrody: ${invention.rewardItems
                   .map((item) => item.name)
                   .join(", ")}`}
-                onClick={() => setOpenInventionId(invention.id)}
+                data-own-sound
+                onClick={() => {
+                  // okno wynalazku rozkłada się jak kartka papieru
+                  playEffect(SOUNDS.inventionOpening);
+                  setOpenInventionId(invention.id);
+                }}
               >
                 <FitBox>
                   <span className="game-board__card">

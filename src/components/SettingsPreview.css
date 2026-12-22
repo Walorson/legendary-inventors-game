@@ -1,0 +1,145 @@
+/* Podgląd ustawień w opcjach menu (po prawej). Kolory i kroje bierze z .main-menu. */
+
+.settings-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 16px;
+  background: var(--panel);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 18px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  animation: settings-preview-in 0.4s ease-out;
+}
+
+@keyframes settings-preview-in {
+  from {
+    opacity: 0;
+    translate: 16px 0;
+  }
+}
+
+.settings-preview__header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--text-muted);
+  font-family: var(--font-digital);
+  font-size: calc(12px * var(--font-scale, 1));
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.settings-preview__title {
+  overflow: hidden;
+  color: var(--amber);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  letter-spacing: 0.04em;
+  text-transform: none;
+}
+
+/* stała wysokość sceny: zmiana zestawu nie przesuwa okna */
+.settings-preview__stage {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  height: 320px;
+  animation: settings-preview-swap 0.5s ease-out;
+}
+
+@keyframes settings-preview-swap {
+  from {
+    opacity: 0;
+    scale: 0.97;
+  }
+}
+
+.settings-preview__card {
+  flex: none;
+  height: 150px;
+}
+
+.settings-preview__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 0;
+}
+
+.settings-preview__row > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.settings-preview__patent {
+  flex: 0 0 46%;
+}
+
+.settings-preview__inventor {
+  flex: 0 0 52%;
+  height: 140px;
+}
+
+.settings-preview__text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  text-align: left;
+}
+
+.settings-preview__eyebrow {
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: calc(11px * var(--font-scale, 1));
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.settings-preview__name {
+  overflow: hidden;
+  color: var(--lamp);
+  font-family: var(--font-display);
+  font-size: calc(18px * var(--font-scale, 1));
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings-preview__body {
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: calc(12.5px * var(--font-scale, 1));
+  line-height: 1.35;
+}
+
+.settings-preview__dots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+
+.settings-preview__dots span {
+  width: 6px;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 50%;
+  transition: background 0.3s, width 0.3s;
+}
+
+.settings-preview__dots span[data-active="true"] {
+  width: 18px;
+  background: var(--amber);
+  border-radius: 99px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-preview,
+  .settings-preview__stage {
+    animation: none;
+  }
+}

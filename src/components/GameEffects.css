@@ -74,7 +74,7 @@
   position: absolute;
   top: -6cqmin;
   left: 50%;
-  font-size: 22cqmin;
+  font-size: calc(22cqmin * var(--font-scale, 1));
   line-height: 1;
   filter: drop-shadow(0 0 10px #ffe08a) drop-shadow(0 0 24px rgba(255, 200, 80, 0.8));
   opacity: 0;
@@ -104,7 +104,7 @@
   position: absolute;
   color: #fff4cf;
   font-family: var(--font-display, Georgia, serif);
-  font-size: calc(var(--size) * 11cqmin);
+  font-size: calc(calc(var(--size) * 11cqmin) * var(--font-scale, 1));
   font-weight: 700;
   line-height: 1;
   white-space: nowrap;
@@ -601,7 +601,7 @@
   flex-direction: column;
   gap: 4px;
   font-family: var(--font-display);
-  font-size: 24px;
+  font-size: calc(24px * var(--font-scale, 1));
 }
 
 .fx-rest__text strong {
@@ -612,7 +612,7 @@
 .fx-rest__sub {
   color: var(--text-muted);
   font-family: var(--font-body);
-  font-size: 15px;
+  font-size: calc(15px * var(--font-scale, 1));
 }
 
 @media (prefers-reduced-motion: reduce) {

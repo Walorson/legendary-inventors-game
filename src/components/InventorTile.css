@@ -145,7 +145,7 @@
   right: 22cqmin;
   bottom: 38cqmin;
   font-family: var(--font-display, Georgia, serif);
-  font-size: 15cqmin;
+  font-size: calc(15cqmin * var(--font-scale, 1));
   font-weight: 700;
   line-height: 1;
   color: #e9f0ff;
@@ -158,12 +158,12 @@
 }
 
 .inventor-tile__z--2 {
-  font-size: 11cqmin;
+  font-size: calc(11cqmin * var(--font-scale, 1));
   animation-delay: 1.1s;
 }
 
 .inventor-tile__z--3 {
-  font-size: 8cqmin;
+  font-size: calc(8cqmin * var(--font-scale, 1));
   animation-delay: 2.2s;
 }
 
@@ -342,7 +342,7 @@
   right: 10cqmin;
   color: #ffe08a;
   font-family: var(--font-display, Georgia, serif);
-  font-size: 34cqmin;
+  font-size: calc(34cqmin * var(--font-scale, 1));
   font-weight: 700;
   line-height: 1;
   text-shadow:

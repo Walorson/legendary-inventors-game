@@ -1,5 +1,8 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import "./TeamIntro.css";
+import introMusic from "../assets/intro/team-show.mp3";
+import { particleFactor, volumeFactor } from "../settings";
+import { quality } from "../images";
 
 /* Prezentacja drużyn przed grą, w steampunkowej fabryce: w tle kowale kują, koła zębate
    kręcą się i iskrzą, z kominów leci dym. Dla każdego gracza: plansza z nazwą gracza,
@@ -46,6 +49,48 @@ function buildSteps(players) {
   return steps;
 }
 
+// Muzyka prezentacji: gra tylko podczas intra i cichnie przy przejściu do gry
+const MUSIC_VOLUME = 0.72; // 0.6 + 20%: soundtrack prezentacji gra głośniej
+const MUSIC_FADE = 450; // tyle samo co opóźnienie onDone w finish()
+
+// Gra od wejścia w prezentację; fadeOut = true ścisza ją płynnie, a po wyjściu z intra milknie
+function useIntroMusic(fadeOut) {
+  const audioRef = useRef(null);
+
+  useEffect(() => {
+    if (volumeFactor() === 0) return undefined;
+    const audio = new Audio(introMusic);
+    audio.loop = true;
+    audio.volume = MUSIC_VOLUME * volumeFactor();
+    audioRef.current = audio;
+    audio.play().catch(() => {
+      // przeglądarka nie pozwoliła grać: prezentacja idzie bez muzyki
+    });
+    return () => {
+      audio.pause();
+      audio.removeAttribute("src");
+      audio.load();
+      audioRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!fadeOut || !audio) return undefined;
+    const startVolume = audio.volume;
+    const startTime = performance.now();
+    let frame;
+    const step = (now) => {
+      const progress = Math.min(1, (now - startTime) / MUSIC_FADE);
+      audio.volume = startVolume * (1 - progress);
+      if (progress < 1) frame = requestAnimationFrame(step);
+      else audio.pause();
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [fadeOut]);
+}
+
 const random = (min, max) => min + Math.random() * (max - min);
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -60,6 +105,8 @@ function ForgeParticles({ forgeRef }) {
     const canvas = canvasRef.current;
     const ctx = canvas.getContext("2d");
     const reduced = reducedMotion();
+    // jakość grafiki: mniej albo więcej iskier, żaru i ognia
+    const amount = particleFactor();
     const particles = [];
     let width = 0;
     let height = 0;
@@ -70,7 +117,8 @@ function ForgeParticles({ forgeRef }) {
     let emberTimer = 0;
 
     const resize = () => {
-      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      // niskie ustawienia: kanwa w zwykłej rozdzielczości zamiast podwójnej
+      const ratio = amount < 1 ? 1 : Math.min(window.devicePixelRatio || 1, 2);
       width = canvas.clientWidth;
       height = canvas.clientHeight;
       canvas.width = width * ratio;
@@ -125,7 +173,7 @@ function ForgeParticles({ forgeRef }) {
     forgeRef.current = {
       burst(x, y, count = 60, power = 1) {
         if (reduced) return;
-        for (let i = 0; i < count; i++) spark(x, y, power);
+        for (let i = 0; i < count * amount; i++) spark(x, y, power);
       },
       setFire(on) {
         fire = on;
@@ -142,19 +190,19 @@ function ForgeParticles({ forgeRef }) {
         emberTimer -= dt;
         if (emberTimer <= 0) {
           ember(random(0, width), height + 5);
-          emberTimer = fire ? 0.01 : 0.06;
+          emberTimer = (fire ? 0.01 : 0.06) / amount;
         }
         // iskry z miejsca, w którym zazębiają się koła
         contactTimer -= dt;
         if (contactTimer <= 0) {
           for (const contact of document.querySelectorAll(".forge-contact")) {
             const r = contact.getBoundingClientRect();
-            for (let i = 0; i < 5; i++) spark(r.left, r.top, 0.45);
+            for (let i = 0; i < 5 * amount; i++) spark(r.left, r.top, 0.45);
           }
           contactTimer = random(0.25, 0.6);
         }
         // pożar: płomienie od dołu ekranu
-        if (fire) for (let i = 0; i < 6; i++) flame(random(-40, width + 40), height + 30);
+        if (fire) for (let i = 0; i < 6 * amount; i++) flame(random(-40, width + 40), height + 30);
       }
 
       ctx.save();
@@ -349,7 +397,7 @@ function HotPortrait({ src, alt, portraitRef, burning = false, style }) {
   return (
     <span className={`hot-portrait ${burning ? "hot-portrait--burning" : ""}`} ref={portraitRef} style={style}>
       <span className="hot-portrait__frame">
-        <img src={src} alt={alt} draggable={false} />
+        <img src={quality(src)} alt={alt} draggable={false} />
         <span className="hot-portrait__heat" />
       </span>
       {burning && (
@@ -486,6 +534,7 @@ export default function TeamIntro({ players, onDone }) {
   const [leaving, setLeaving] = useState(false);
   const forgeRef = useRef(null);
   const step = steps[index];
+  useIntroMusic(leaving);
 
   const finish = () => {
     if (leaving) return;

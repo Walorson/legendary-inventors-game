@@ -4,6 +4,8 @@ import electricity from "../assets/icons/electricity.png";
 import mechanics from "../assets/icons/mechanics.png";
 import chemistry from "../assets/icons/chemistry.png";
 import math from "../assets/icons/math.png";
+import { quality } from "../images";
+import { useSettings } from "../settings";
 
 const images = import.meta.glob(
     "../assets/inventions/**/*.png",
@@ -22,6 +24,8 @@ const stats = [
 // Pole z { hint: true } to podpowiedź: puste, ale można je wybrać.
 // onSlotClick (opcjonalnie): (statystyka, pole) => ..., pola z podpowiedzią i podglądem są wtedy klikalne
 function InventionCard({ invention, slots, onSlotClick }) {
+    // po zmianie jakości grafiki (np. w podglądzie w opcjach) obrazki przełączają się od razu
+    useSettings();
 
     const slotState = (slot) => {
         if (!slot) return undefined;
@@ -43,7 +47,7 @@ function InventionCard({ invention, slots, onSlotClick }) {
                     <div className="invention-card__row" key={stat.type}>
 
                         <div className="invention-card__icon">
-                            <img src={stat.icon} alt={stat.type} />
+                            <img src={quality(stat.icon)} alt={stat.type} />
                         </div>
 
                         <div className="invention-card__slots">
@@ -86,7 +90,7 @@ function InventionCard({ invention, slots, onSlotClick }) {
 
                 <h2 className="invention-card__name">{invention.displayName}</h2>
 
-                <img className="invention-card__image" src={image} alt={invention.displayName} />
+                <img className="invention-card__image" src={quality(image)} alt={invention.displayName} />
 
                 <div className="invention-card__era">{invention.era}</div>
 

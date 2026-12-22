@@ -1,4 +1,8 @@
 import "./GameBackdrop.css";
+import { useSettings } from "../settings";
+
+// Ile drobinek żaru przy danej jakości grafiki
+const EMBERS = { low: 0, high: 18 };
 
 /* Tło gry pod panelami: rozmyte, wolno obracające się koła zębate z żarzącymi się
    krawędziami, rozgrzane nity i rury, unoszący się żar.
@@ -26,6 +30,7 @@ const HOT_SPOTS = [
 ];
 
 export default function GameBackdrop() {
+  const { graphics } = useSettings();
   return (
     <div className="game-backdrop" aria-hidden="true">
       {GEARS.map(([left, top, size, period, dir, blur], i) => (
@@ -53,7 +58,7 @@ export default function GameBackdrop() {
       ))}
 
       {/* żar unoszący się z dołu */}
-      {Array.from({ length: 18 }, (_, i) => (
+      {Array.from({ length: EMBERS[graphics] }, (_, i) => (
         <span
           key={i}
           className="game-backdrop__ember"

@@ -38,7 +38,7 @@
 
 .stat__value {
   color: #fdfdfd;
-  font-size: 2rem;
+  font-size: calc(2rem * var(--font-scale, 1));
   line-height: 1;
   font-family: sans-serif;
 }

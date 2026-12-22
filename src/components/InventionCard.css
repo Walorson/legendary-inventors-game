@@ -164,7 +164,7 @@
     margin-top: 2px;
     color: #f4dfb6;
 
-    font-size: 28px;
+    font-size: calc(28px * var(--font-scale, 1));
     font-weight: bold;
     font-style: italic;
     text-transform: uppercase;
@@ -210,7 +210,7 @@
 
     color: #f5dba5;
 
-    font-size: 24px;
+    font-size: calc(24px * var(--font-scale, 1));
     font-weight: bold;
 
     box-shadow:

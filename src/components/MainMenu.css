@@ -31,7 +31,8 @@
   align-items: center;
   box-sizing: border-box;
   width: 100%;
-  min-height: 100vh;
+  /* stała wysokość okna: menu nigdy nie dostaje paska przewijania */
+  height: 100vh;
   padding: 80px clamp(24px, 7vw, 140px);
   overflow: hidden;
 
@@ -233,7 +234,7 @@
   inset: clamp(16px, 3vh, 34px) clamp(18px, 3vw, 44px);
   color: rgba(235, 240, 230, 0.82);
   font-family: var(--font-osd);
-  font-size: clamp(20px, 1.7vw, 30px);
+  font-size: calc(clamp(20px, 1.7vw, 30px) * var(--font-scale, 1));
   line-height: 1;
   letter-spacing: 0.04em;
   text-shadow:
@@ -318,7 +319,7 @@
   margin: 0;
   color: var(--text);
   font-family: var(--font-osd);
-  font-size: clamp(66px, 8.6vw, 156px);
+  font-size: calc(clamp(66px, 8.6vw, 156px) * var(--font-scale, 1));
   font-weight: 400;
   line-height: 0.86;
   letter-spacing: 0.02em;
@@ -411,7 +412,7 @@
   padding: 0 22px 0 60px;
   color: var(--text);
   font-family: var(--font-digital);
-  font-size: 19px;
+  font-size: calc(19px * var(--font-scale, 1));
   font-weight: 400;
   line-height: 1;
   letter-spacing: 0.14em;
@@ -478,7 +479,7 @@
   margin: 0 0 4px;
   color: var(--text);
   font-family: var(--font-osd);
-  font-size: 40px;
+  font-size: calc(40px * var(--font-scale, 1));
   font-weight: 400;
   line-height: 1;
   letter-spacing: 0.06em;
@@ -494,7 +495,7 @@
   padding: 8px 0;
   color: var(--text);
   font-family: var(--font-digital);
-  font-size: 16px;
+  font-size: calc(16px * var(--font-scale, 1));
   letter-spacing: 0.06em;
   text-align: left;
   background: none;
@@ -524,12 +525,135 @@
   margin-top: 10px;
 }
 
+/* ---------- Ustawienia: suwak głośności i wybór z kilku opcji ---------- */
+
+.main-menu__setting-label {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0;
+  color: var(--text);
+  font-family: var(--font-digital);
+  font-size: calc(16px * var(--font-scale, 1));
+  letter-spacing: 0.06em;
+  text-align: left;
+}
+
+.main-menu__setting-label output {
+  color: var(--amber);
+}
+
+.main-menu__slider {
+  display: grid;
+  gap: 6px;
+  padding: 6px 0;
+}
+
+.main-menu__slider input {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--amber);
+  cursor: pointer;
+}
+
+.main-menu__slider input:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.main-menu__choice {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 6px 0;
+  border: 0;
+}
+
+.main-menu__choice-options {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 10px;
+}
+
+.main-menu__choice-options button {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 7px 4px;
+  color: var(--text-muted);
+  font-family: var(--font-digital);
+  font-size: calc(13px * var(--font-scale, 1));
+  background: none;
+  border: 0;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.main-menu__choice-options button:hover {
+  color: var(--text);
+}
+
+.main-menu__choice-options button[aria-pressed="true"] {
+  color: #1a1206;
+  background: var(--amber);
+}
+
+.main-menu__choice-options button:focus-visible {
+  outline: 2px solid var(--spark);
+  outline-offset: 1px;
+}
+
+/* opcje: szerszy panel, ustawienia w dwóch kolumnach zamiast jedno pod drugim */
+.main-menu__content--wide {
+  width: min(100%, 640px);
+}
+
+/* podgląd ustawień po prawej stronie ekranu */
+.main-menu__preview {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  width: clamp(300px, 28vw, 420px);
+  margin-left: auto;
+  padding-left: 32px;
+}
+
+.main-menu--leaving .main-menu__preview {
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+@media (max-width: 1000px) {
+  .main-menu__preview {
+    display: none;
+  }
+}
+
+.main-menu__content--wide .main-menu__panel {
+  width: 100%;
+}
+
+.main-menu__options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 32px;
+  align-items: center;
+}
+
+@media (max-width: 700px) {
+  .main-menu__options {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .main-menu__authors {
   margin: 0;
   padding: 0;
   color: var(--text-muted);
   font-family: var(--font-digital);
-  font-size: 17px;
+  font-size: calc(17px * var(--font-scale, 1));
   line-height: 1.6;
   list-style: none;
 }
@@ -806,17 +930,17 @@
 }
 
 @media (min-width: 1600px) {
-  .main-menu__content {
+  .main-menu__content:not(.main-menu__content--wide) {
     width: 640px;
   }
 
-  .main-menu__panel {
+  .main-menu__content:not(.main-menu__content--wide) .main-menu__panel {
     width: 420px;
   }
 
   .main-menu__button {
     height: 68px;
-    font-size: 21px;
+    font-size: calc(21px * var(--font-scale, 1));
   }
 }
 

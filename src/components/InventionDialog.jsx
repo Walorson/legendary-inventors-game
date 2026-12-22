@@ -17,6 +17,8 @@ import electricity from "../assets/icons/electricity.png";
 import mechanics from "../assets/icons/mechanics.png";
 import chemistry from "../assets/icons/chemistry.png";
 import math from "../assets/icons/math.png";
+import { quality } from "../images";
+import { SOUNDS, playEffect, playVoice } from "../sounds";
 
 // Czasy animacji wkładania klocków (ms)
 const SOUL_FLIGHT = 950; // lot jednej duszy
@@ -91,7 +93,7 @@ function ContributionChips({ contribution }) {
       {contribution.map((count, i) =>
         count > 0 ? (
           <span className="invention-dialog__chip" key={STATS[i].name} title={STATS[i].name}>
-            <img src={STATS[i].icon} alt={STATS[i].name} />+{count}
+            <img src={quality(STATS[i].icon)} alt={STATS[i].name} />+{count}
           </span>
         ) : null
       )}
@@ -183,6 +185,15 @@ export default function InventionDialog({ invention, player, players, onPlace, o
       });
     });
 
+    // klocki wpadają do wynalazku: dźwięk tuż przed wylądowaniem pierwszej duszy
+    // (najgłośniejszy moment nagrania trafia w lądowanie)
+    timers.push(
+      setTimeout(
+        () => playEffect(SOUNDS.puttingBlocks),
+        Math.max(0, SOUL_FLIGHT - SOUNDS.puttingBlocks.peak * 1000)
+      )
+    );
+
     const lastLanding = SOUL_FLIGHT + (targets.length - 1) * SOUL_STAGGER;
     timers.push(setTimeout(() => setPhase("closing"), Math.max(MIN_SHOW, lastLanding + 450)));
     return () => timers.forEach(clearTimeout);
@@ -269,7 +280,12 @@ export default function InventionDialog({ invention, player, players, onPlace, o
                   className="invention-dialog__inventor"
                   aria-pressed={inventor.id === selectedId}
                   disabled={inventor.asleep || size === 0 || isBusy}
-                  onClick={() => setSelectedId(inventor.id)}
+                  data-own-sound
+                  onClick={() => {
+                    // wybrany wynalazca mruczy "hmm" (męskie albo damskie)
+                    playVoice(inventor.name);
+                    setSelectedId(inventor.id);
+                  }}
                 >
                   <span className="invention-dialog__inventor-card">
                     <InventorTile inventor={inventor} />

@@ -7,6 +7,8 @@ import electricity from "../assets/icons/electricity.png";
 import mechanics from "../assets/icons/mechanics.png";
 import chemistry from "../assets/icons/chemistry.png";
 import math from "../assets/icons/math.png";
+import { quality } from "../images";
+import { useSettings } from "../settings";
 
 const images = import.meta.glob(
     "../assets/inventors/**/*.jpg",
@@ -17,6 +19,8 @@ const images = import.meta.glob(
 // upgrades (opcjonalnie): ile razy ulepszono każdą statystykę, np. { chemistry: 2 }
 // drop (opcjonalnie): stan pól przy przeciąganiu żetonu, np. { chemistry: "target", math: "eligible" }
 function InventorCard({inventor = new Inventor(), team, upgrades = {}, drop = {}}) {
+  // po zmianie jakości grafiki obrazki przełączają się od razu
+  useSettings();
 
   const path = Object.keys(images).find(path =>
     path.endsWith(`/${inventor.name.toLowerCase()}.jpg`)
@@ -36,7 +40,7 @@ function InventorCard({inventor = new Inventor(), team, upgrades = {}, drop = {}
       <div className="inventor-card__content">
         <div className="inventor-card__image-wrapper">
           <img
-            src={image}
+            src={quality(image)}
             alt={inventor.name}
             className="inventor-card__image"
           />

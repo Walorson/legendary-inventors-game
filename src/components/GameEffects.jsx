@@ -4,6 +4,7 @@ import ItemToken from "./ItemToken";
 import PatentCard from "./PatentCard";
 import upgradeIcon from "../assets/items/upgrade.svg";
 import "./GameEffects.css";
+import { particleFactor } from "../settings";
 
 /* Efekty na całym ekranie, nad grą. Każdy efekt to obiekt { id, type, ... };
    po zakończeniu animacji wywołuje onDone(effect), a Game usuwa go z listy. */
@@ -56,7 +57,7 @@ const GLYPHS = {
 const SPARKS = ["✦", "✧", "✦", "·"];
 
 const makeKnowledge = (statKey) =>
-  Array.from({ length: 22 }, (_, i) => {
+  Array.from({ length: Math.round(22 * particleFactor()) }, (_, i) => {
     const isSpark = i % 3 === 2;
     const angle = random(0, Math.PI * 2);
     const distance = random(40, 75);
@@ -135,7 +136,7 @@ function UpgradeFx({ effect, onDone }) {
 /* ---------- Kawa: rozlewa się i budzi wynalazców ---------- */
 
 const makeDrops = () =>
-  Array.from({ length: 16 }, (_, i) => {
+  Array.from({ length: Math.round(16 * particleFactor()) }, (_, i) => {
     const angle = (i / 16) * Math.PI * 2 + random(-0.2, 0.2);
     const distance = random(26, 52);
     return {
@@ -219,7 +220,7 @@ const POINTS = 18;
 
 // Kontur kartki: koło (żeton) albo prostokąt (karta), jako punkty w %
 function outline(shape) {
-  return Array.from({ length: POINTS }, (_, i) => {
+  return Array.from({ length: Math.round(POINTS * particleFactor()) }, (_, i) => {
     const t = i / POINTS;
     if (shape === "circle") {
       const angle = t * Math.PI * 2;

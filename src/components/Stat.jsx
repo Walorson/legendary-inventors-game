@@ -1,4 +1,5 @@
 import "./Stat.css"
+import { quality } from "../images";
 
 // type (opcjonalnie): klucz statystyki, np. "mechanics"; po nim animacje znajdują pole
 // upgrades (opcjonalnie): ile razy statystykę ulepszono; tyle strzałek w prawym górnym rogu
@@ -13,7 +14,7 @@ const Stat = ({ icon = "", value = 1, alt = "Statystyka", type, upgrades = 0, dr
     return (
         <div className={className} data-stat={type}>
             <div className="stat__iconPanel" aria-label={alt}>
-                <img src={icon} alt={alt} />
+                <img src={quality(icon)} alt={alt} />
             </div>
 
             <div className="stat__valuePanel">

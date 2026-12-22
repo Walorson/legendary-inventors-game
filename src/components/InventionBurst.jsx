@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import FitBox from "./FitBox";
 import InventionCard from "./InventionCard";
 import "./InventionBurst.css";
+import { particleFactor } from "../settings";
+import { SOUNDS, playEffect } from "../sounds";
 
 // Czasy (ms); muszą się zgadzać z animacjami w InventionBurst.css
 const INFLATE = 1700; // pojawienie się + nadymanie
@@ -54,7 +56,7 @@ function makeShards() {
 
 // Iskry w kolorach graczy, którzy brali udział
 function makeSparks(colors) {
-  return Array.from({ length: SPARKS }, (_, i) => ({
+  return Array.from({ length: Math.round(SPARKS * particleFactor()) }, (_, i) => ({
     angle: `${(i / SPARKS) * 360 + Math.random() * 12}deg`,
     distance: `${30 + Math.random() * 45}vmax`,
     size: `${4 + Math.random() * 8}px`,
@@ -72,10 +74,16 @@ export default function InventionBurst({ invention, slots, colors, onDone }) {
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced) {
+      playEffect(SOUNDS.inventionFinish);
       const timer = setTimeout(onDone, 400);
       return () => clearTimeout(timer);
     }
     const timers = [
+      // dźwięk tak, żeby jego najgłośniejsze uderzenie trafiło w chwilę wybuchu
+      setTimeout(
+        () => playEffect(SOUNDS.inventionFinish),
+        Math.max(0, INFLATE - SOUNDS.inventionFinish.peak * 1000)
+      ),
       setTimeout(() => setPhase("explode"), INFLATE),
       setTimeout(onDone, INFLATE + EXPLODE),
     ];

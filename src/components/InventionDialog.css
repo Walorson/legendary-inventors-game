@@ -43,7 +43,7 @@
 .invention-dialog__left {
   margin: 0 0 6px;
   color: var(--text-muted);
-  font-size: 15px;
+  font-size: calc(15px * var(--font-scale, 1));
 }
 
 .invention-dialog__turn strong {
@@ -60,7 +60,7 @@
   margin: 0;
   color: var(--text);
   font-family: var(--font-display);
-  font-size: clamp(28px, 3vw, 40px);
+  font-size: calc(clamp(28px, 3vw, 40px) * var(--font-scale, 1));
   font-weight: 700;
   line-height: 1.15;
   letter-spacing: 0;
@@ -89,7 +89,7 @@
   margin: 0;
   color: var(--text-muted);
   font-family: var(--font-body);
-  font-size: 14px;
+  font-size: calc(14px * var(--font-scale, 1));
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -119,7 +119,7 @@
   grid-template-columns: 90px minmax(0, 1fr) 70px;
   align-items: center;
   gap: 10px;
-  font-size: 14px;
+  font-size: calc(14px * var(--font-scale, 1));
 }
 
 .invention-dialog__share-name {
@@ -212,7 +212,7 @@
   height: 28px;
   padding: 0 10px 0 4px;
   font-family: var(--font-display);
-  font-size: 16px;
+  font-size: calc(16px * var(--font-scale, 1));
   font-weight: 700;
   background: var(--socket);
   border-radius: 99px;
@@ -230,7 +230,7 @@
   min-height: 28px;
   margin: 0;
   color: var(--text-muted);
-  font-size: 14px;
+  font-size: calc(14px * var(--font-scale, 1));
 }
 
 .invention-dialog__footer {
@@ -244,7 +244,7 @@
   padding: 0 24px;
   color: var(--text);
   font-family: var(--font-body);
-  font-size: 16px;
+  font-size: calc(16px * var(--font-scale, 1));
   font-weight: 500;
   background: var(--plate);
   border: 0;

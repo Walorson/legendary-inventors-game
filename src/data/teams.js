@@ -58,3 +58,12 @@ export const anquityTeam = new Team(
 
 // Wszystkie zestawy do losowania na początku gry
 export const TEAMS = [xxCenturyTeam, modernTeam, earlyModernTeam, medievalTeam, anquityTeam]
+
+
+// Wynalazczynie: przy wyborze i budzeniu słychać damskie "hmm" (pozostali: męskie)
+export const FEMALE_INVENTORS = new Set([
+    "Marie Skłodowska-Curie",
+    "Ada Lovelace",
+    "Hildegard von Bingen",
+    "Hypatia",
+])

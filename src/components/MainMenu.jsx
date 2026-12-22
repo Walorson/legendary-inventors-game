@@ -5,12 +5,16 @@ import background from "../assets/menu/menu-background.jpg";
 import backgroundScary from "../assets/menu/menu-background-scary.jpg";
 import backgroundScary2 from "../assets/menu/menu-background-scary2.jpg";
 import menuMusic from "../assets/menu/menu-music.mp3";
+import { FONT_SIZES, GRAPHICS, setSetting, useSettings, volumeFactor } from "../settings";
+import { quality } from "../images";
+import SettingsPreview from "./SettingsPreview";
+import { SOUNDS, playEffect } from "../sounds";
 
 /* ---------- Do uzupełnienia ---------- */
 
 const GAME_TITLE = "Legendarni Wynalazcy";
 
-const AUTHORS = ["Imię i nazwisko"];
+const AUTHORS = ["Mateusz Gniadek", "Szymon Gniadek"];
 
 /* ---------- Ustawienia (w milisekundach) ---------- */
 
@@ -24,7 +28,8 @@ const MAJOR_CHANCE = 0.35;
 const EXIT_DURATION = 900; // tyle samo co --exit-time w MainMenu.css
 const MUSIC_VOLUME = 0.55;
 
-const STORAGE = { glitch: "menu-glitch", music: "menu-music" };
+const STORAGE = { glitch: "menu-glitch" };
+const DEFAULT_VOLUME = 80;
 
 // Straszne warianty tła; przy dużym glitchu losuje się jeden z nich
 const SCARY_BACKGROUNDS = [backgroundScary, backgroundScary2];
@@ -109,13 +114,13 @@ function useGlitch(enabled) {
 
 // Muzyka w pętli. Przeglądarki nie pozwalają grać przed pierwszym kliknięciem
 // albo klawiszem, więc wtedy czeka na pierwszą interakcję.
-function useMenuMusic(enabled, fadeOut) {
+function useMenuMusic(enabled, fadeOut, volume) {
   const audioRef = useRef(null);
 
   useEffect(() => {
     const audio = new Audio(menuMusic);
     audio.loop = true;
-    audio.volume = MUSIC_VOLUME;
+    audio.volume = MUSIC_VOLUME * volumeFactor();
     audioRef.current = audio;
     return () => {
       audio.pause();
@@ -136,7 +141,7 @@ function useMenuMusic(enabled, fadeOut) {
       window.removeEventListener("keydown", start);
     };
     function start() {
-      audio.volume = MUSIC_VOLUME;
+      audio.volume = MUSIC_VOLUME * volumeFactor();
       audio.play().then(removeListeners).catch(() => {
         // jeszcze nie wolno; spróbuje przy następnej interakcji
       });
@@ -147,6 +152,13 @@ function useMenuMusic(enabled, fadeOut) {
     window.addEventListener("keydown", start);
     return removeListeners;
   }, [enabled, fadeOut]);
+
+  // Suwak głośności w opcjach: zmiana słychać od razu
+  useEffect(() => {
+    if (fadeOut) return;
+    // volume (z suwaka) tylko wyzwala efekt; poziom liczy volumeFactor (z bazowym ściszeniem)
+    audioRef.current.volume = MUSIC_VOLUME * volumeFactor();
+  }, [volume, fadeOut]);
 
   // Przy wejściu do gry muzyka płynnie cichnie
   useEffect(() => {
@@ -169,7 +181,8 @@ function useMenuMusic(enabled, fadeOut) {
 /* ---------- Efekty obrazu ---------- */
 
 // Szum jak na starej kamerze: mała kanwa z losowymi pikselami, rozciągnięta na ekran
-function Noise() {
+// still: jedna nieruchoma klatka zamiast animacji (niskie ustawienia grafiki)
+function Noise({ still }) {
   const canvasRef = useRef(null);
 
   useEffect(() => {
@@ -192,10 +205,10 @@ function Noise() {
       context.putImageData(image, 0, 0);
     };
 
-    if (prefersReducedMotion()) draw(Infinity);
+    if (still || prefersReducedMotion()) draw(Infinity);
     else frame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frame);
-  }, []);
+  }, [still]);
 
   return <canvas className="main-menu__noise" ref={canvasRef} width="320" height="180" />;
 }
@@ -329,6 +342,10 @@ function MenuButton({ primary = false, children, ...props }) {
     <button
       type="button"
       className={`main-menu__button ${primary ? "main-menu__button--primary" : ""}`}
+      // dźwięk przy najechaniu myszką
+      onPointerEnter={(event) => {
+        if (event.pointerType === "mouse" && !props.disabled) playEffect(SOUNDS.menuHover);
+      }}
       {...props}
     >
       {children}
@@ -350,6 +367,48 @@ function Switch({ checked, onChange, children }) {
   );
 }
 
+// Suwak głośności 0–100%; onCommit: po puszczeniu suwaka (myszką albo klawiszem)
+function VolumeSlider({ label, value, onChange, onCommit }) {
+  return (
+    <label className="main-menu__slider">
+      <span className="main-menu__setting-label">
+        {label} <output>{value === 0 ? "wyciszone" : `${value}%`}</output>
+      </span>
+      <input
+        type="range"
+        min="0"
+        max="100"
+        step="5"
+        value={value}
+        onChange={(event) => onChange(Number(event.target.value))}
+        onPointerUp={onCommit}
+        onKeyUp={onCommit}
+      />
+    </label>
+  );
+}
+
+// Wybór jednej z kilku opcji (np. rozmiar czcionki): rząd przycisków jak przełącznik
+function Choice({ label, options, value, onChange }) {
+  return (
+    <fieldset className="main-menu__choice">
+      <legend className="main-menu__setting-label">{label}</legend>
+      <div className="main-menu__choice-options">
+        {options.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            aria-pressed={option.value === value}
+            onClick={() => onChange(option.value)}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
 /* ---------- Menu główne ---------- */
 
 export default function MainMenu({ onPlay }) {
@@ -357,11 +416,14 @@ export default function MainMenu({ onPlay }) {
   const [glitchEnabled, setGlitchEnabled] = useState(() =>
     readSetting(STORAGE.glitch, !prefersReducedMotion())
   );
-  const [musicEnabled, setMusicEnabled] = useState(() => readSetting(STORAGE.music, true));
   const [isLeaving, setIsLeaving] = useState(false);
+  const settings = useSettings();
+  // wyciszenie = głośność 0; przycisk w rogu przywraca poprzednią głośność
+  const musicEnabled = settings.volume > 0;
+  const [lastVolume, setLastVolume] = useState(settings.volume || DEFAULT_VOLUME);
 
   const glitch = useGlitch(glitchEnabled && !isLeaving);
-  useMenuMusic(musicEnabled, isLeaving);
+  useMenuMusic(musicEnabled, isLeaving, settings.volume);
 
   // Po kliknięciu "Graj" obraz i muzyka gasną, a potem włącza się gra
   useEffect(() => {
@@ -376,8 +438,10 @@ export default function MainMenu({ onPlay }) {
   };
 
   const toggleMusic = () => {
-    setMusicEnabled(!musicEnabled);
-    saveSetting(STORAGE.music, !musicEnabled);
+    if (musicEnabled) {
+      setLastVolume(settings.volume);
+      setSetting("volume", 0);
+    } else setSetting("volume", lastVolume || DEFAULT_VOLUME);
   };
 
   return (
@@ -391,16 +455,16 @@ export default function MainMenu({ onPlay }) {
         .filter(Boolean)
         .join(" ")}
       style={{
-        "--bg": `url(${background})`,
+        "--bg": `url(${quality(background)})`,
         "--bg-scary": `url(${SCARY_BACKGROUNDS[glitch?.scary ?? 0]})`,
       }}
     >
       {/* obraz: zwykły, straszny (tylko w glitchu) i przesunięte paski zakłóceń */}
       <div className="main-menu__scene" aria-hidden="true">
-        <img className="main-menu__bg" src={background} alt="" />
+        <img className="main-menu__bg" src={quality(background)} alt="" />
         <img
           className="main-menu__bg main-menu__bg--scary"
-          src={SCARY_BACKGROUNDS[glitch?.scary ?? 0]}
+          src={quality(SCARY_BACKGROUNDS[glitch?.scary ?? 0])}
           alt=""
         />
         <span className="main-menu__slice main-menu__slice--red" />
@@ -409,11 +473,11 @@ export default function MainMenu({ onPlay }) {
         <span className="main-menu__lightning" />
       </div>
 
-      <Noise />
+      <Noise still={settings.graphics === "low"} />
       <div className="main-menu__tv" aria-hidden="true" />
       <CameraOverlay glitch={glitch} />
 
-      <div className="main-menu__content">
+      <div className={`main-menu__content ${view === "options" ? "main-menu__content--wide" : ""}`}>
         <Title text={GAME_TITLE} />
 
         <main className="main-menu__panel">
@@ -430,12 +494,35 @@ export default function MainMenu({ onPlay }) {
           {view === "options" && (
             <section className="main-menu__view">
               <h2 className="main-menu__heading">Opcje</h2>
-              <Switch checked={musicEnabled} onChange={toggleMusic}>
-                Muzyka
-              </Switch>
-              <Switch checked={glitchEnabled} onChange={toggleGlitch}>
-                Zakłócenia i straszny obraz
-              </Switch>
+              <div className="main-menu__options">
+                <VolumeSlider
+                  label="Muzyka"
+                  value={settings.volume}
+                  onChange={(value) => setSetting("volume", value)}
+                />
+                <VolumeSlider
+                  label="Efekty"
+                  value={settings.effectsVolume}
+                  onChange={(value) => setSetting("effectsVolume", value)}
+                  // po puszczeniu suwaka słychać próbkę efektu w nowej głośności
+                  onCommit={() => playEffect(SOUNDS.itemGet, { maxDuration: 1200, fade: 500 })}
+                />
+                <Choice
+                  label="Grafika"
+                  options={GRAPHICS}
+                  value={settings.graphics}
+                  onChange={(value) => setSetting("graphics", value)}
+                />
+                <Choice
+                  label="Rozmiar czcionki"
+                  options={FONT_SIZES}
+                  value={settings.fontSize}
+                  onChange={(value) => setSetting("fontSize", value)}
+                />
+                <Switch checked={glitchEnabled} onChange={toggleGlitch}>
+                  Zakłócenia i straszny obraz
+                </Switch>
+              </div>
               <MenuButton autoFocus onClick={() => setView("main")}>
                 Wróć
               </MenuButton>
@@ -457,6 +544,13 @@ export default function MainMenu({ onPlay }) {
           )}
         </main>
       </div>
+
+      {/* w opcjach: po prawej podgląd, jak ustawienia wyglądają na elementach gry */}
+      {view === "options" && (
+        <div className="main-menu__preview">
+          <SettingsPreview />
+        </div>
+      )}
 
       <button
         type="button"

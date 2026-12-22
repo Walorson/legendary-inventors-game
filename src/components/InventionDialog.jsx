@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import FitBox from "./FitBox";
+import PointsToken from "./PointsToken";
 import InventionCard from "./InventionCard";
 import InventorTile from "./InventorTile";
 import {
@@ -9,14 +10,12 @@ import {
   emptySlots,
   getContribution,
   getShares,
+  inventionPoints,
   inventionTitle,
 } from "./gameLogic";
+import { STATS } from "../data/stats";
 import "./InventionDialog.css";
 
-import electricity from "../assets/icons/electricity.png";
-import mechanics from "../assets/icons/mechanics.png";
-import chemistry from "../assets/icons/chemistry.png";
-import math from "../assets/icons/math.png";
 import { quality } from "../images";
 import { SOUNDS, playEffect, playVoice } from "../sounds";
 
@@ -75,13 +74,6 @@ function launchSoul(layer, from, to, color, delay, onLand) {
     };
   }
 }
-
-const STATS = [
-  { name: "Elektryczność", icon: electricity },
-  { name: "Chemia", icon: chemistry },
-  { name: "Mechanika", icon: mechanics },
-  { name: "Matematyka", icon: math },
-];
 
 // Co dany wynalazca włoży: same niezerowe statystyki
 function ContributionChips({ contribution }) {
@@ -237,7 +229,10 @@ export default function InventionDialog({ invention, player, players, onPlace, o
           <h2 className="invention-dialog__title" id="invention-dialog-title">
             {title}
           </h2>
-          <p className="invention-dialog__left">Wolnych pól: {empty}</p>
+          <p className="invention-dialog__left">
+            Wolnych pól: {empty} · Za kartę:{" "}
+            <PointsToken points={inventionPoints(invention)} />
+          </p>
         </header>
 
         <div className="invention-dialog__body">

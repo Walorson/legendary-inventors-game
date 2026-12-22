@@ -664,6 +664,12 @@
   display: block;
 }
 
+.fx-loot__points {
+  --points-size: 150px;
+
+  display: block;
+}
+
 .fx-loot__patent {
   display: block;
   width: 240px;

@@ -2,11 +2,13 @@
    który potem wykonuje Game. W jednej turze bot może wykonać kilka ruchów
    (żetony), a turę kończy dopiero "place", "rest" albo "end".
 
+   Wszystkie boty zbierają punkty zwycięstwa: karty wynalazków i Oświecenie swoich naukowców.
    Poziomy trudności:
-     "easy" – patrzy na siebie: wkłada jak najwięcej klocków i pilnuje własnego udziału
-     "hard" – patrzy też na innych: odbiera prowadzenie, blokuje ukończenie wynalazku
-              rywalowi, nie zostawia mu gotowca i przewiduje kilka tur naprzód. Rywalem jest każdy inny gracz,
-              człowiek tak samo jak bot. */
+     "easy" – patrzy tylko na siebie i często się myli: zapomina o żetonach, wysyła
+              pierwszego lepszego wynalazcę, bierze przypadkową nagrodę (MISTAKE)
+     "hard" – planuje zadania naukowców, odbiera prowadzenie, blokuje ukończenie
+              wynalazku rywalowi, nie zostawia mu gotowca i przewiduje kilka tur naprzód.
+              Rywalem jest każdy inny gracz, człowiek tak samo jak bot. */
 
 import {
   BONUS_BLOCKS,
@@ -20,8 +22,10 @@ import {
   getContribution,
   getItemAction,
   getPickOrder,
+  getQuest,
   getShares,
   getUpgradeValue,
+  inventionPoints,
   isInventionComplete,
   placeBlocks,
   putToSleep,
@@ -33,6 +37,15 @@ export const BOT_LEVELS = [
   { value: "easy", label: "Łatwy" },
   { value: "hard", label: "Trudny" },
 ];
+
+// Jak często (0–1) łatwy bot popełnia dany błąd
+const MISTAKE = {
+  tokens: 0.45, // w tej turze nie pamięta o żetonach
+  placement: 0.4, // przypadkowy wynalazca do przypadkowego wynalazku
+  reward: 0.4, // przypadkowa nagroda, nawet gdy leży karta z punktami
+};
+const errs = (level, kind) => level === "easy" && Math.random() < MISTAKE[kind];
+const randomOf = (list) => list[Math.floor(Math.random() * list.length)] ?? null;
 
 const sum = (list) => list.reduce((total, value) => total + value, 0);
 
@@ -166,6 +179,7 @@ function playout(players, board, playerId, first) {
 }
 
 function bestPlacement({ player, players, board, level }) {
+  if (errs(level, "placement")) return randomOf(placements(player, board));
   if (level !== "hard") return greedyPlacement(player, board);
 
   const rivals = players.filter((other) => other.id !== player.id);
@@ -190,37 +204,68 @@ const usefulness = (statIndex, value, { board, eraInventions }) =>
   eraInventions.filter((invention) => invention.requirements[statIndex] >= value).length +
   2 * board.filter((invention) => invention && emptySlots(invention)[statIndex] >= value).length;
 
+// Wagi ulepszeń, w przybliżeniu w punktach zwycięstwa
+const WEIGHTS = {
+  era: 0.1, // za każdy wynalazek, przy którym ulepszenie się przyda
+  quest: { easy: 0.3, hard: 1 }, // za krok do Oświecenia
+};
+
+// Ile punktów z zadania wynalazcy przypada na to ulepszenie: im mniej brakuje do końca,
+// tym więcej (ostatni brakujący krok = cała nagroda). 0 = zadanie tego nie wymaga
+function questGain(inventor, statIndex, value) {
+  const quest = getQuest(inventor);
+  if (quest[statIndex] < value) return 0;
+  const missing = sum(quest.map((goal, i) => Math.max(0, goal - inventor.stats[i])));
+  return inventor.model.questReward / missing;
+}
+
+// Ocena ulepszenia: przydatność w tej erze i zadanie naukowca. 0 = strata żetonu.
+// (statystyki zbędnej w tej erze bot nie rusza, chyba że wymaga jej zadanie)
+const upgradeWorth = (inventor, statIndex, value, state) =>
+  usefulness(statIndex, value, state) * WEIGHTS.era +
+  questGain(inventor, statIndex, value) * WEIGHTS.quest[state.level];
+
+// Najlepsze miejsce na ulepszenie do `value`: { inventor, statIndex, worth } albo null
 function bestUpgrade(player, value, state) {
   const options = player.inventors.flatMap((inventor) =>
-    upgradableStats(inventor, value).map((statIndex) => ({ inventor, statIndex }))
+    upgradableStats(inventor, value).map((statIndex) => ({
+      inventor,
+      statIndex,
+      worth: upgradeWorth(inventor, statIndex, value, state),
+    }))
   );
-  const useful = options.filter(({ statIndex }) => usefulness(statIndex, value, state) > 0);
-  // przy tej samej przydatności: lepszy wynalazca staje się jeszcze lepszy
+  // przy tej samej ocenie: lepszy wynalazca staje się jeszcze lepszy
   return best(
-    useful,
-    ({ inventor, statIndex }) =>
-      usefulness(statIndex, value, state) + sum(inventor.stats) * 0.3 + Math.random() * 0.1
+    options.filter(({ worth }) => worth > 0),
+    ({ inventor, worth }) => worth + sum(inventor.stats) * 0.03 + Math.random() * 0.01
   );
 }
 
 // Czy warto zatrzymać żeton: któryś wynalazca jest o krok od tego, żeby go użyć
 const worthKeeping = (player, value, state) =>
   player.inventors.some((inventor) =>
-    STAT_KEYS.some((_, i) => inventor.stats[i] === value - 2 && usefulness(i, value, state) > 0)
+    STAT_KEYS.some(
+      (_, i) =>
+        inventor.stats[i] === value - 2 && upgradeWorth(inventor, i, value, state) > 0
+    )
   );
 
 function upgradeMove(player, state) {
-  for (const item of player.equipment) {
-    if (getItemAction(item) !== "upgrade") continue;
-    const target = bestUpgrade(player, getUpgradeValue(item), state);
-    if (target) {
-      return {
-        type: "upgrade",
-        item,
-        inventorId: target.inventor.id,
-        statIndex: target.statIndex,
-      };
-    }
+  // najpierw żeton, który da najwięcej
+  const move = best(
+    player.equipment
+      .filter((item) => getItemAction(item) === "upgrade")
+      .map((item) => ({ item, target: bestUpgrade(player, getUpgradeValue(item), state) }))
+      .filter(({ target }) => target),
+    ({ target }) => target.worth
+  );
+  if (move) {
+    return {
+      type: "upgrade",
+      item: move.item,
+      inventorId: move.target.inventor.id,
+      statIndex: move.target.statIndex,
+    };
   }
 
   // Przodem nieprzydatny (łańcuch, za wysokie ulepszenie albo jego duplikat): odwraca na +1
@@ -317,10 +362,11 @@ function wakeMove(player, board) {
 //   { type: "place", inventor, inventionId } | { type: "rest" } | { type: "end" }
 // eraInventions: wszystkie wynalazki tej ery (z nich bot wie, jakie statystyki się przydadzą)
 export function decideBotMove({ player, players, board, eraInventions, level }) {
-  const early =
-    upgradeMove(player, { board, eraInventions }) ??
-    bonusMove({ player, players, board, level }) ??
-    wakeMove(player, board);
+  const tokenMove = errs(level, "tokens")
+    ? null
+    : (upgradeMove(player, { board, eraInventions, level }) ??
+      bonusMove({ player, players, board, level }));
+  const early = tokenMove ?? wakeMove(player, board);
   if (early) return early;
 
   const placement = bestPlacement({ player, players, board, level });
@@ -331,21 +377,24 @@ export function decideBotMove({ player, players, board, eraInventions, level }) 
 
 /* ---------- Nagrody ---------- */
 
-// Którą z wolnych nagród bierze bot: najpierw patent, potem najbardziej przydatny żeton
+// Którą z wolnych nagród bierze bot. Karta daje punkty od razu; trudny weźmie zamiast niej
+// ulepszenie tylko wtedy, gdy da mu więcej (np. dopełni zadanie warte 9)
 export function chooseBotReward({ player, round, board, eraInventions, level }) {
   const free = round.rewards.filter((reward) => round.picks[reward.id] === undefined);
-  const state = { board, eraInventions };
+  if (errs(level, "reward")) return randomOf(free).id;
+  const state = { board, eraInventions, level };
 
   const score = (reward) => {
-    if (reward.type === "invention") return 100;
+    if (reward.type === "invention") return level === "hard" ? inventionPoints(reward.invention) + 1 : 100;
     if (level !== "hard") return Math.random();
     const action = getItemAction(reward.item);
-    if (action === "upgrade") {
-      return bestUpgrade(player, getUpgradeValue(reward.item), state) ? 4 : 1;
-    }
-    if (action === "bonus") return 3;
-    if (action === "coffee") return 2;
-    return 0;
+    if (action === "bonus") return 0.9;
+    if (action === "coffee") return 0.6;
+    // ulepszenie: przodem albo odwrócone na +1
+    const flipped = bestUpgrade(player, FLIPPED_UPGRADE, state)?.worth ?? 0;
+    if (action !== "upgrade") return flipped;
+    const front = bestUpgrade(player, getUpgradeValue(reward.item), state)?.worth ?? 0;
+    return Math.max(front, flipped, 0.1);
   };
   return best(free, score).id;
 }

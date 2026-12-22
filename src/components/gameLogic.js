@@ -46,6 +46,51 @@ export const createInventors = (team, playerId) =>
     asleep: false,
   }));
 
+/* ---------- Zadanie wynalazcy i Oświecenie ---------- */
+
+// Zadanie: do ilu trzeba podnieść każdą statystykę (0 = nie wymaga)
+export const getQuest = (inventor) => toStatArray(inventor.model.quest);
+
+// Zadanie wykonane: wynalazca doznał Oświecenia
+export const isEnlightened = (inventor) =>
+  getQuest(inventor).every((goal, i) => inventor.stats[i] >= goal);
+
+/* ---------- Punkty zwycięstwa ---------- */
+
+// Karta wynalazku jest warta tyle punktów, który to numer ery (era 1 = 1, era 2 = 2...)
+export const inventionPoints = (invention) => invention.era;
+
+const total = (list) => list.reduce((sum, value) => sum + value, 0);
+
+// Za co gracz ma punkty, od najcenniejszych: karty wynalazków i wykonane zadania.
+// Liczone z tego, co gracz ma, więc puli nie trzeba osobno zapisywać.
+//   [{ id, type: "invention" | "quest", name, era?, points }]
+export function getPointSources(player) {
+  const inventions = player.inventions.map((invention) => ({
+    id: `invention-${invention.id}`,
+    type: "invention",
+    name: inventionTitle(invention),
+    era: invention.era,
+    points: inventionPoints(invention),
+  }));
+  const quests = player.inventors.filter(isEnlightened).map((inventor) => ({
+    id: `quest-${inventor.id}`,
+    type: "quest",
+    name: inventor.name,
+    points: inventor.model.questReward,
+  }));
+  return [...quests, ...inventions].sort((a, b) => b.points - a.points);
+}
+
+export function getPoints(player) {
+  const sources = getPointSources(player);
+  const pointsOf = (type) =>
+    total(sources.filter((source) => source.type === type).map((source) => source.points));
+  const inventions = pointsOf("invention");
+  const quests = pointsOf("quest");
+  return { inventions, quests, total: inventions + quests };
+}
+
 /* ---------- Sen wynalazców ---------- */
 
 const updateInventors = (players, playerId, update) =>

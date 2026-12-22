@@ -1,6 +1,7 @@
 import FitBox from "./FitBox";
 import InventorCard from "./InventorCard";
-import { STAT_KEYS, toStatObject } from "./gameLogic";
+import EnlightenedAura, { EnlightenedGlow } from "./EnlightenedAura";
+import { STAT_KEYS, isEnlightened, toStatObject } from "./gameLogic";
 import "./InventorTile.css";
 
 // Gwiazdki nad śpiącym wynalazcą: pozycja (%), rozmiar (px), opóźnienie migotania (s)
@@ -20,8 +21,16 @@ const STARS = [
 //   { kind: "upgrade", eligible: [indeksy], target: indeks | null } – nad tą płytką
 //   { kind: "coffee", hovered, ready } – kawa nad którymkolwiek moim wynalazcą
 // waking: wynalazca właśnie się budzi (kawa albo tura odpoczynku)
-export default function InventorTile({ inventor, droppable = false, drop, waking = false }) {
+// onOpen (opcjonalnie): kliknięcie płytki otwiera podgląd wynalazcy
+export default function InventorTile({
+  inventor,
+  droppable = false,
+  drop,
+  waking = false,
+  onOpen,
+}) {
   const { model, team, asleep } = inventor;
+  const enlightened = isEnlightened(inventor);
 
   // Karta pokazuje aktualne statystyki (z ulepszeniami), a nie te z modelu
   const shown = { ...model, name: model.name, stats: toStatObject(inventor.stats) };
@@ -37,6 +46,7 @@ export default function InventorTile({ inventor, droppable = false, drop, waking
 
   const className = [
     "inventor-tile",
+    enlightened && "inventor-tile--enlightened",
     asleep && "inventor-tile--asleep",
     (isUpgrade || (isCoffee && drop.hovered)) && "inventor-tile--hovered",
     isUpgrade && drop.eligible.length === 0 && "inventor-tile--no-upgrade",
@@ -49,11 +59,14 @@ export default function InventorTile({ inventor, droppable = false, drop, waking
 
   return (
     <div className={className} data-drop-inventor={droppable ? inventor.id : undefined}>
+      {enlightened && <EnlightenedGlow />}
       <div className="inventor-tile__card">
         <FitBox>
           <InventorCard inventor={shown} team={team} upgrades={upgrades} drop={dropState} />
         </FitBox>
       </div>
+
+      {enlightened && <EnlightenedAura />}
 
       <div className="inventor-tile__dream" aria-hidden="true">
         <span className="inventor-tile__moon" />
@@ -83,6 +96,16 @@ export default function InventorTile({ inventor, droppable = false, drop, waking
       )}
 
       {asleep && <span className="inventor-tile__sr">{model.name} śpi</span>}
+      {enlightened && <span className="inventor-tile__sr">{model.name}: Oświecenie</span>}
+
+      {onOpen && (
+        <button
+          type="button"
+          className="inventor-tile__open"
+          aria-label={`Podgląd: ${model.name}`}
+          onClick={onOpen}
+        />
+      )}
     </div>
   );
 }

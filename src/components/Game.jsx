@@ -6,9 +6,12 @@ import InventionBurst from "./InventionBurst";
 import FitBox from "./FitBox";
 import ItemToken from "./ItemToken";
 import ItemMenu from "./ItemMenu";
+import PointsToken from "./PointsToken";
 import PatentCard from "./PatentCard";
 import LeonardoBadge from "./LeonardoBadge";
 import PatentPreview from "./PatentPreview";
+import InventorPreview from "./InventorPreview";
+import PointsDialog from "./PointsDialog";
 import {
   dealBoard,
   startRewardRound,
@@ -36,6 +39,9 @@ import {
   emptySlots,
   leftoverRewards,
   upgradableStats,
+  getPoints,
+  inventionPoints,
+  isEnlightened,
   upgradeInventor,
   STAT_KEYS,
   eraLabel,
@@ -196,12 +202,34 @@ function DustCloud() {
 
 /* ---------- Komponenty pomocnicze ---------- */
 
+// Pula punktów zwycięstwa obok nazwy gracza; kliknięcie pokazuje, za co są punkty
+function PointsPool({ player, onOpen }) {
+  const { total } = getPoints(player);
+  return (
+    <button
+      type="button"
+      className="game-points"
+      data-points-pool={player.id}
+      aria-label={`Punkty zwycięstwa: ${total}. Pokaż, za co`}
+      title="Punkty zwycięstwa: pokaż, za co"
+      onClick={() => onOpen(player.id)}
+    >
+      <span className="game-points__icon" aria-hidden="true" />
+      {/* key: po zdobyciu punktów liczba podskakuje */}
+      <span className="game-points__total" key={total}>
+        {total}
+      </span>
+    </button>
+  );
+}
+
 // leonardo: gracz ma znacznik Leonarda da Vinci (aniołek lata obok nazwy)
-function PlayerHeader({ player, leonardo = false }) {
+function PlayerHeader({ player, leonardo = false, onOpenPoints }) {
   return (
     <header className="game-player__header" style={{ "--player": player.color }}>
       <span className="game-player__dot" aria-hidden="true" />
       <span className="game-player__name">{player.name}</span>
+      <PointsPool player={player} onOpen={onOpenPoints} />
       {leonardo && (
         <span className="game-player__leonardo">
           <LeonardoBadge size={40} />
@@ -223,7 +251,7 @@ function dropFor(hover, inventor) {
 
 // droppable: można tu upuszczać żetony; dropHover: nad którym wynalazcą jest żeton
 // waking: id wynalazców, którzy właśnie się budzą
-function Inventors({ player, droppable = false, dropHover, waking = [] }) {
+function Inventors({ player, droppable = false, dropHover, waking = [], onOpen }) {
   return (
     <div className="game-inventors" data-drop-inventors={droppable ? "" : undefined}>
       {player.inventors.map((inventor) => (
@@ -233,6 +261,7 @@ function Inventors({ player, droppable = false, dropHover, waking = [] }) {
             droppable={droppable}
             drop={dropFor(dropHover, inventor)}
             waking={waking.includes(inventor.id)}
+            onOpen={() => onOpen(inventor.id)}
           />
         </div>
       ))}
@@ -379,6 +408,8 @@ function MyPanel({
   leonardo,
   isActive,
   onOpenPatent,
+  onOpenInventor,
+  onOpenPoints,
   onFlipItem,
   drag,
   waking,
@@ -401,8 +432,14 @@ function MyPanel({
     <section
       className={`game-panel game-me ${isActive ? "game-player--active" : ""}`}
     >
-      <PlayerHeader player={player} leonardo={leonardo} />
-      <Inventors player={player} droppable dropHover={drag.hover} waking={waking} />
+      <PlayerHeader player={player} leonardo={leonardo} onOpenPoints={onOpenPoints} />
+      <Inventors
+        player={player}
+        droppable
+        dropHover={drag.hover}
+        waking={waking}
+        onOpen={onOpenInventor}
+      />
       <WakeButton player={player} onWake={onWake} />
       <div className="game-me__equipment">
         <EquipmentTabs
@@ -497,7 +534,17 @@ function PlayerSummary({ player }) {
 }
 
 // Karta innego gracza po lewej, z rozwijanymi szczegółami
-function OpponentCard({ player, isActive, isOpen, onToggle, onOpenPatent, waking, leonardo }) {
+function OpponentCard({
+  player,
+  isActive,
+  isOpen,
+  onToggle,
+  onOpenPatent,
+  onOpenInventor,
+  onOpenPoints,
+  waking,
+  leonardo,
+}) {
   const detailsId = `player-${player.id}-details`;
 
   return (
@@ -512,10 +559,10 @@ function OpponentCard({ player, isActive, isOpen, onToggle, onOpenPatent, waking
         .filter(Boolean)
         .join(" ")}
     >
-      <PlayerHeader player={player} leonardo={leonardo} />
+      <PlayerHeader player={player} leonardo={leonardo} onOpenPoints={onOpenPoints} />
       {isOpen && (
         <div className="game-opponent__details" id={detailsId}>
-          <Inventors player={player} waking={waking} />
+          <Inventors player={player} waking={waking} onOpen={onOpenInventor} />
           <EquipmentTabs player={player} compact onOpenPatent={onOpenPatent} />
         </div>
       )}
@@ -538,7 +585,15 @@ function OpponentCard({ player, isActive, isOpen, onToggle, onOpenPatent, waking
   );
 }
 
-function Opponents({ players, activePlayerId, onOpenPatent, waking, leonardoId }) {
+function Opponents({
+  players,
+  activePlayerId,
+  onOpenPatent,
+  onOpenInventor,
+  onOpenPoints,
+  waking,
+  leonardoId,
+}) {
   // Naraz rozwinięty jest najwyżej jeden gracz
   const [openId, setOpenId] = useState(null);
 
@@ -565,6 +620,8 @@ function Opponents({ players, activePlayerId, onOpenPatent, waking, leonardoId }
           isOpen={player.id === openId}
           leonardo={player.id === leonardoId}
           onOpenPatent={onOpenPatent}
+          onOpenInventor={onOpenInventor}
+          onOpenPoints={onOpenPoints}
           waking={waking}
           onToggle={() =>
             setOpenId((id) => (id === player.id ? null : player.id))
@@ -696,6 +753,19 @@ export default function Game({ teams, eras, botLevel }) {
   const closeBonus = useCallback(() => setBonus(null), []);
   const gameRef = useRef(null);
   const closePreview = useCallback(() => setPreview(null), []);
+
+  // Podgląd wynalazcy (mojego albo innego gracza): jego id
+  const [inventorPreviewId, setInventorPreviewId] = useState(null);
+  const closeInventorPreview = useCallback(() => setInventorPreviewId(null), []);
+
+  // Lista punktów zwycięstwa: id gracza, którego dotyczy
+  const [pointsOwnerId, setPointsOwnerId] = useState(null);
+  const closePoints = useCallback(() => setPointsOwnerId(null), []);
+  const pointsOwner = players.find((player) => player.id === pointsOwnerId);
+
+  const previewOwner = players.find((player) =>
+    player.inventors.some((inventor) => inventor.id === inventorPreviewId)
+  );
   // Przed grą: prezentacja drużyn (TeamIntro); potem plansza
   const [showIntro, setShowIntro] = useState(SHOW_TEAM_INTRO);
   const endIntro = useCallback(() => setShowIntro(false), []);
@@ -891,6 +961,17 @@ export default function Game({ teams, eras, botLevel }) {
     else endTurn();
   };
 
+  // Żeton punktów leci ze środka ekranu do puli gracza
+  const flyPoints = (playerId, points, delay) =>
+    addEffect({
+      type: "loot",
+      reward: { type: "points", points },
+      color: colorOf(playerId),
+      index: 0.5, // na środku
+      delay,
+      target: `[data-points-pool="${playerId}"]`,
+    });
+
   // Gdy wszyscy wybrali: nagrody do graczy, wynalazek znika z planszy.
   // Niewybrane nagrody są mięte i lecą do odrzuconych.
   // Tura gracza, który ukończył wynalazek, kończy się (chyba że zrobiły to klocki z żetonu).
@@ -921,6 +1002,11 @@ export default function Game({ teams, eras, botLevel }) {
         arrivingId: isMine ? rewardId(reward) : undefined,
       });
     });
+    // punkty z karty wynalazku lecą osobno, do puli przy nazwie gracza
+    const card = won.find((reward) => reward.type === "invention");
+    if (card) {
+      flyPoints(round.picks[card.id], inventionPoints(card.invention), won.length * 220);
+    }
     leftoverRewards(round).forEach((reward, i) =>
       crumpleToDiscard(
         reward.type === "invention"
@@ -1072,6 +1158,13 @@ export default function Game({ teams, eras, botLevel }) {
       ...where,
       entry: { kind: "item", item, color: player.color },
     });
+
+    // to ulepszenie dopełniło zadanie: punkty za Oświecenie
+    const find = (list) => list[0].inventors.find((inventor) => inventor.id === inventorId);
+    const upgraded = find(upgradeInventor([player], player.id, inventorId, statIndex));
+    if (isEnlightened(upgraded) && !isEnlightened(find([player]))) {
+      flyPoints(player.id, upgraded.model.questReward, 900);
+    }
   };
 
   // Zwraca true, gdy żeton przyjęto; inaczej wraca do ekwipunku
@@ -1112,6 +1205,8 @@ export default function Game({ teams, eras, botLevel }) {
   const isBlocked = Boolean(
     rewardRound ||
       preview ||
+      previewOwner ||
+      pointsOwner ||
       openInventionId ||
       burst ||
       dealing ||
@@ -1261,6 +1356,8 @@ export default function Game({ teams, eras, botLevel }) {
         players={opponents}
         activePlayerId={activePlayerId}
         onOpenPatent={setPreview}
+        onOpenInventor={setInventorPreviewId}
+        onOpenPoints={setPointsOwnerId}
         waking={waking}
         leonardoId={leonardoId}
       />
@@ -1308,7 +1405,7 @@ export default function Game({ teams, eras, botLevel }) {
                 data-drop-invention={invention.id}
                 aria-label={`Wynalazek: ${inventionTitle(invention)}. Nagrody: ${invention.rewardItems
                   .map((item) => item.name)
-                  .join(", ")}`}
+                  .join(", ")}, punkty zwycięstwa: ${inventionPoints(invention)}`}
                 data-own-sound
                 onClick={() => {
                   // okno wynalazku rozkłada się jak kartka papieru
@@ -1323,6 +1420,7 @@ export default function Game({ teams, eras, botLevel }) {
                       {invention.rewardItems.map((item) => (
                         <ItemToken item={item} as="span" key={item.id} />
                       ))}
+                      <PointsToken points={inventionPoints(invention)} />
                     </span>
                     <InventionCard
                       invention={invention}
@@ -1375,7 +1473,8 @@ export default function Game({ teams, eras, botLevel }) {
           leonardo={me.id === leonardoId}
           isActive={me.id === activePlayerId}
           onOpenPatent={setPreview}
-
+          onOpenInventor={setInventorPreviewId}
+          onOpenPoints={setPointsOwnerId}
           waking={waking}
           loot={{ fresh, arriving, onSeen: markSeen }}
           onWake={isMyTurn && !isBlocked && !tableClosed ? () => setWakeOffer({ reason: "manual" }) : null}
@@ -1461,6 +1560,16 @@ export default function Game({ teams, eras, botLevel }) {
       )}
 
       {preview && <PatentPreview invention={preview} onClose={closePreview} />}
+
+      {pointsOwner && <PointsDialog player={pointsOwner} onClose={closePoints} />}
+
+      {previewOwner && (
+        <InventorPreview
+          inventor={previewOwner.inventors.find((i) => i.id === inventorPreviewId)}
+          player={previewOwner}
+          onClose={closeInventorPreview}
+        />
+      )}
 
       {bonusInvention && (
         <BonusBlocksDialog

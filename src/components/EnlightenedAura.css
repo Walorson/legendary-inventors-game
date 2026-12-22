@@ -1,0 +1,143 @@
+/* Oświecenie: naukowa aura wokół karty wynalazcy, który wykonał zadanie.
+   Leży w .inventor-tile, więc cqmin to bok karty. */
+
+.enlightened-glow,
+.enlightened-aura {
+  --aura: #7fe9ff;
+  --aura-gold: #ffe08a;
+
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100cqmin;
+  height: 100cqmin;
+  translate: -50% -50%;
+  pointer-events: none;
+  transition:
+    scale 0.9s ease,
+    opacity 0.7s ease;
+}
+
+/* poświata pod kartą; cień nie wydłuża przewijanych paneli */
+.enlightened-glow {
+  border-radius: 3cqmin;
+  box-shadow:
+    0 0 1.5cqmin 0.8cqmin var(--aura-gold),
+    0 0 7cqmin 2cqmin var(--aura),
+    0 0 16cqmin 3cqmin color-mix(in srgb, var(--aura) 55%, transparent);
+  animation: enlightened-pulse 3.2s ease-in-out infinite;
+}
+
+@keyframes enlightened-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.enlightened-aura {
+  z-index: 1;
+  /* nic nie wystaje poza kartę, więc panele się nie przewijają */
+  overflow: clip;
+  border-radius: 2cqmin;
+  mix-blend-mode: screen;
+  /* rozbłysk w chwili Oświecenia */
+  animation: enlightened-flash 1.4s ease-out;
+}
+
+@keyframes enlightened-flash {
+  0% {
+    background: rgba(220, 250, 255, 0.95);
+  }
+  100% {
+    background: rgba(220, 250, 255, 0);
+  }
+}
+
+.enlightened-aura__orbit {
+  position: absolute;
+  inset: 3%;
+  rotate: calc(var(--i) * 60deg + 30deg);
+}
+
+.enlightened-aura__ring {
+  position: absolute;
+  inset: 32% 0;
+  border: 0.5cqmin solid color-mix(in srgb, var(--aura) 60%, transparent);
+  border-radius: 50%;
+}
+
+.enlightened-aura__electron {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 4cqmin;
+  height: 4cqmin;
+  background: #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 2.5cqmin 1.2cqmin var(--aura);
+  offset-path: ellipse(50% 18% at 50% 50%);
+  animation: enlightened-orbit 3.6s linear calc(var(--i) * -1.3s) infinite;
+}
+
+@keyframes enlightened-orbit {
+  to {
+    offset-distance: 100%;
+  }
+}
+
+.enlightened-aura__symbol {
+  position: absolute;
+  bottom: 4%;
+  left: calc(30% + var(--i) * 17%);
+  color: var(--aura-gold);
+  font-family: Georgia, serif;
+  font-size: 8cqmin;
+  font-style: italic;
+  line-height: 1;
+  text-shadow: 0 0 2cqmin var(--aura-gold);
+  opacity: 0;
+  animation: enlightened-symbol 5.2s ease-out calc(var(--i) * 1.3s) infinite;
+}
+
+@keyframes enlightened-symbol {
+  20% {
+    opacity: 0.95;
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: translateY(-60cqmin) rotate(12deg);
+  }
+}
+
+/* śpiący: aura kurczy się razem z kartą i przygasa */
+.inventor-tile--asleep .enlightened-glow,
+.inventor-tile--asleep .enlightened-aura {
+  scale: 0.8;
+}
+
+.inventor-tile--asleep .enlightened-aura {
+  opacity: 0.35;
+}
+
+/* niska jakość: sama poświata i orbity, bez symboli i pulsowania */
+html[data-graphics="low"] .enlightened-aura__symbol {
+  display: none;
+}
+
+html[data-graphics="low"] .enlightened-glow {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enlightened-glow,
+  .enlightened-aura,
+  .enlightened-aura__electron,
+  .enlightened-aura__symbol {
+    animation: none;
+  }
+
+  .enlightened-aura__electron {
+    offset-distance: calc(var(--i) * 30% + 10%);
+  }
+}

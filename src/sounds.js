@@ -13,6 +13,7 @@ import gameAmbient2 from "./assets/sounds/game-ambient-2.mp3";
 import cardSlam from "./assets/sounds/card-slam.mp3";
 import fireIntro from "./assets/sounds/fire-intro.mp3";
 import eraStart from "./assets/sounds/era-start.mp3";
+import discardToken from "./assets/sounds/discard-token.mp3";
 import { FEMALE_INVENTORS } from "./data/teams";
 
 /* Dźwięki gry. Efekty biorą głośność z Opcje → Efekty, ambient z Opcje → Muzyka. */
@@ -29,8 +30,10 @@ export const SOUNDS = {
   inventorUpgrade: { url: inventorUpgrade },
   inventorSleep: { url: inventorSleep, volume: 0.5 },
   inventionOpening: { url: inventionOpening },
-  // najgłośniejsze uderzenie wybuchu jest 0,4 s od początku nagrania
-  inventionFinish: { url: inventionFinish, peak: 0.4 },
+  // uderzenie (impact) zaczyna się 0,12 s od początku nagrania: tyle przed wybuchem startuje
+  inventionFinish: { url: inventionFinish, peak: 0.12 },
+  // nagranie ma kilka zgnieceń po kolei; gra tylko pierwsze (ok. 2 s)
+  discardToken: { url: discardToken, maxDuration: 2100, fade: 350 },
   gameButton: { url: gameButton, volume: 0.7 },
   // początek gry: karta uderza o stół (uderzenie 0,1 s od początku), ogień, wejście ery
   cardSlam: { url: cardSlam, peak: 0.1, volume: 0.8 },

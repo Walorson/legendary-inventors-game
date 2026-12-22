@@ -8,6 +8,7 @@ import FitBox from "./FitBox";
 import ItemToken from "./ItemToken";
 import ItemMenu from "./ItemMenu";
 import PatentCard from "./PatentCard";
+import LeonardoBadge from "./LeonardoBadge";
 import PatentPreview from "./PatentPreview";
 import {
   dealBoard,
@@ -121,9 +122,12 @@ const INVENTIONS = [
   new Invention("fire", Era.prehistory, [0, 2, 1, 0]),
   new Invention("hand-axe", Era.prehistory, [0, 0, 2, 0]),
   new Invention("paintings", Era.prehistory, [0, 2, 0, 1]),
-  new Invention("smoke_signals", Era.prehistory, [0, 1, 1, 1]),
+  new Invention("smoke-signals", Era.prehistory, [0, 1, 1, 1]),
   new Invention("spear", Era.prehistory, [0, 1, 2, 0]),
   new Invention("wheel", Era.prehistory, [0, 0, 2, 1]),
+  // TODO: wymagania do ustalenia (na razie propozycja)
+  new Invention("hut", Era.prehistory, [0, 0, 2, 1]),
+  new Invention("sickle", Era.prehistory, [0, 1, 2, 0]),
 
   // Era 2: assets/inventions/2/
   new Invention("bronze", Era.anquity, [0, 3, 1, 1]),
@@ -131,7 +135,34 @@ const INVENTIONS = [
   new Invention("iron", Era.anquity, [0, 3, 2, 0]),
   new Invention("millstone", Era.anquity, [0, 0, 4, 1]),
   new Invention("writing", Era.anquity, [0, 1, 0, 4]),
+  // TODO: wymagania do ustalenia (na razie propozycja)
+  new Invention("chocolate", Era.anquity, [0, 3, 0, 1]),
+  new Invention("hourglass", Era.anquity, [0, 2, 1, 2]),
+  new Invention("parchment", Era.anquity, [0, 2, 0, 2]),
+  new Invention("porcelain", Era.anquity, [0, 3, 2, 1]),
+  new Invention("water-clock", Era.anquity, [0, 1, 2, 3]),
+  new Invention("water-mill", Era.anquity, [0, 0, 4, 2]),
+
+  // Era 3: assets/inventions/3/ — TODO: wymagania do ustalenia (na razie propozycja)
+  new Invention("blast-furnace", Era.medieval, [0, 4, 3, 0]),
+  new Invention("compass", Era.medieval, [2, 0, 1, 2]),
+  new Invention("glasses", Era.medieval, [0, 3, 1, 2]),
+  new Invention("gunpowder", Era.medieval, [0, 5, 1, 0]),
+  new Invention("match", Era.medieval, [0, 4, 1, 1]),
+  new Invention("mechanical-clock", Era.medieval, [0, 0, 4, 3]),
+  new Invention("printing-press", Era.medieval, [0, 2, 4, 1]),
+  new Invention("reel", Era.medieval, [0, 0, 3, 2]),
+  new Invention("wheelbarrow", Era.medieval, [0, 0, 4, 1]),
+  new Invention("windmill", Era.medieval, [0, 0, 4, 2]),
 ];
+
+// Na stole leżą tylko wynalazki z bieżącej ery. Gdy jest ich mniej niż pól, reszta pól jest pusta.
+const eraPool = (era) => INVENTIONS.filter((invention) => invention.era === era);
+const dealEra = (era) => {
+  const dealt = dealBoard(eraPool(era), BOARD_SIZE, ITEMS);
+  return [...dealt, ...Array(Math.max(0, BOARD_SIZE - dealt.length)).fill(null)];
+};
+const FIRST_ERA = Era.prehistory;
 
 const BOARD_SIZE = 9;
 
@@ -154,10 +185,21 @@ const VISIBLE_TURNS = 4;
 const FIRE_OUT = 2.0; // s, ogień zgasł (backdrop-fire-out w GameBackdrop.css: 0.4s + 1.6s)
 const ERA_AT = FIRE_OUT; // s, pojawia się napis z erą
 const ERA_SHOW = 2.6; // s, jak długo widać napis
-const DEAL_START = ERA_AT + ERA_SHOW; // s, zanim spadnie pierwsza karta
 const DEAL_STEP = 0.24; // s między kolejnymi kartami
 const DEAL_FALL = 0.6; // s jednego spadania
-const DEAL_DURATION = (DEAL_START + BOARD_SIZE * DEAL_STEP + DEAL_FALL + 1.1) * 1000;
+// Kolejna era: bez ognia, napis ERA zaraz po wyrzuceniu ostatniego wynalazku
+const NEXT_ERA_AT = 0.2;
+const dealTiming = (entrance) => {
+  const eraAt = entrance ? ERA_AT : NEXT_ERA_AT;
+  const dealStart = eraAt + ERA_SHOW;
+  return {
+    eraAt,
+    dealStart,
+    duration: (dealStart + BOARD_SIZE * DEAL_STEP + DEAL_FALL + 1.1) * 1000,
+  };
+};
+// Ile ms po wyrzuceniu ostatniego wynalazku ery zaczyna się następna
+const NEXT_ERA_DELAY = 1700;
 
 // Kłęby kurzu wzbijane przez uderzenie karty: [x %, y %, rozmiar, kierunek x, kierunek y]
 const DUST_PUFFS = [
@@ -196,11 +238,17 @@ function DustCloud() {
 
 /* ---------- Komponenty pomocnicze ---------- */
 
-function PlayerHeader({ player }) {
+// leonardo: gracz ma znacznik Leonarda da Vinci (aniołek lata obok nazwy)
+function PlayerHeader({ player, leonardo = false }) {
   return (
     <header className="game-player__header" style={{ "--player": player.color }}>
       <span className="game-player__dot" aria-hidden="true" />
       <span className="game-player__name">{player.name}</span>
+      {leonardo && (
+        <span className="game-player__leonardo">
+          <LeonardoBadge size={40} />
+        </span>
+      )}
     </header>
   );
 }
@@ -370,6 +418,7 @@ function EquipmentTabs({
 // loot: świeżo zdobyte nagrody; onWake: przycisk pobudki (null, gdy nie teraz)
 function MyPanel({
   player,
+  leonardo,
   isActive,
   onOpenPatent,
   onFlipItem,
@@ -394,7 +443,7 @@ function MyPanel({
     <section
       className={`game-panel game-me ${isActive ? "game-player--active" : ""}`}
     >
-      <PlayerHeader player={player} />
+      <PlayerHeader player={player} leonardo={leonardo} />
       <Inventors player={player} droppable dropHover={drag.hover} waking={waking} />
       <WakeButton player={player} onWake={onWake} />
       <div className="game-me__equipment">
@@ -490,7 +539,7 @@ function PlayerSummary({ player }) {
 }
 
 // Karta innego gracza po lewej, z rozwijanymi szczegółami
-function OpponentCard({ player, isActive, isOpen, onToggle, onOpenPatent, waking }) {
+function OpponentCard({ player, isActive, isOpen, onToggle, onOpenPatent, waking, leonardo }) {
   const detailsId = `player-${player.id}-details`;
 
   return (
@@ -505,7 +554,7 @@ function OpponentCard({ player, isActive, isOpen, onToggle, onOpenPatent, waking
         .filter(Boolean)
         .join(" ")}
     >
-      <PlayerHeader player={player} />
+      <PlayerHeader player={player} leonardo={leonardo} />
       {isOpen && (
         <div className="game-opponent__details" id={detailsId}>
           <Inventors player={player} waking={waking} />
@@ -531,7 +580,7 @@ function OpponentCard({ player, isActive, isOpen, onToggle, onOpenPatent, waking
   );
 }
 
-function Opponents({ players, activePlayerId, onOpenPatent, waking }) {
+function Opponents({ players, activePlayerId, onOpenPatent, waking, leonardoId }) {
   // Naraz rozwinięty jest najwyżej jeden gracz
   const [openId, setOpenId] = useState(null);
 
@@ -556,6 +605,7 @@ function Opponents({ players, activePlayerId, onOpenPatent, waking }) {
           player={player}
           isActive={player.id === activePlayerId}
           isOpen={player.id === openId}
+          leonardo={player.id === leonardoId}
           onOpenPatent={onOpenPatent}
           waking={waking}
           onToggle={() =>
@@ -615,7 +665,8 @@ export default function Game() {
   const [players, setPlayers] = useState(createPlayers);
   const [currentIndex, setCurrentIndex] = useState(0);
   // Losowanie raz, przy wejściu do gry. Ukończony wynalazek zostawia puste pole (null).
-  const [board, setBoard] = useState(() => dealBoard(INVENTIONS, BOARD_SIZE, ITEMS));
+  const [era, setEra] = useState(FIRST_ERA);
+  const [board, setBoard] = useState(() => dealEra(FIRST_ERA));
   // Trwające rozdawanie nagród; dopóki nie jest null, gra stoi.
   // endsTurn: false, gdy wynalazek ukończyły klocki z żetonu (tura trwa dalej)
   const [rewardRound, setRewardRound] = useState(null);
@@ -623,7 +674,12 @@ export default function Game() {
   const [openInventionId, setOpenInventionId] = useState(null);
   const closeInvention = useCallback(() => setOpenInventionId(null), []);
   // Ukończony wynalazek, który właśnie wybucha (przed oknem nagród)
+  // { invention, player, inventor }: inventor = ten, kto położył ostatni klocek (albo null,
+  // gdy wynalazek dokończył żeton z klockami, a gracz nie miał tu wcześniej wynalazcy)
   const [burst, setBurst] = useState(null);
+  // Kto ma znacznik Leonarda da Vinci: gracz, który ostatni ukończył wynalazek.
+  // Rozstrzyga remisy przy nagrodach (patrz getPickOrder)
+  const [leonardoId, setLeonardoId] = useState(null);
   const closeBurst = useCallback(() => setBurst(null), []);
   // Patent oglądany w powiększeniu
   const [preview, setPreview] = useState(null);
@@ -659,35 +715,50 @@ export default function Game() {
   // Przed grą: prezentacja drużyn (TeamIntro); potem plansza
   const [showIntro, setShowIntro] = useState(true);
   const endIntro = useCallback(() => setShowIntro(false), []);
-  // Początek gry: panele wchodzą, wynalazki są rozkładane na planszę (animacja), dopóki true
-  const [dealing, setDealing] = useState(true);
+  // Rozkładanie wynalazków (animacja): { key, entrance } albo null, gdy karty już leżą.
+  // entrance: początek gry (panele wychodzą z ognia); inaczej nowa era (sam napis i karty)
+  const [deal, setDeal] = useState({ key: 0, entrance: true });
+  const dealing = deal !== null;
+  const timing = dealTiming(deal?.entrance ?? false);
   useEffect(() => {
-    if (showIntro) return undefined;
+    if (showIntro || !deal) return undefined;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const timer = setTimeout(() => setDealing(false), reduced ? 0 : DEAL_DURATION);
+    const timer = setTimeout(() => setDeal(null), reduced ? 0 : timing.duration);
     return () => clearTimeout(timer);
-  }, [showIntro]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showIntro, deal?.key]);
 
-  // Dźwięki początku gry: ogień, wejście ery, a potem uderzenie każdej karty o stół
+  // Dźwięki rozkładania: ogień (tylko na początku gry), wejście ery i uderzenie każdej karty
   const startSounds = useEffectEvent(() => {
     const at = (seconds, play) => setTimeout(play, Math.max(0, seconds * 1000));
-    const timers = [
-      at(0, () => playEffect(SOUNDS.fireIntro)),
-      at(ERA_AT, () => playEffect(SOUNDS.eraStart)),
-    ];
+    const timers = [at(timing.eraAt, () => playEffect(SOUNDS.eraStart))];
+    if (deal.entrance) timers.push(at(0, () => playEffect(SOUNDS.fireIntro)));
     board.forEach((invention, i) => {
       if (!invention) return;
       // chwila uderzenia jak --land w .game-board--dealing (62% spadania)
-      const land = DEAL_START + i * DEAL_STEP + DEAL_FALL * 0.62;
+      const land = timing.dealStart + i * DEAL_STEP + DEAL_FALL * 0.62;
       timers.push(at(land - SOUNDS.cardSlam.peak, () => playEffect(SOUNDS.cardSlam)));
     });
     return timers;
   });
   useEffect(() => {
-    if (showIntro || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
+    if (showIntro || !deal || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return undefined;
+    }
     const timers = startSounds();
     return () => timers.forEach(clearTimeout);
-  }, [showIntro]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showIntro, deal?.key]);
+
+  // Następna era: nowe wynalazki z jej puli spadają na stół. Gdy kolejnej ery nie ma
+  // w puli, stół zostaje pusty.
+  const startNextEra = (current) => {
+    const next = current + 1;
+    if (eraPool(next).length === 0) return;
+    setEra(next);
+    setBoard(dealEra(next));
+    setDeal({ key: Date.now(), entrance: false });
+  };
 
   // Dźwięki w trakcie gry (po prezentacji drużyn): ambient w pętli i klikanie przycisków.
   // Przyciski z własnym dźwiękiem (np. karta wynalazku) mają atrybut data-own-sound.
@@ -787,20 +858,36 @@ export default function Game() {
   }, []);
 
   // Element zgnieciony na środku ekranu i wyrzucony do odrzuconych
-  const crumpleToDiscard = (entry, delay = 0) => addEffect({ type: "crumple", entry, delay });
+  const crumpleToDiscard = (entry, delay = 0) => {
+    // żeton zgnieciony i wyrzucony: dźwięk odrzucania razem ze startem animacji
+    if (entry.kind === "item") setTimeout(() => playEffect(SOUNDS.discardToken), delay);
+    addEffect({ type: "crumple", entry, delay });
+  };
 
   /* ---------- Wynalazki ---------- */
 
   // Wynalazek ukończony: najpierw wybuch, okno nagród pokaże się, gdy burst wróci do null
+  // Ostatni klocek kładzie finisherId: on dostaje znacznik Leonarda, a na patencie
+  // jako wynalazca zapisuje się jego wynalazca, który ostatni tu pracował.
   const completeInvention = (invention, finisherId, endsTurn) => {
-    setBurst(invention);
-    setRewardRound({ ...startRewardRound(invention, finisherId, players), endsTurn });
+    const player = players.find((p) => p.id === finisherId);
+    const inventor = invention.lastInventors?.[finisherId] ?? null;
+    const done = { ...invention, inventedBy: inventor?.name ?? player.name };
+    setLeonardoId(finisherId);
+    setBurst({ invention: done, player, inventor });
+    setRewardRound({ ...startRewardRound(done, finisherId, players), endsTurn });
   };
 
   // Aktywny gracz wkłada klocki wybranego wynalazcy. Jeśli zapełnił ostatnie pola,
   // zaczyna się podział nagród (tura skończy się po nim), a jeśli nie, od razu kolejna tura.
   const placeInventor = (inventionId, inventor) => {
-    const nextBoard = placeBlocks(board, inventionId, activePlayerId, inventor.stats);
+    // wynalazek pamięta, który wynalazca każdego gracza pracował przy nim ostatni
+    const nextBoard = placeBlocks(board, inventionId, activePlayerId, inventor.stats).map(
+      (entry) =>
+        entry?.id === inventionId
+          ? { ...entry, lastInventors: { ...entry.lastInventors, [activePlayerId]: inventor } }
+          : entry
+    );
     const invention = nextBoard.find((item) => item?.id === inventionId);
     setBoard(nextBoard);
     setOpenInventionId(null);
@@ -850,6 +937,17 @@ export default function Game() {
         won.length * 220 + i * 450
       )
     );
+    // Na stole został jeden wynalazek (albo żaden): ostatni idzie do śmietnika,
+    // a po chwili zaczyna się następna era
+    const left = board.filter((invention) => invention && invention.id !== round.invention.id);
+    if (left.length <= 1) {
+      const discardAt = won.length * 220 + leftoverRewards(round).length * 450 + 300;
+      left.forEach((invention) => {
+        setTimeout(() => setBoard((current) => removeFromBoard(current, invention.id)), discardAt);
+        crumpleToDiscard({ kind: "invention", invention }, discardAt);
+      });
+      setTimeout(() => startNextEra(era), discardAt + NEXT_ERA_DELAY);
+    }
     if (round.endsTurn !== false) endTurn();
   };
 
@@ -1017,6 +1115,7 @@ export default function Game() {
       preview ||
       openInventionId ||
       burst ||
+      dealing ||
       bonus ||
       wakeOffer ||
       restingId !== null
@@ -1062,19 +1161,20 @@ export default function Game() {
   if (showIntro) return <TeamIntro players={players} onDone={endIntro} />;
 
   return (
-    <div className={`game ${dealing ? "game--entering" : ""}`} ref={gameRef}>
+    <div className={`game ${deal?.entrance ? "game--entering" : ""}`} ref={gameRef}>
       <GameBackdrop />
-      {dealing && <EntranceFire />}
+      {deal?.entrance && <EntranceFire />}
       {dealing && (
         <div
           className="game-era"
-          style={{ "--era-at": `${ERA_AT}s`, "--era-show": `${ERA_SHOW}s` }}
+          key={deal.key}
+          style={{ "--era-at": `${timing.eraAt}s`, "--era-show": `${ERA_SHOW}s` }}
           role="status"
         >
           <span className="game-era__label">ERA</span>
           <span className="game-era__rule" />
           <span className="game-era__name">
-            {eraLabel(Math.min(...board.filter(Boolean).map((invention) => invention.era)))}
+            {eraLabel(era)}
           </span>
           <span className="game-era__rule" />
         </div>
@@ -1084,6 +1184,7 @@ export default function Game() {
         activePlayerId={activePlayerId}
         onOpenPatent={setPreview}
         waking={waking}
+        leonardoId={leonardoId}
       />
 
       <main className="game__center">
@@ -1099,7 +1200,7 @@ export default function Game() {
           aria-label="Wynalazki"
           aria-busy={dealing}
           style={{
-            "--deal-start": `${DEAL_START}s`,
+            "--deal-start": `${timing.dealStart}s`,
             "--deal-step": `${DEAL_STEP}s`,
             "--deal-fall": `${DEAL_FALL}s`,
           }}
@@ -1185,6 +1286,7 @@ export default function Game() {
       <aside className="game__side" aria-label="Twój gracz">
         <MyPanel
           player={me}
+          leonardo={me.id === leonardoId}
           isActive={me.id === activePlayerId}
           onOpenPatent={setPreview}
 
@@ -1244,9 +1346,11 @@ export default function Game() {
 
       {burst && (
         <InventionBurst
-          invention={burst}
-          slots={buildSlots(burst, colorOf)}
-          colors={[...new Set(burst.filled.flat())].map(colorOf)}
+          invention={burst.invention}
+          player={burst.player}
+          inventor={burst.inventor}
+          slots={buildSlots(burst.invention, colorOf)}
+          colors={[...new Set(burst.invention.filled.flat())].map(colorOf)}
           onDone={closeBurst}
         />
       )}

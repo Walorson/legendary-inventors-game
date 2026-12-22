@@ -18,8 +18,8 @@ const STAT_NAMES = ["Elektryczność", "Chemia", "Mechanika", "Matematyka"];
 const STAT_KEYS = ["electricity", "chemistry", "mechanics", "math"];
 
 // Wynalazki z gry (te same wymagania co w puli w Game.jsx); patent "przypisany" do wynalazcy dla przykładu
-const sample = (name, era, requirements, patentedBy) =>
-  Object.assign(new Invention(name, era, requirements), { patentedBy });
+const sample = (name, era, requirements, inventedBy) =>
+  Object.assign(new Invention(name, era, requirements), { inventedBy });
 
 const INVENTIONS = [
   sample("fire", Era.prehistory, [0, 2, 1, 0], "Archimedes"),

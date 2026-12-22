@@ -22,8 +22,8 @@ export default function PatentCard({ invention, withBack = false, bodyStyle }) {
               <span className="patent__value">{eraLabel(invention.era)}</span>
             </span>
             <span className="patent__field">
-              <span className="patent__label">Wynalazca</span>
-              <span className="patent__value">{invention.patentedBy ?? "?"}</span>
+              <span className="patent__label">Wynaleziono przez</span>
+              <span className="patent__value">{invention.inventedBy ?? invention.patentedBy ?? "?"}</span>
             </span>
           </span>
           <span className="patent__shine" />

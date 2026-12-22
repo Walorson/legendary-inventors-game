@@ -185,13 +185,14 @@ export function getShares(invention) {
 
 // Kolejność wybierania nagród:
 // 1. większy udział wybiera wcześniej,
-// 2. przy remisie wcześniej wybiera ten, kto w kolejce tur jest bliżej
-//    gracza, który ukończył wynalazek (on sam jest najbliżej).
-export function getPickOrder(invention, finisherId, players) {
-  const finisherIndex = players.findIndex((player) => player.id === finisherId);
+// 2. przy remisie rozstrzyga znacznik Leonarda da Vinci (dostaje go ten, kto położył
+//    ostatni klocek): najpierw jego posiadacz, potem kolejni gracze zgodnie z numerami,
+//    licząc od niego w kółko (np. Leonardo u gracza 3 z 4: 3, 4, 1, 2).
+export function getPickOrder(invention, leonardoId, players) {
+  const leonardoIndex = players.findIndex((player) => player.id === leonardoId);
   const distance = (playerId) => {
     const index = players.findIndex((player) => player.id === playerId);
-    return (index - finisherIndex + players.length) % players.length;
+    return (index - leonardoIndex + players.length) % players.length;
   };
 
   return getShares(invention)
@@ -199,11 +200,11 @@ export function getPickOrder(invention, finisherId, players) {
     .map(({ playerId }) => playerId);
 }
 
-export function startRewardRound(invention, finisherId, players) {
+export function startRewardRound(invention, leonardoId, players) {
   return {
     invention,
     rewards: createRewards(invention),
-    pickOrder: getPickOrder(invention, finisherId, players),
+    pickOrder: getPickOrder(invention, leonardoId, players),
     picks: {}, // rewardId -> playerId
   };
 }

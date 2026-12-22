@@ -2040,3 +2040,16 @@ body.is-dragging-item * {
     display: none;
   }
 }
+
+/* ---------- Znacznik Leonarda da Vinci przy nazwie gracza ---------- */
+
+/* aniołek lata obok nazwy, nie powiększając nagłówka */
+.game-player__leonardo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  height: 1em;
+  margin-left: auto;
+  overflow: visible;
+  font-size: calc(var(--name-size, 22px) * var(--font-scale, 1));
+}

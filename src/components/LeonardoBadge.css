@@ -1,0 +1,263 @@
+/* Znacznik Leonarda (LeonardoBadge.jsx): portret-aniołek, który lekko lata */
+
+.leonardo {
+  --leo-size: 34px;
+  --wing: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 40'%3E%3Cpath d='M58 30 C50 8 30 0 4 2 C12 6 14 9 10 11 C18 12 20 14 14 17 C22 18 24 20 18 24 C28 24 30 27 24 31 C36 30 46 34 58 30 Z'/%3E%3C/svg%3E");
+
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: calc(var(--leo-size) * 2.2);
+  height: calc(var(--leo-size) * 1.6);
+  pointer-events: auto;
+}
+
+/* lot: unosi się i lekko kołysze */
+.leonardo__flight {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--leo-size);
+  height: var(--leo-size);
+  animation: leo-hover 3.2s ease-in-out infinite;
+}
+
+@keyframes leo-hover {
+  0%,
+  100% {
+    transform: translateY(2px) rotate(-4deg);
+  }
+  50% {
+    transform: translateY(-5px) rotate(4deg);
+  }
+}
+
+.leonardo__portrait {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border: 2px solid #f6d77f;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px rgba(80, 50, 10, 0.6),
+    0 0 12px rgba(255, 220, 130, 0.55),
+    0 4px 10px rgba(0, 0, 0, 0.5);
+}
+
+.leonardo__portrait img,
+.leonardo__portrait svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* aureola nad głową, lekko pulsuje */
+.leonardo__halo {
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--leo-size) * -0.3);
+  left: 50%;
+  width: calc(var(--leo-size) * 0.72);
+  height: calc(var(--leo-size) * 0.2);
+  border: 2px solid #ffe08a;
+  border-radius: 50%;
+  translate: -50% 0;
+  box-shadow:
+    0 0 8px rgba(255, 224, 138, 0.9),
+    inset 0 0 4px rgba(255, 224, 138, 0.7);
+  animation: leo-halo 1.6s ease-in-out infinite;
+}
+
+@keyframes leo-halo {
+  50% {
+    opacity: 0.65;
+    box-shadow:
+      0 0 14px rgba(255, 224, 138, 1),
+      inset 0 0 6px rgba(255, 224, 138, 0.9);
+  }
+}
+
+/* skrzydełka po bokach, machają (obracają się przy nasadzie, od strony portretu) */
+.leonardo__wing {
+  position: absolute;
+  top: 2%;
+  width: calc(var(--leo-size) * 0.95);
+  height: calc(var(--leo-size) * 0.65);
+  filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.7));
+}
+
+.leonardo__wing::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #ffffff, #e9e2f5 60%, #c9bedc);
+  -webkit-mask: var(--wing) center / contain no-repeat;
+  mask: var(--wing) center / contain no-repeat;
+}
+
+.leonardo__wing--left {
+  right: 62%;
+  transform-origin: 100% 80%;
+  animation: leo-flap-left 0.5s ease-in-out infinite alternate;
+}
+
+.leonardo__wing--right {
+  left: 62%;
+  transform-origin: 0 80%;
+  animation: leo-flap-right 0.5s ease-in-out infinite alternate;
+}
+
+/* prawe to lustrzane odbicie lewego */
+.leonardo__wing--right::before {
+  transform: scaleX(-1);
+}
+
+@keyframes leo-flap-left {
+  from {
+    rotate: 16deg;
+  }
+  to {
+    rotate: -12deg;
+  }
+}
+
+@keyframes leo-flap-right {
+  from {
+    rotate: -16deg;
+  }
+  to {
+    rotate: 12deg;
+  }
+}
+
+/* ---------- Po najechaniu: akrobacje ----------
+   Aniołek robi pętlę w powietrzu (podlot, salto, ósemka), skrzydła trzepoczą jak szalone,
+   aureola wiruje, a za nim sypią się złote gwiazdki. Powtarza, dopóki kursor jest nad nim. */
+
+.leonardo:hover {
+  z-index: 5;
+}
+
+.leonardo:hover .leonardo__flight {
+  animation: leo-stunt 1.6s cubic-bezier(0.45, 0, 0.35, 1) infinite;
+}
+
+.leonardo:hover .leonardo__wing--left {
+  animation-duration: 0.09s;
+}
+
+.leonardo:hover .leonardo__wing--right {
+  animation-duration: 0.09s;
+}
+
+.leonardo:hover .leonardo__halo {
+  animation: leo-halo-spin 0.5s linear infinite;
+}
+
+@keyframes leo-stunt {
+  0% {
+    transform: translate(0, 0) rotate(0) scale(1);
+  }
+  12% {
+    transform: translate(-30%, 12%) rotate(-14deg) scale(0.92, 1.08);
+  }
+  30% {
+    transform: translate(10%, -70%) rotate(-150deg) scale(1.15);
+  }
+  45% {
+    transform: translate(45%, -35%) rotate(-300deg) scale(1.1);
+  }
+  58% {
+    transform: translate(10%, 0) rotate(-360deg) scale(1);
+  }
+  72% {
+    transform: translate(-40%, -30%) rotate(-345deg) scale(1.08);
+  }
+  86% {
+    transform: translate(-10%, -10%) rotate(-375deg) scale(1.04);
+  }
+  100% {
+    transform: translate(0, 0) rotate(-360deg) scale(1);
+  }
+}
+
+@keyframes leo-halo-spin {
+  from {
+    transform: rotateY(0);
+  }
+  to {
+    transform: rotateY(360deg);
+  }
+}
+
+/* złote gwiazdki wokół aniołka */
+.leonardo::before,
+.leonardo::after {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  background:
+    radial-gradient(circle, #fff6c8 0 1.5px, transparent 2.5px) 10% 20% / 30% 30% no-repeat,
+    radial-gradient(circle, #ffd76a 0 2px, transparent 3px) 80% 10% / 30% 30% no-repeat,
+    radial-gradient(circle, #fff6c8 0 1.5px, transparent 2.5px) 90% 70% / 30% 30% no-repeat,
+    radial-gradient(circle, #ffd76a 0 2px, transparent 3px) 20% 85% / 30% 30% no-repeat,
+    radial-gradient(circle, #fff 0 1px, transparent 2px) 50% 0 / 30% 30% no-repeat;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.leonardo::after {
+  rotate: 45deg;
+  scale: 0.8;
+}
+
+.leonardo:hover::before {
+  animation: leo-sparkle 0.8s ease-out infinite;
+}
+
+.leonardo:hover::after {
+  animation: leo-sparkle 0.8s ease-out 0.4s infinite;
+}
+
+@keyframes leo-sparkle {
+  0% {
+    opacity: 0;
+    transform: scale(0.6) rotate(0);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.35) rotate(40deg);
+  }
+}
+
+.leonardo--still .leonardo__flight,
+.leonardo--still .leonardo__wing,
+.leonardo--still .leonardo__halo {
+  animation: none;
+}
+
+html[data-graphics="low"] .leonardo__wing {
+  filter: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .leonardo__flight,
+  .leonardo__wing,
+  .leonardo__halo,
+  .leonardo:hover .leonardo__flight,
+  .leonardo:hover .leonardo__wing--left,
+  .leonardo:hover .leonardo__wing--right,
+  .leonardo:hover .leonardo__halo,
+  .leonardo::before,
+  .leonardo::after {
+    animation: none;
+  }
+}

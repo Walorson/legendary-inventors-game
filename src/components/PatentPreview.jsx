@@ -87,7 +87,7 @@ export default function PatentPreview({ invention, onClose }) {
         className="patent-preview__dialog"
         role="dialog"
         aria-modal="true"
-        aria-label={`Patent: ${inventionTitle(invention)}, epoka ${eraLabel(invention.era)}, wynalazca ${invention.patentedBy}`}
+        aria-label={`Patent: ${inventionTitle(invention)}, epoka ${eraLabel(invention.era)}, wynaleziono przez ${invention.inventedBy ?? invention.patentedBy}`}
       >
         <button
           type="button"

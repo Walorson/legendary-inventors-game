@@ -1,17 +1,82 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import FitBox from "./FitBox";
 import InventionCard from "./InventionCard";
+import InventorCard from "./InventorCard";
+import LeonardoBadge from "./LeonardoBadge";
+import { inventionTitle, toStatObject } from "./gameLogic";
+import { FEMALE_INVENTORS } from "../data/teams";
 import "./InventionBurst.css";
-import { particleFactor } from "../settings";
-import { SOUNDS, playEffect } from "../sounds";
+import { getSettings, particleFactor } from "../settings";
+import { SOUNDS, playEffect, playVoice } from "../sounds";
 
 // Czasy (ms); muszą się zgadzać z animacjami w InventionBurst.css
 const INFLATE = 1700; // pojawienie się + nadymanie
 const EXPLODE = 1150; // wybuch, odłamki i błysk
+const REVEAL_AT = 500; // po ilu ms od wybuchu pokazuje się, kto wynalazł
+const REVEAL = 4100; // jak długo widać wynalazcę, zanim otworzy się okno nagród
 
 const COLS = 5;
 const ROWS = 3;
 const SPARKS = 44;
+const CRACKS = 8; // pęknięcia na karcie podczas nadymania
+const EMBERS = 34; // żarzące się okruchy spadające po wybuchu
+const SMOKE = 9; // kłęby dymu
+
+const random = (min, max) => min + Math.random() * (max - min);
+
+// Pęknięcia: łamane od środka karty na zewnątrz (współrzędne w % karty)
+function makeCracks() {
+  return Array.from({ length: CRACKS }, (_, i) => {
+    const angle = (i / CRACKS) * Math.PI * 2 + random(-0.3, 0.3);
+    let x = 50;
+    let y = 50;
+    const points = [[x, y]];
+    const steps = 4 + Math.floor(Math.random() * 3);
+    for (let s = 0; s < steps; s++) {
+      const a = angle + random(-0.5, 0.5);
+      const length = random(6, 13);
+      x += Math.cos(a) * length;
+      y += Math.sin(a) * length * 0.75;
+      points.push([x, y]);
+    }
+    return {
+      points: points.map(([px, py]) => `${px.toFixed(1)},${py.toFixed(1)}`).join(" "),
+      // pękają po kolei, coraz szybciej przed wybuchem
+      delay: `${400 + (i / CRACKS) * 900 + random(0, 120)}ms`,
+    };
+  });
+}
+
+// Okruchy: wylatują łukiem w górę i na boki, potem opadają (grawitacja)
+function makeEmbers() {
+  return Array.from({ length: Math.round(EMBERS * particleFactor()) }, () => {
+    const angle = random(-Math.PI, 0) + random(-0.4, 0.4);
+    const speed = random(18, 42);
+    return {
+      x: `${Math.cos(angle) * speed}vw`,
+      up: `${Math.sin(angle) * speed * 0.8}vh`,
+      fall: `${random(25, 55)}vh`,
+      size: `${random(3, 7)}px`,
+      spin: `${random(-720, 720)}deg`,
+      delay: `${random(0, 120)}ms`,
+      duration: `${random(1000, 1400)}ms`,
+    };
+  });
+}
+
+// Kłęby dymu rozchodzące się z miejsca wybuchu
+function makeSmoke() {
+  return Array.from({ length: Math.round(SMOKE * particleFactor()) || 3 }, (_, i) => {
+    const angle = (i / SMOKE) * Math.PI * 2 + random(-0.3, 0.3);
+    const distance = random(10, 22);
+    return {
+      x: `${Math.cos(angle) * distance}vmax`,
+      y: `${Math.sin(angle) * distance * 0.7}vmax`,
+      size: `${random(18, 32)}vmin`,
+      delay: `${random(40, 160)}ms`,
+    };
+  });
+}
 
 // Kawałki karty: siatka z lekko przesuniętymi wierzchołkami,
 // każda kratka przecięta po przekątnej na dwa trójkąty
@@ -66,17 +131,31 @@ function makeSparks(colors) {
 }
 
 // Ukończony wynalazek nadyma się na środku ekranu i wybucha; potem onDone
-export default function InventionBurst({ invention, slots, colors, onDone }) {
+// player: kto położył ostatni klocek (dostaje znacznik Leonarda);
+// inventor: jego wynalazca, który to zrobił (albo null, gdy dokończył to żeton)
+export default function InventionBurst({ invention, slots, colors, player, inventor, onDone }) {
   const [phase, setPhase] = useState("inflate"); // "inflate" | "explode"
+  const [revealed, setRevealed] = useState(false);
+  const filterId = `burst-warp-${useId().replace(/:/g, "")}`;
+  const turbulenceRef = useRef(null);
+  const displaceRef = useRef(null);
+  const warp = getSettings().graphics !== "low";
   const [shards] = useState(makeShards);
   const [sparks] = useState(() => makeSparks(colors));
+  const [cracks] = useState(makeCracks);
+  const [embers] = useState(makeEmbers);
+  const [smoke] = useState(makeSmoke);
 
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reveal = () => {
+      setRevealed(true);
+      if (inventor) playVoice(inventor.name);
+    };
     if (reduced) {
       playEffect(SOUNDS.inventionFinish);
-      const timer = setTimeout(onDone, 400);
-      return () => clearTimeout(timer);
+      const timers = [setTimeout(reveal, 300), setTimeout(onDone, 300 + REVEAL)];
+      return () => timers.forEach(clearTimeout);
     }
     const timers = [
       // dźwięk tak, żeby jego najgłośniejsze uderzenie trafiło w chwilę wybuchu
@@ -85,10 +164,39 @@ export default function InventionBurst({ invention, slots, colors, onDone }) {
         Math.max(0, INFLATE - SOUNDS.inventionFinish.peak * 1000)
       ),
       setTimeout(() => setPhase("explode"), INFLATE),
-      setTimeout(onDone, INFLATE + EXPLODE),
+      setTimeout(reveal, INFLATE + REVEAL_AT),
+      setTimeout(onDone, INFLATE + Math.max(EXPLODE, REVEAL_AT + REVEAL)),
     ];
     return () => timers.forEach(clearTimeout);
-  }, [onDone]);
+    // inventor/onDone są stałe przez cały wybuch
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Falowanie karty: szum przesuwa się i coraz mocniej wykrzywia kartę w różne strony
+  useEffect(() => {
+    if (!warp || phase !== "inflate") return;
+    let frame;
+    const start = performance.now();
+    const tick = (now) => {
+      const t = (now - start) / 1000;
+      const p = Math.min(1, (now - start) / INFLATE);
+      const wobble = Math.sin(t * 9) * 0.5 + 0.5;
+      turbulenceRef.current?.setAttribute(
+        "baseFrequency",
+        `${(0.006 + 0.004 * Math.sin(t * 5)).toFixed(4)} ${(0.009 + 0.005 * Math.cos(t * 7)).toFixed(4)}`
+      );
+      displaceRef.current?.setAttribute("scale", (4 + p * p * (38 + wobble * 22)).toFixed(1));
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [phase, warp]);
+
+  const female = inventor && FEMALE_INVENTORS.has(inventor.name);
+  const shownInventor = inventor && {
+    ...inventor.model,
+    stats: toStatObject(inventor.stats),
+  };
 
   const card = <InventionCard invention={invention} slots={slots} />;
 
@@ -99,11 +207,40 @@ export default function InventionBurst({ invention, slots, colors, onDone }) {
       role="status"
       aria-label={`Wynalazek ukończony`}
     >
+      {/* filtr wykrzywiający kartę przy nadymaniu (tylko wysoka grafika) */}
+      {warp && (
+        <svg className="burst__filters" aria-hidden="true">
+          <filter id={filterId} x="-20%" y="-20%" width="140%" height="140%">
+            <feTurbulence ref={turbulenceRef} type="fractalNoise" baseFrequency="0.006 0.009" numOctaves="2" seed="7" />
+            <feDisplacementMap ref={displaceRef} in="SourceGraphic" scale="4" xChannelSelector="R" yChannelSelector="G" />
+          </filter>
+        </svg>
+      )}
+
+      {/* promienie światła za kartą, coraz jaśniejsze przed wybuchem */}
+      <span className="burst__rays" aria-hidden="true" />
+
       <div className="burst__stage">
         <div className="burst__frame">
           <FitBox>
             <span className="burst__card">
-              <span className="burst__whole">{card}</span>
+              <span
+                className="burst__whole"
+                style={warp ? { "--warp": `url(#${filterId})` } : undefined}
+              >
+                {card}
+                {/* rozżarzone pęknięcia rozchodzą się po karcie */}
+                <svg className="burst__cracks" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                  {cracks.map((crack, i) => (
+                    <polyline
+                      key={i}
+                      points={crack.points}
+                      pathLength="100"
+                      style={{ "--delay": crack.delay }}
+                    />
+                  ))}
+                </svg>
+              </span>
               {phase === "explode" &&
                 shards.map((shard, i) => (
                   <span
@@ -129,6 +266,33 @@ export default function InventionBurst({ invention, slots, colors, onDone }) {
       {phase === "explode" && (
         <>
           <span className="burst__shockwave" aria-hidden="true" />
+          <span className="burst__shockwave burst__shockwave--late" aria-hidden="true" />
+          <span className="burst__smoke" aria-hidden="true">
+            {smoke.map((puff, i) => (
+              <span
+                key={i}
+                style={{ "--x": puff.x, "--y": puff.y, "--size": puff.size, "--delay": puff.delay }}
+              />
+            ))}
+          </span>
+          <span className="burst__embers" aria-hidden="true">
+            {embers.map((ember, i) => (
+              <span
+                key={i}
+                style={{
+                  "--x": ember.x,
+                  "--up": ember.up,
+                  "--fall": ember.fall,
+                  "--size": ember.size,
+                  "--spin": ember.spin,
+                  "--delay": ember.delay,
+                  "--duration": ember.duration,
+                }}
+              >
+                <span />
+              </span>
+            ))}
+          </span>
           <span className="burst__sparks" aria-hidden="true">
             {sparks.map((spark, i) => (
               <span
@@ -146,6 +310,46 @@ export default function InventionBurst({ invention, slots, colors, onDone }) {
           </span>
           <span className="burst__flash" aria-hidden="true" />
         </>
+      )}
+
+      {/* kto wynalazł: gracz, jego wynalazca i znacznik Leonarda */}
+      {revealed && player && (
+        <div className="burst__reveal" style={{ "--player": player.color }}>
+          <p className="burst__invented">Wynalazek ukończony</p>
+          <p className="burst__title">{inventionTitle(invention)}</p>
+          {shownInventor && (
+            <div className="burst__inventor">
+              <FitBox>
+                <InventorCard inventor={shownInventor} team={inventor.team} />
+              </FitBox>
+            </div>
+          )}
+          <p className="burst__who">
+            {inventor ? (
+              <>
+                <strong>{inventor.name}</strong>
+                <span className="burst__for">
+                  {female ? "wynalazła" : "wynalazł"} <b className="burst__what">{inventionTitle(invention)}</b> dla:{" "}
+                  <span className="burst__player">{player.name}</span>
+                </span>
+              </>
+            ) : (
+              <>
+                <strong className="burst__player">{player.name}</strong>
+                <span className="burst__for">
+                  dołożył ostatnie klocki: <b className="burst__what">{inventionTitle(invention)}</b>
+                </span>
+              </>
+            )}
+          </p>
+          <p className="burst__leonardo">
+            <LeonardoBadge size={34} />
+            <span>
+              Znacznik Leonarda da Vinci → <b>{player.name}</b>
+              <small>wygrywa remisy przy nagrodach</small>
+            </span>
+          </p>
+        </div>
       )}
     </div>
   );

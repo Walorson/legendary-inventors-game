@@ -63,6 +63,15 @@
   animation: splash-title 1.4s ease-out 0.2s both;
 }
 
+.splash__title span {
+  display: block;
+}
+
+/* drugie słowo w kolorze lampy */
+.splash__title span + span {
+  color: #ffcf80;
+}
+
 .splash__hint {
   margin: 0;
   color: #ffcf80;

@@ -67,9 +67,10 @@
 .burst__whole {
   display: block;
   transform-origin: 50% 50%;
+  filter: var(--warp, none);
   animation:
     burst-pop-in 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) both,
-    burst-inflate 1.35s cubic-bezier(0.5, 0, 0.9, 0.6) 0.35s both;
+    burst-inflate 1.35s linear 0.35s both;
 }
 
 @keyframes burst-pop-in {
@@ -79,27 +80,62 @@
   }
 }
 
-/* rośnie skokami, coraz mocniej się trzęsie i rozpycha na boki jak balon */
+/* Karta pęcznieje jak balon, który zaraz pęknie: na zmianę rozciąga się wszerz i wzwyż,
+   przekrzywia (skew), przechyla w głąb (rotateX/Y) i szarpie coraz mocniej i szybciej.
+   Do tego filtr falowania (--warp) wykrzywia jej powierzchnię. */
 @keyframes burst-inflate {
   0% {
-    transform: scale(1);
-    filter: brightness(1) drop-shadow(0 0 0 rgba(255, 200, 120, 0));
+    transform: perspective(900px) scale(1);
+    animation-timing-function: ease-in-out;
   }
-  14% { transform: scale(1.07, 1.03) rotate(-0.6deg); }
-  22% { transform: scale(1.04, 1.08) rotate(0.8deg); }
-  34% { transform: scale(1.15, 1.09) translate(-4px, 2px) rotate(-1.4deg); }
-  42% { transform: scale(1.11, 1.17) translate(5px, -3px) rotate(1.6deg); }
-  54% { transform: scale(1.26, 1.18) translate(-8px, 4px) rotate(-2.4deg); }
-  60% { transform: scale(1.2, 1.28) translate(9px, -6px) rotate(2.8deg); }
-  70% { transform: scale(1.38, 1.3) translate(-12px, 6px) rotate(-3.6deg); }
-  76% { transform: scale(1.32, 1.42) translate(12px, -8px) rotate(4deg); }
-  84% { transform: scale(1.52, 1.44) translate(-14px, 8px) rotate(-4.8deg); }
-  90% { transform: scale(1.48, 1.58) translate(15px, -10px) rotate(5deg); }
-  96% { transform: scale(1.66, 1.6) translate(-10px, 6px) rotate(-3deg); }
+  10% { transform: perspective(900px) scale(1.1, 0.95) skew(3deg, -1deg) rotateY(8deg); }
+  19% { transform: perspective(900px) scale(0.97, 1.1) skew(-4deg, 2deg) rotateX(-8deg); }
+  27% { transform: perspective(900px) scale(1.18, 1.02) skew(2deg, -3deg) rotateY(-10deg) translate(-6px, 3px); }
+  35% { transform: perspective(900px) scale(1.04, 1.22) skew(-6deg, 1deg) rotateX(10deg) translate(5px, -4px); }
+  42% { transform: perspective(900px) scale(1.3, 1.08) skew(5deg, 3deg) rotateY(14deg) rotate(-2deg); }
+  48% { transform: perspective(900px) scale(1.12, 1.34) skew(-3deg, -5deg) rotateX(-12deg) rotate(2deg); }
+  54% { transform: perspective(900px) scale(1.42, 1.16) skew(7deg, -2deg) rotateY(-16deg) translate(-10px, 6px); }
+  59% { transform: perspective(900px) scale(1.2, 1.44) skew(-8deg, 4deg) rotateX(14deg) translate(9px, -6px); }
+  64% { transform: perspective(900px) scale(1.52, 1.26) skew(4deg, 6deg) rotateY(18deg) rotate(-3deg); }
+  68% { transform: perspective(900px) scale(1.3, 1.56) skew(-6deg, -6deg) rotateX(-16deg) rotate(3deg); }
+  72% { transform: perspective(900px) scale(1.62, 1.34) skew(9deg, -3deg) rotateY(-20deg) translate(-12px, 8px); }
+  76% { transform: perspective(900px) scale(1.38, 1.66) skew(-9deg, 5deg) rotateX(18deg) translate(12px, -8px); }
+  79% { transform: perspective(900px) scale(1.7, 1.44) skew(6deg, 7deg) rotateY(16deg) rotate(-4deg); }
+  82% { transform: perspective(900px) scale(1.48, 1.74) skew(-7deg, -7deg) rotateX(-16deg) rotate(4deg); }
+  85% { transform: perspective(900px) scale(1.78, 1.52) skew(10deg, -4deg) rotateY(-14deg) translate(-14px, 9px); }
+  88% { transform: perspective(900px) scale(1.56, 1.82) skew(-10deg, 5deg) rotateX(14deg) translate(14px, -9px); }
+  91% { transform: perspective(900px) scale(1.86, 1.62) skew(8deg, 6deg) rotateY(12deg) rotate(-5deg); }
+  94% { transform: perspective(900px) scale(1.66, 1.88) skew(-8deg, -6deg) rotateX(-10deg) rotate(5deg); }
+  97% { transform: perspective(900px) scale(1.92, 1.74) skew(5deg, -3deg) rotate(-3deg); }
   100% {
-    transform: scale(1.75);
-    filter: brightness(2.1) saturate(1.4) drop-shadow(0 0 60px rgba(255, 210, 140, 0.95));
+    transform: perspective(900px) scale(1.75);
   }
+}
+
+/* przed samym wybuchem karta rozżarza się (osobno od falowania) */
+.burst__card {
+  animation: burst-heat 1.7s ease-in both;
+}
+
+.burst--explode .burst__card {
+  animation: none;
+}
+
+@keyframes burst-heat {
+  0%,
+  45% {
+    filter: none;
+  }
+  100% {
+    filter: brightness(1.45) saturate(1.3) drop-shadow(0 0 40px rgba(255, 170, 80, 0.85));
+  }
+}
+
+/* ukryty filtr SVG */
+.burst__filters {
+  position: absolute;
+  width: 0;
+  height: 0;
 }
 
 /* ---------- Wybuch ---------- */
@@ -114,7 +150,7 @@
   position: absolute;
   inset: 0;
   transform: scale(1.75);
-  filter: brightness(2);
+  filter: brightness(1.5);
   animation: burst-fly 1.05s cubic-bezier(0.1, 0.75, 0.3, 1) var(--delay) both;
 }
 
@@ -122,15 +158,15 @@
   0% {
     opacity: 1;
     transform: scale(1.75);
-    filter: brightness(2.4);
+    filter: brightness(1.7) drop-shadow(0 0 10px rgba(255, 150, 60, 0.9));
   }
   60% {
     opacity: 1;
   }
   100% {
     opacity: 0;
-    transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(1.1);
-    filter: brightness(1);
+    transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) rotateX(var(--rot)) scale(1.1);
+    filter: brightness(0.8);
   }
 }
 
@@ -194,24 +230,365 @@
   }
 }
 
-/* oślepiający błysk na cały ekran */
+/* błysk: krótki i przygaszony, tylko jasna plama w środku (nie razi w oczy) */
 .burst__flash {
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at center, #fff 0 30%, #ffe8c0 60%, #ffcf8a 100%);
-  animation: burst-flash 1.1s ease-out both;
+  background: radial-gradient(
+    circle at center,
+    rgba(255, 236, 200, 0.9) 0,
+    rgba(255, 200, 120, 0.45) 18%,
+    rgba(255, 160, 70, 0.12) 40%,
+    transparent 65%
+  );
+  mix-blend-mode: screen;
+  animation: burst-flash 0.55s ease-out both;
 }
 
 @keyframes burst-flash {
   0% { opacity: 0; }
-  6% { opacity: 1; }
-  22% { opacity: 0.95; }
+  10% { opacity: 0.55; }
   100% { opacity: 0; }
+}
+
+/* ---------- Nadymanie: promienie, implozja, pęknięcia ---------- */
+
+/* wirujące promienie za kartą, jaśnieją aż do wybuchu */
+.burst__rays {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 160vmax;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(255, 200, 120, 0.16) 0deg 5deg,
+    transparent 5deg 15deg
+  );
+  -webkit-mask: radial-gradient(circle, #000 0, transparent 45%);
+  mask: radial-gradient(circle, #000 0, transparent 45%);
+  animation:
+    burst-rays-spin 6s linear infinite,
+    burst-rays-grow 1.7s ease-in both;
+}
+
+.burst--explode .burst__rays {
+  animation:
+    burst-rays-spin 6s linear infinite,
+    burst-rays-out 0.6s ease-out both;
+}
+
+@keyframes burst-rays-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes burst-rays-grow {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+@keyframes burst-rays-out {
+  from {
+    opacity: 1;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+    scale: 1.6;
+  }
+}
+
+/* pęknięcia: rozżarzone linie rosną od środka karty */
+.burst__whole {
+  position: relative;
+}
+
+.burst__cracks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.burst__cracks polyline {
+  fill: none;
+  stroke: #fff1c4;
+  stroke-width: 3px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 3px #ffb347) drop-shadow(0 0 8px #ff7a1a);
+  animation: burst-crack 0.45s ease-out var(--delay) forwards;
+}
+
+@keyframes burst-crack {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* ---------- Wybuch: druga fala, dym, okruchy ---------- */
+
+.burst__shockwave--late {
+  border-width: 3px;
+  border-color: rgba(255, 170, 90, 0.7);
+  animation-delay: 0.12s;
+  animation-duration: 1.1s;
+}
+
+/* kłęby ciemnego, podświetlonego od spodu dymu */
+.burst__smoke {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+}
+
+.burst__smoke span {
+  position: absolute;
+  width: var(--size);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: radial-gradient(
+    circle at 50% 60%,
+    rgba(120, 70, 35, 0.55),
+    rgba(50, 35, 28, 0.45) 45%,
+    transparent 70%
+  );
+  border-radius: 50%;
+  filter: blur(6px);
+  animation: burst-smoke 1.1s ease-out var(--delay) both;
+}
+
+@keyframes burst-smoke {
+  from {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.2);
+  }
+  25% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--x), var(--y)) scale(1.3);
+  }
+}
+
+/* okruchy: zewnętrzny element leci na bok, wewnętrzny w górę i potem spada */
+.burst__embers {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+}
+
+.burst__embers > span {
+  position: absolute;
+  animation: burst-ember-x var(--duration) cubic-bezier(0.2, 0.6, 0.4, 1) var(--delay) both;
+}
+
+.burst__embers > span > span {
+  display: block;
+  width: var(--size);
+  height: calc(var(--size) * 0.6);
+  background: linear-gradient(#fff2c0, #ff9a3a);
+  border-radius: 2px;
+  box-shadow: 0 0 6px 1px rgba(255, 140, 50, 0.9);
+  animation: burst-ember-y var(--duration) linear var(--delay) both;
+}
+
+@keyframes burst-ember-x {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(var(--x));
+  }
+}
+
+@keyframes burst-ember-y {
+  0% {
+    opacity: 1;
+    transform: translateY(0) rotate(0);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.5, 1);
+  }
+  35% {
+    transform: translateY(var(--up)) rotate(calc(var(--spin) * 0.35));
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(var(--fall)) rotate(var(--spin));
+  }
+}
+
+/* ---------- Kto wynalazł (po wybuchu) ---------- */
+
+.burst__reveal {
+  --player: #ffcf80;
+
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 1.6vh, 18px);
+  padding: 24px;
+  color: #f1ece2;
+  text-align: center;
+  background: radial-gradient(ellipse at center, rgba(10, 8, 6, 0.55), rgba(6, 8, 9, 0.85) 70%);
+  animation: burst-reveal-in 0.5s ease-out both;
+}
+
+@keyframes burst-reveal-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.burst__reveal p {
+  margin: 0;
+}
+
+.burst__invented {
+  color: #ffcf80;
+  font-family: var(--font-body, sans-serif);
+  font-size: calc(clamp(13px, 1.2vw, 18px) * var(--font-scale, 1));
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  animation: burst-rise 0.5s ease-out 0.05s both;
+}
+
+/* karta wynalazcy wjeżdża z obrotem i lekko się kołysze */
+.burst__inventor {
+  width: clamp(170px, 22vmin, 260px);
+  aspect-ratio: 1;
+  animation:
+    burst-inventor-in 0.7s cubic-bezier(0.2, 1.5, 0.4, 1) 0.1s both,
+    burst-inventor-float 2.4s ease-in-out 0.8s infinite;
+  filter: drop-shadow(0 0 24px color-mix(in srgb, var(--player) 55%, transparent));
+}
+
+@keyframes burst-inventor-in {
+  from {
+    opacity: 0;
+    transform: scale(0.4) rotate(-12deg);
+  }
+}
+
+@keyframes burst-inventor-float {
+  50% {
+    transform: translateY(-6px) rotate(1deg);
+  }
+}
+
+.burst__who {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-family: var(--font-display, serif);
+  font-size: calc(clamp(20px, 2.2vw, 32px) * var(--font-scale, 1));
+  line-height: 1.15;
+  animation: burst-rise 0.5s ease-out 0.35s both;
+}
+
+/* nazwa wynalazku, duża i złota */
+.burst__title {
+  color: #ffe2a6;
+  font-family: var(--font-display, serif);
+  font-size: calc(clamp(28px, 3.4vw, 52px) * var(--font-scale, 1));
+  font-weight: 700;
+  line-height: 1.05;
+  text-shadow:
+    0 0 22px rgba(255, 190, 100, 0.55),
+    0 3px 12px rgba(0, 0, 0, 0.8);
+  animation: burst-title-in 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) 0.1s both;
+}
+
+@keyframes burst-title-in {
+  from {
+    opacity: 0;
+    transform: scale(1.4);
+    filter: blur(6px);
+  }
+}
+
+.burst__what {
+  color: #ffe2a6;
+}
+
+.burst__for {
+  font-family: var(--font-body, sans-serif);
+  font-size: 0.6em;
+  color: rgba(241, 236, 226, 0.75);
+}
+
+.burst__player {
+  color: var(--player);
+  font-weight: 700;
+  text-shadow: 0 0 16px color-mix(in srgb, var(--player) 70%, transparent);
+}
+
+.burst__leonardo {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 18px 6px 6px;
+  font-family: var(--font-body, sans-serif);
+  font-size: calc(clamp(13px, 1.1vw, 17px) * var(--font-scale, 1));
+  text-align: left;
+  background: rgba(255, 220, 140, 0.08);
+  border: 1px solid rgba(255, 220, 140, 0.3);
+  border-radius: 999px;
+  animation: burst-rise 0.5s ease-out 0.7s both;
+}
+
+.burst__leonardo b {
+  color: var(--player);
+}
+
+.burst__leonardo small {
+  display: block;
+  color: rgba(241, 236, 226, 0.6);
+  font-size: 0.82em;
+}
+
+@keyframes burst-rise {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .burst,
-  .burst__whole {
+  .burst__whole,
+  .burst__card,
+  .burst__rays,
+  .burst__reveal *,
+  .burst__title,
+  .burst__inventor {
     animation: none;
+  }
+
+  .burst__cracks {
+    display: none;
   }
 }

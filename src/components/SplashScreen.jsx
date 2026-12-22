@@ -40,7 +40,14 @@ export default function SplashScreen({ title, onEnter }) {
       aria-label={`${title}. Kliknij, aby wejść do gry`}
     >
       <div className="splash__content">
-        <h1 className="splash__title">{title}</h1>
+        <h1 className="splash__title" aria-label={title}>
+          {/* każde słowo w osobnej linii, jak w menu */}
+          {title.split(" ").map((word) => (
+            <span key={word} aria-hidden="true">
+              {word}
+            </span>
+          ))}
+        </h1>
         <p className="splash__hint">Kliknij, aby wejść do gry</p>
       </div>
     </div>

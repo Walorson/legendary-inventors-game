@@ -92,7 +92,7 @@ const ITEMS = [
 ];
 
 // Zmień tę liczbę, żeby zobaczyć układ dla innej liczby graczy
-const PLAYER_COUNT = 2;
+const PLAYER_COUNT = 3;
 
 // Kolejność w tablicy = kolejność tur.
 // Każdy gracz dostaje losowy zestaw wynalazców z data/teams.js,

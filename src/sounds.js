@@ -78,19 +78,38 @@ const VOICES = {
   female: voices(import.meta.glob("./assets/sounds/voices/female/*.mp3", { eager: true, import: "default" })),
 };
 
+const voiceGroup = (name) => (FEMALE_INVENTORS.has(name) ? "female" : "male");
+
+const shuffled = (list) => {
+  const copy = [...list];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+};
+
 // Losowe "hmm" z bazy męskiej albo damskiej, zależnie od wynalazcy (po nazwisku)
 export function playVoice(name, options) {
-  const list = VOICES[FEMALE_INVENTORS.has(name) ? "female" : "male"];
+  const list = VOICES[voiceGroup(name)];
   const url = list[Math.floor(Math.random() * list.length)];
   playEffect({ url }, options);
 }
 
 // Kilka postaci naraz (np. przy budziku): każda swoje "hmm", z małym rozstrzałem w czasie,
-// żeby nie brzmiało jak chór. start: po ilu ms pierwszy głos
+// żeby nie brzmiało jak chór. Każda postać dostaje inne nagranie (losowa kolejność bez
+// powtórzeń w swojej bazie; powtórka dopiero, gdy postaci jest więcej niż nagrań).
+// start: po ilu ms pierwszy głos
 export function playVoices(names, { start = 0, gap = 260, jitter = 140 } = {}) {
+  const decks = { male: [], female: [] };
+  const nextUrl = (group) => {
+    if (decks[group].length === 0) decks[group] = shuffled(VOICES[group]);
+    return decks[group].pop();
+  };
   names.forEach((name, i) => {
+    const url = nextUrl(voiceGroup(name));
     const delay = start + i * gap + Math.random() * jitter;
-    setTimeout(() => playVoice(name), delay);
+    setTimeout(() => playEffect({ url }), delay);
   });
 }
 

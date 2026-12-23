@@ -27,6 +27,12 @@
   --dark: #6b4300;
 }
 
+.points-token--sapphire {
+  --light: #b9dcff;
+  --metal: #3b7fd6;
+  --dark: #0d2a58;
+}
+
 .points-token--emerald {
   --light: #b6ffd0;
   --metal: #2fae6b;

@@ -42,6 +42,20 @@ export const INVENTIONS = [
   new Invention("reel", Era.medieval, [0, 0, 3, 2]),
   new Invention("wheelbarrow", Era.medieval, [0, 0, 4, 1]),
   new Invention("windmill", Era.medieval, [0, 0, 4, 2]),
+
+  // Era 4: assets/inventions/4/ — TODO: wymagania do ustalenia (na razie propozycja)
+  new Invention("balloon", Era.modern, [0, 3, 2, 2]),
+  new Invention("diving-bell", Era.modern, [0, 2, 4, 1]),
+  new Invention("hydraulic-press", Era.modern, [0, 1, 5, 2]),
+  new Invention("kerosene-lamp", Era.modern, [0, 5, 2, 0]),
+  new Invention("pencil", Era.modern, [0, 4, 2, 0]),
+  new Invention("piano", Era.modern, [0, 0, 5, 3]),
+  new Invention("sextant", Era.modern, [0, 0, 3, 5]),
+  new Invention("steam-engine", Era.modern, [0, 3, 5, 0]),
+  new Invention("steering-wheel", Era.modern, [0, 0, 5, 1]),
+  new Invention("submarine", Era.modern, [1, 1, 4, 2]),
+  new Invention("telescope", Era.modern, [0, 2, 2, 4]),
+  new Invention("thermometer", Era.modern, [0, 5, 0, 2]),
 ];
 
 export const eraPool = (era) => INVENTIONS.filter((invention) => invention.era === era);

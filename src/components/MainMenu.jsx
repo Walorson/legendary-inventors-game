@@ -454,9 +454,6 @@ export default function MainMenu({ onPlay }) {
               <MenuButton disabled>
                 Gra sieciowa <small>wkrótce</small>
               </MenuButton>
-              <MenuButton disabled>
-                Hotseat <small>wkrótce</small>
-              </MenuButton>
               <MenuButton onClick={() => setView("main")}>Wróć</MenuButton>
             </section>
           )}

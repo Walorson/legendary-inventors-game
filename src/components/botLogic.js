@@ -270,8 +270,11 @@ function upgradeMove(player, state) {
 
   // Przodem nieprzydatny (łańcuch, za wysokie ulepszenie albo jego duplikat): odwraca na +1
   if (!bestUpgrade(player, FLIPPED_UPGRADE, state)) return null;
+  // żeton punktów poświęca tylko wtedy, gdy ulepszenie da mu więcej niż te punkty
+  const gain = bestUpgrade(player, FLIPPED_UPGRADE, state).worth;
   const spare = player.equipment.find((item) => {
     if (item.flipped) return false;
+    if (item.points) return gain > item.points;
     const action = getItemAction(item);
     if (action !== "upgrade") return action === null;
     const duplicate = player.equipment.some(
@@ -388,6 +391,8 @@ export function chooseBotReward({ player, round, board, eraInventions, level }) 
     if (reward.type === "invention") return level === "hard" ? inventionPoints(reward.invention) + 1 : 100;
     if (level !== "hard") return Math.random();
     const action = getItemAction(reward.item);
+    // żeton punktów: tyle, ile jest wart
+    if (reward.item.points) return reward.item.points;
     if (action === "bonus") return 0.9;
     if (action === "coffee") return 0.6;
     // ulepszenie: przodem albo odwrócone na +1

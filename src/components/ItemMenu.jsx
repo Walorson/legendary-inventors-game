@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import ItemToken from "./ItemToken";
-import { FLIPPED_UPGRADE, getItemAction, getItemLabel } from "./gameLogic";
+import { FLIPPED_UPGRADE, getItemAction, getItemLabel, getItemPoints } from "./gameLogic";
 
 // Podpowiedź, jak użyć żetonu (wszystkie działają przez przeciągnięcie)
 const HINTS = {
@@ -8,6 +8,9 @@ const HINTS = {
   coffee: "W swojej turze przeciągnij kawę na swojego wynalazcę: obudzi wszystkich śpiących.",
   bonus: "W swojej turze przeciągnij żeton na wynalazek i wybierz dwa pola.",
 };
+
+const POINTS_HINT =
+  "Punkty liczą się same, dopóki masz ten żeton. Odwrócony na ulepszenie przestaje je dawać.";
 
 const WIDTH = 280;
 const MARGIN = 12;
@@ -81,7 +84,9 @@ export default function ItemMenu({ item, anchor, onFlip, onClose }) {
       </div>
 
       <p className="game-item-menu__side">
-        {HINTS[getItemAction(item)] ?? "Ten żeton na razie nie ma działania."}
+        {getItemPoints(item) > 0
+          ? POINTS_HINT
+          : (HINTS[getItemAction(item)] ?? "Ten żeton na razie nie ma działania.")}
       </p>
 
 

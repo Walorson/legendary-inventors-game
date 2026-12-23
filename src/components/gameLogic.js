@@ -23,6 +23,13 @@ export function resolveTeams(choices, teams) {
   return choices.map((team) => team ?? free.pop());
 }
 
+// Nazwa gracza na danym miejscu (od 0). Ludzie i boty mają osobną numerację:
+// "Gracz 1", "Bot 1", "Gracz 2"... bots: czy na danym miejscu gra bot
+export function seatName(seat, bots) {
+  const number = bots.slice(0, seat + 1).filter((bot) => bot === bots[seat]).length;
+  return `${bots[seat] ? "Bot" : "Gracz"} ${number}`;
+}
+
 // Model Inventor trzyma statystyki jako obiekt, a logika gry (wymagania wynalazków,
 // klocki) jako tablicę. Kolejność taka jak na kartach (InventionCard):
 // [elektryczność, chemia, mechanika, matematyka]
@@ -62,9 +69,13 @@ export const inventionPoints = (invention) => invention.era;
 
 const total = (list) => list.reduce((sum, value) => sum + value, 0);
 
-// Za co gracz ma punkty, od najcenniejszych: karty wynalazków i wykonane zadania.
+// Żeton punktów zwycięstwa liczy się, dopóki leży przodem do góry. Odwrócony jest
+// ulepszeniem +1 (jak każdy żeton), więc punktów wtedy nie daje.
+export const getItemPoints = (item) => (item.flipped ? 0 : (item.points ?? 0));
+
+// Za co gracz ma punkty, od najcenniejszych: karty wynalazków, żetony i wykonane zadania.
 // Liczone z tego, co gracz ma, więc puli nie trzeba osobno zapisywać.
-//   [{ id, type: "invention" | "quest", name, era?, points }]
+//   [{ id, type: "invention" | "token" | "quest", name, points, era?, item? }]
 export function getPointSources(player) {
   const inventions = player.inventions.map((invention) => ({
     id: `invention-${invention.id}`,
@@ -79,7 +90,16 @@ export function getPointSources(player) {
     name: inventor.name,
     points: inventor.model.questReward,
   }));
-  return [...quests, ...inventions].sort((a, b) => b.points - a.points);
+  const tokens = player.equipment
+    .filter((item) => getItemPoints(item) > 0)
+    .map((item) => ({
+      id: `token-${item.id}`,
+      type: "token",
+      name: item.name,
+      item,
+      points: getItemPoints(item),
+    }));
+  return [...quests, ...inventions, ...tokens].sort((a, b) => b.points - a.points);
 }
 
 export function getPoints(player) {
@@ -88,7 +108,8 @@ export function getPoints(player) {
     total(sources.filter((source) => source.type === type).map((source) => source.points));
   const inventions = pointsOf("invention");
   const quests = pointsOf("quest");
-  return { inventions, quests, total: inventions + quests };
+  const tokens = pointsOf("token");
+  return { inventions, tokens, quests, total: inventions + tokens + quests };
 }
 
 /* ---------- Sen wynalazców ---------- */
@@ -120,7 +141,8 @@ export const wakeIfAllAsleep = (players, playerId) =>
 //   "upgrade" – na statystykę mojego wynalazcy, w każdej chwili
 //   "coffee"  – na mojego wynalazcę, tylko w mojej turze: budzi wszystkich śpiących
 //   "bonus"   – na wynalazek, tylko w mojej turze: dwa dowolne klocki
-// Odwrócony żeton to zawsze ulepszenie +1. Łańcuch na razie nic nie robi (null).
+// Odwrócony żeton to zawsze ulepszenie +1. Żetonu punktów się nie używa, wystarczy go mieć,
+// a łańcuch na razie nic nie robi (null).
 export function getItemAction(item) {
   if (getUpgradeValue(item) !== null) return "upgrade";
   if (item.type === "coffee") return "coffee";
@@ -132,7 +154,8 @@ export function getItemAction(item) {
 export const isTurnOnlyAction = (action) => action === "coffee" || action === "bonus";
 
 // Przód żetonu bez działania (na razie łańcuch): wyświetlany na szaro
-export const isItemInactive = (item) => !item.flipped && getItemAction(item) === null;
+export const isItemInactive = (item) =>
+  !item.flipped && !item.points && getItemAction(item) === null;
 
 // Ile klocków dokłada żeton "Dwa dowolne punkty wynalazku"
 export const BONUS_BLOCKS = 2;

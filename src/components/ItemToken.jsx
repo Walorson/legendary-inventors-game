@@ -26,6 +26,8 @@ export default function ItemToken({
     <>
       <span className="game-token__face" aria-hidden="true">
         <img className="game-token__icon" src={item.icon} alt="" draggable={false} />
+        {/* żeton punktów: liczba wewnątrz wieńca */}
+        {item.points && <span className="game-token__points">{item.points}</span>}
         {item.badge && <span className="game-token__badge">{item.badge}</span>}
       </span>
       <span className="game-token__face game-token__face--back" aria-hidden="true">
@@ -38,6 +40,7 @@ export default function ItemToken({
   const className = [
     "game-token",
     item.flipped && "game-token--flipped",
+    item.points && "game-token--points",
     // przód bez działania (np. łańcuch): wyszarzony
     isItemInactive(item) && "game-token--inactive",
     isOpen && "game-token--open",

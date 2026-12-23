@@ -13,13 +13,15 @@ const METALS = [
 // Żeton punktów zwycięstwa z wartością na środku.
 // Zębaty brzeg odróżnia go od okrągłych żetonów, których się używa.
 // Wielkość: zmienna CSS --points-size.
-export default function PointsToken({ points }) {
+// label: za co są te punkty (podpowiedź po najechaniu)
+export default function PointsToken({ points, label = "Punkty zwycięstwa" }) {
   const metal = METALS.find(({ from }) => points >= from)?.name ?? "bronze";
   return (
     <span
       className={`points-token points-token--${metal}`}
       role="img"
-      aria-label={`Punkty zwycięstwa: ${points}`}
+      title={`${label}: ${points}`}
+      aria-label={`${label}: ${points}`}
     >
       <span className="points-token__face" aria-hidden="true">
         {points}

@@ -8,7 +8,7 @@ function App() {
 
     // "splash" (kliknij, aby wejść: odblokowuje dźwięk) → "menu" → "game"
     const [screen, setScreen] = useState("splash");
-    // ustawienia rozgrywki z panelu tworzenia gry: { teams, eras, botLevel }
+    // ustawienia rozgrywki z panelu tworzenia gry: { teams, bots, eras, botLevel }
     const [setup, setSetup] = useState(null);
 
     const startGame = (chosen) => {

@@ -1,16 +1,25 @@
 import { useEffect, useRef } from "react";
+import ItemToken from "./ItemToken";
 import PointsToken from "./PointsToken";
 import { eraLabel, getPointSources, getPoints } from "./gameLogic";
 import "./PointsDialog.css";
+
+// Skąd są punkty: podpis po prawej stronie wiersza
+const kindLabel = ({ type, era }) => {
+  if (type === "quest") return "Oświecenie";
+  if (type === "token") return "Żeton";
+  return `Karta · ${eraLabel(era)}`;
+};
 
 // Lista: za co gracz ma punkty zwycięstwa, od najcenniejszych
 export default function PointsDialog({ player, onClose }) {
   const closeRef = useRef(null);
   const sources = getPointSources(player);
-  const { inventions, quests, total } = getPoints(player);
+  const { inventions, tokens, quests, total } = getPoints(player);
   const groups = [
-    { label: "Wynalazki", points: inventions },
-    { label: "Zadania naukowców", points: quests },
+    { label: "Karty wynalazków", points: inventions },
+    { label: "Żetony", points: tokens },
+    { label: "Zadania", points: quests },
   ];
 
   useEffect(() => {
@@ -58,17 +67,20 @@ export default function PointsDialog({ player, onClose }) {
 
         {sources.length === 0 ? (
           <p className="points-dialog__empty">
-            Jeszcze bez punktów. Dają je karty wynalazków i wykonane zadania naukowców.
+            Jeszcze bez punktów. Dają je karty wynalazków, żetony punktów i wykonane zadania
+            naukowców.
           </p>
         ) : (
           <ul className="points-dialog__list" tabIndex={0} aria-label="Za co są punkty">
-            {sources.map(({ id, type, name, era, points }) => (
-              <li key={id}>
-                <PointsToken points={points} />
-                <span className="points-dialog__name">{name}</span>
-                <span className="points-dialog__kind">
-                  {type === "quest" ? "Oświecenie" : `Wynalazek · ${eraLabel(era)}`}
-                </span>
+            {sources.map((source) => (
+              <li key={source.id}>
+                {source.type === "token" ? (
+                  <ItemToken item={source.item} as="span" />
+                ) : (
+                  <PointsToken points={source.points} />
+                )}
+                <span className="points-dialog__name">{source.name}</span>
+                <span className="points-dialog__kind">{kindLabel(source)}</span>
               </li>
             ))}
           </ul>

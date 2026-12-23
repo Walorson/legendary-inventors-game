@@ -1,0 +1,160 @@
+/* Pasek er nad stołem (EraTrack.jsx), wewnątrz .game (kolory, czcionki) */
+
+/* zarejestrowana, żeby rozjaśnianie dało się płynnie animować */
+@property --era-fill {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 0%;
+}
+
+.era-track {
+  --era-grey: #8b8073;
+
+  position: relative;
+  min-height: 72px;
+  overflow: hidden;
+  container-type: inline-size;
+  /* ery po bokach wyłaniają się z cienia */
+  -webkit-mask: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+  mask: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+}
+
+/* trzy ery naraz, bieżąca na środku */
+.era-track__list {
+  display: flex;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  transform: translateX(calc((1 - var(--current)) * 100% / 3));
+  transition: transform 1.4s cubic-bezier(0.6, 0, 0.2, 1);
+}
+
+.era-track__era {
+  position: relative;
+  display: flex;
+  flex: 0 0 calc(100% / 3);
+  flex-direction: column;
+  gap: 7px;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  opacity: 0.65;
+  transform: scale(0.78);
+  transition: --era-fill 1.4s ease-out, opacity 1.4s, transform 1.4s;
+}
+
+.era-track__era--current {
+  opacity: 1;
+  transform: none;
+}
+
+/* do --era-fill jasne, dalej szare; granica miękka, ale na 0% i 100% jej nie widać */
+.era-track__name,
+.era-track__rail {
+  --edge: calc(var(--era-fill) * 1.16 - 8%);
+
+  background: linear-gradient(
+    90deg,
+    var(--lamp) calc(var(--edge) - 8%),
+    var(--era-grey) calc(var(--edge) + 8%)
+  );
+}
+
+.era-track__name {
+  max-width: 100%;
+  color: transparent;
+  font-family: var(--font-display);
+  font-size: min(calc(27px * var(--font-scale, 1)), 4.6cqw);
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+.era-track__era--current .era-track__name {
+  filter: drop-shadow(0 0 9px rgba(255, 190, 100, 0.35));
+}
+
+.era-track__rail {
+  width: 72%;
+  height: 3px;
+  border-radius: 2px;
+}
+
+/* ---------- Nieznane: przed prehistorią i za ostatnią erą ---------- */
+
+.era-track__noise {
+  position: relative;
+  color: var(--era-grey);
+  font-family: Consolas, "Courier New", monospace;
+  font-size: min(27px, 4.2cqw);
+  line-height: 1.2;
+  white-space: pre;
+  animation: era-noise-jitter 1.7s steps(1) infinite;
+}
+
+/* rozjechane kanały koloru i poprzesuwane paski obrazu */
+.era-track__noise::before,
+.era-track__noise::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+}
+
+.era-track__noise::before {
+  color: #ff5a4d;
+  clip-path: inset(12% 0 52% 0);
+  transform: translateX(-5px);
+  animation: era-noise-slice 1.1s steps(1) infinite;
+}
+
+.era-track__noise::after {
+  color: #5ad7e0;
+  clip-path: inset(56% 0 14% 0);
+  transform: translateX(5px);
+  animation: era-noise-slice 1.4s steps(1) -0.5s infinite reverse;
+}
+
+@keyframes era-noise-jitter {
+  0%, 100% { transform: none; opacity: 1; }
+  22% { transform: translateX(3px) skewX(-14deg); }
+  27% { transform: none; opacity: 0.55; }
+  61% { transform: translateX(-4px) skewX(10deg); opacity: 1; }
+  66% { transform: none; }
+}
+
+@keyframes era-noise-slice {
+  0%, 100% { clip-path: inset(12% 0 62% 0); transform: translateX(-6px); }
+  25% { clip-path: inset(62% 0 12% 0); transform: translateX(7px); }
+  50% { clip-path: inset(38% 0 40% 0); transform: translateX(-9px); }
+  75% { clip-path: inset(74% 0 4% 0); transform: translateX(4px); }
+}
+
+.era-track__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+html[data-graphics="low"] .era-track__noise,
+html[data-graphics="low"] .era-track__noise::before,
+html[data-graphics="low"] .era-track__noise::after {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .era-track__list,
+  .era-track__era {
+    transition: none;
+  }
+
+  .era-track__noise,
+  .era-track__noise::before,
+  .era-track__noise::after {
+    animation: none;
+  }
+}

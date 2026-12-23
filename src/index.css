@@ -52,6 +52,9 @@
 
 body {
   margin: 0;
+  /* to gra, a nie strona z tekstem: kursor niczego nie zaznacza na niebiesko */
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 #root {

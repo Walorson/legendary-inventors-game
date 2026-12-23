@@ -396,7 +396,7 @@
 }
 
 .game-opponents--roomy {
-  --name-size: 30px;
+  --name-size: clamp(22px, 1.65vw, 30px);
   --card-gap: 24px;
   --card-pad: 22px;
   --inner-gap: 22px;
@@ -456,18 +456,15 @@
 }
 
 .game-opponent:not(.game-opponent--open) .game-opponent__footer {
-  justify-content: space-between;
+  justify-content: flex-start;
 }
 
-.game-opponent:not(.game-opponent--open) .game-opponent__toggle {
-  min-width: 0;
-  margin-left: auto;
-}
-
-/* ile patentów i przedmiotów ma gracz */
+/* ile patentów i przedmiotów ma gracz, jedno pod drugim */
 .game-summary {
   display: flex;
   flex: none;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 6px;
   margin: 0;
   padding: 0;
@@ -478,7 +475,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: var(--toggle-height);
+  height: calc(var(--toggle-height) - 6px);
   padding: 0 11px 0 9px;
   color: var(--text-muted);
   font-size: calc(13px * var(--font-scale, 1));
@@ -522,7 +519,7 @@
   display: none;
 }
 
-@container opponent (max-width: 330px) {
+@container opponent (max-width: 150px) {
   .game-summary__label {
     display: none;
   }
@@ -552,7 +549,7 @@
 }
 
 .game-opponent__toggle:hover {
-  background: #3b474b;
+  background: #46311e;
 }
 
 .game-opponent__toggle:focus-visible {
@@ -573,15 +570,62 @@
   transform: translateY(2px) rotate(-135deg);
 }
 
-/* pula punktów zwycięstwa tuż za nazwą */
+/* zwinięta karta: przycisk to cała prawa ćwiartka, od góry do dołu, żeby łatwo było trafić */
+.game-opponent:not(.game-opponent--open) {
+  padding-right: calc(25% + 10px);
+}
+
+.game-opponent:not(.game-opponent--open) .game-opponent__toggle {
+  position: absolute;
+  inset: 0 0 0 auto;
+  flex-direction: column;
+  align-self: stretch;
+  width: 25%;
+  min-width: 0;
+  height: auto;
+  padding: 0 4px;
+  border-left: 1px solid var(--line);
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+
+/* rozwinięta karta: "Zwiń" w prawym górnym rogu, tam gdzie było "Rozwiń" */
+.game-opponent--open .game-opponent__footer {
+  display: contents;
+}
+
+.game-opponent--open .game-player__header {
+  padding-right: calc(25% - 4px);
+  /* nagłówek sięga pod przycisk, więc wynalazcy zaczynają się dopiero niżej */
+  min-height: 42px;
+}
+
+.game-opponent--open .game-opponent__toggle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 25%;
+  min-width: 0;
+  height: 48px;
+  padding: 0 4px;
+  border: solid var(--line);
+  border-width: 0 0 1px 1px;
+  border-radius: 0 var(--radius) 0 var(--radius);
+}
+
+/* pula punktów zwycięstwa przy prawej krawędzi nagłówka */
 .game-points {
+  /* nad skrzydłami aniołka, żeby zawsze dało się kliknąć */
+  position: relative;
+  z-index: 6;
   display: flex;
   flex: none;
+  order: 2;
   gap: 5px;
   align-items: center;
-  padding: 3px 11px 3px 6px;
+  margin-left: auto;
+  padding: 5px 12px 5px 8px;
   color: var(--lamp);
-  font-size: calc(clamp(15px, var(--name-size, 22px) * 0.72, 20px) * var(--font-scale, 1));
+  font-size: calc(clamp(17px, var(--name-size, 22px) * 0.8, 24px) * var(--font-scale, 1));
   font-family: inherit;
   font-weight: 600;
   line-height: 1.2;
@@ -590,6 +634,12 @@
   border-radius: 99px;
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--brass) 55%, transparent);
   cursor: pointer;
+}
+
+/* duży panel: łatwo trafić, bo jest na to miejsce */
+.game-me .game-points {
+  gap: 8px;
+  padding: 7px 20px 7px 12px;
 }
 
 .game-points:hover {
@@ -628,7 +678,8 @@
   }
 }
 
-/* ktoś jest rozwinięty, a graczy jest dużo: reszta w dwóch niskich wierszach */
+/* ktoś jest rozwinięty, a graczy jest dużo: reszta w dwóch niskich wierszach,
+   liczniki obok siebie */
 .game-opponents--squeezed {
   --card-gap: 6px;
   --name-size: 18px;
@@ -638,18 +689,15 @@
   flex: 1 1 auto;
   max-height: 116px;
   gap: 4px;
-  padding: 6px 8px 6px 14px;
+  padding: 6px calc(25% + 8px) 6px 14px;
+}
+
+.game-opponents--squeezed .game-summary {
+  flex-direction: row;
 }
 
 .game-opponents--squeezed .game-opponent:not(.game-opponent--open) .game-summary__stat {
   height: 28px;
-}
-
-.game-opponents--squeezed .game-opponent:not(.game-opponent--open) .game-opponent__toggle {
-  width: 28px;
-  min-width: 0;
-  height: 28px;
-  padding: 0;
 }
 
 .game-opponents--squeezed .game-opponent:not(.game-opponent--open) .game-opponent__toggle-text {
@@ -767,6 +815,33 @@ button.game-token__inner:focus-visible,
     #c77e4a 62% 100%
   );
   transform: rotateY(180deg);
+}
+
+/* żeton punktów zwycięstwa: bordowy, z wieńcem i liczbą. Okrągły jak inne żetony,
+   więc nie myli się z zębatym znaczkiem punktów za kartę */
+.game-token--points .game-token__face:not(.game-token__face--back) {
+  background: radial-gradient(
+    circle,
+    #8c2a3c 0,
+    #5c1626 57%,
+    #7d5a27 58% 61%,
+    #f0c25a 62% 100%
+  );
+}
+
+.game-token--points .game-token__face:not(.game-token__face--back) .game-token__icon {
+  grid-area: 1 / 1;
+  width: 70%;
+  height: 70%;
+}
+
+.game-token__points {
+  grid-area: 1 / 1;
+  color: #fff3cf;
+  font-family: var(--font-display);
+  font-size: calc(var(--token) * 0.42);
+  font-weight: 700;
+  line-height: 1;
 }
 
 .game-token__icon {
@@ -922,175 +997,6 @@ button.game-token__inner:focus-visible,
   width: max-content;
   overflow: hidden;
   border-radius: 24px;
-}
-
-/* ---------- Kolejka ---------- */
-
-.game-queue {
-  --queue-gap: clamp(14px, calc(46px - var(--players) * 4px), 30px);
-
-  display: flex;
-  align-items: center;
-  gap: var(--gap);
-  padding: 0 14px;
-}
-
-.game-queue__list {
-  display: grid;
-  flex: 1;
-  grid-template-columns: repeat(var(--players), minmax(0, 1fr));
-  gap: var(--queue-gap);
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  counter-reset: turn;
-}
-
-.game-queue__item {
-  position: relative;
-  min-width: 0;
-  container-type: inline-size;
-  color: var(--text-muted);
-  counter-increment: turn;
-}
-
-.game-queue__player {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
-
-/* strzałka do następnego gracza */
-.game-queue__item:not(:last-child)::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  right: calc(var(--queue-gap) / -2 - 4px);
-  width: 8px;
-  height: 8px;
-  border-top: 2px solid var(--text-muted);
-  border-right: 2px solid var(--text-muted);
-  opacity: 0.6;
-  transform: translateY(-50%) rotate(45deg);
-}
-
-/* numer w kolejce: rzymska cyfra na zębatce */
-.game-queue__position {
-  position: relative;
-  flex: none;
-  width: 46px;
-  height: 46px;
-  font-size: 0;
-}
-
-.game-queue__position::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: #3b474b;
-  -webkit-mask: var(--cog) center / contain no-repeat;
-  mask: var(--cog) center / contain no-repeat;
-}
-
-.game-queue__position::after {
-  content: counter(turn, upper-roman);
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  color: var(--text);
-  font-family: var(--font-display);
-  font-size: calc(17px * var(--font-scale, 1));
-  font-weight: 700;
-  line-height: 1;
-}
-
-.game-queue__name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: calc(17px * var(--font-scale, 1));
-  font-weight: 500;
-}
-
-/* mało miejsca na gracza: nazwa pod zębatką */
-@container (max-width: 130px) {
-  .game-queue__player {
-    flex-direction: column;
-    gap: 3px;
-    /* nazwa może lekko wejść w odstęp między graczami */
-    margin: 0 calc(var(--queue-gap) / -2 + 2px);
-  }
-
-  .game-queue__position {
-    width: 36px;
-    height: 36px;
-  }
-
-  .game-queue__position::after {
-    font-size: calc(13px * var(--font-scale, 1));
-  }
-
-  .game-queue__name {
-    flex: none;
-    max-width: 100%;
-    font-size: calc(13px * var(--font-scale, 1));
-    line-height: 1.3;
-  }
-}
-
-.game-queue__name {
-  color: var(--player, var(--text-muted));
-}
-
-.game-queue__item--active .game-queue__name {
-  text-shadow: 0 0 12px color-mix(in srgb, var(--player) 70%, transparent);
-}
-
-.game-queue__item--active .game-queue__name {
-  font-weight: 600;
-}
-
-.game-queue__item--active .game-queue__position::before {
-  background: var(--brass);
-  animation: game-turn 16s linear infinite;
-}
-
-.game-queue__item--active .game-queue__position::after {
-  color: var(--ink);
-}
-
-.game-queue__button {
-  flex: none;
-  height: 44px;
-  padding: 0 20px;
-  color: var(--ink);
-  font-family: var(--font-body);
-  font-size: calc(16px * var(--font-scale, 1));
-  font-weight: 600;
-  background: var(--brass);
-  border: 0;
-  border-radius: 99px;
-  cursor: pointer;
-  transition: background-color 0.15s;
-}
-
-.game-queue__button:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-.game-queue__button:hover:not(:disabled) {
-  background: var(--lamp);
-}
-
-.game-queue__button:focus-visible {
-  outline: 2px solid var(--text);
-  outline-offset: 3px;
 }
 
 /* ---------- Wynalazki ---------- */
@@ -1322,10 +1228,6 @@ button.game-board__slot--bot {
     grid-template-rows: auto 480px 130px;
   }
 
-  .game-queue {
-    min-height: 72px;
-  }
-
   .game-me {
     --token: 64px;
 
@@ -1357,21 +1259,6 @@ button.game-board__slot--bot {
     display: none;
   }
 
-  .game-queue {
-    flex-direction: column;
-    align-items: stretch;
-    padding: 14px;
-  }
-
-  .game-queue__list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px var(--queue-gap);
-  }
-
-  .game-queue__item:nth-child(even)::after {
-    display: none;
-  }
-
   .game-discard {
     width: 100%;
   }
@@ -1387,8 +1274,7 @@ button.game-board__slot--bot {
   }
 
   .game__center::before,
-  .game__center::after,
-  .game-queue__item--active .game-queue__position::before {
+  .game__center::after {
     animation: none;
   }
 }
@@ -1886,7 +1772,7 @@ body.is-dragging-item * {
 .game--entering .game-opponents .game-panel:nth-child(3) { --panel-in: 0.19s; }
 .game--entering .game-opponents .game-panel:nth-child(4) { --panel-in: 0.26s; }
 .game--entering .game-opponents .game-panel:nth-child(n + 5) { --panel-in: 0.33s; }
-.game--entering .game-queue { --panel-in: 0.1s; }
+.game--entering .era-track { --panel-in: 0.1s; }
 .game--entering .game-board { --panel-in: 0.15s; }
 .game--entering .game-discard { --panel-in: 0.3s; }
 .game--entering .game__side .game-panel { --panel-in: 0.2s; }
@@ -2146,25 +2032,58 @@ body.is-dragging-item * {
 
 /* ---------- Znacznik Leonarda da Vinci przy nazwie gracza ---------- */
 
-/* aniołek lata w prawym górnym rogu panelu: nie zabiera miejsca nazwie i punktom */
+/* aniołek lata między nazwą a punktami; zerowa wysokość, żeby nie rozpychał nagłówka */
 .game-me,
 .game-opponent {
   position: relative;
 }
 
 .game-player__leonardo {
-  position: absolute;
-  top: 8px;
-  right: 8px;
   z-index: 5;
+  display: flex;
+  flex: 1;
+  order: 1;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: 0;
   pointer-events: none;
 }
 
-/* rozwinięta albo ściśnięta karta: mniejszy, żeby nie zasłaniał portretów i przycisku */
-.game-opponent--open .game-player__leonardo,
-.game-opponents--squeezed .game-player__leonardo {
-  top: 0;
-  right: 0;
+/* zwinięta karta: na dole obok liczników, żeby nie zasłaniał przycisku rozwijania */
+.game-opponent:not(.game-opponent--open) .game-player__leonardo {
+  position: absolute;
+  height: auto;
+  right: calc(25% + 14px);
+  bottom: 14px;
+}
+
+/* rozwinięta albo ściśnięta karta: mniejszy, żeby nie zasłaniał portretów i liczników */
+.game-opponent--open .game-player__leonardo {
+  scale: 0.65;
+}
+
+.game-opponents--squeezed .game-opponent:not(.game-opponent--open) .game-player__leonardo {
+  bottom: 4px;
   scale: 0.75;
-  transform-origin: top right;
+  transform-origin: bottom right;
+}
+
+/* ---------- Kilka osób przy ekranie: panel po prawej zmienia się co turę ---------- */
+
+.game-me--slide {
+  animation: game-seat-in 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+}
+
+@keyframes game-seat-in {
+  from {
+    opacity: 0;
+    transform: translateX(48px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-me--slide {
+    animation: none;
+  }
 }

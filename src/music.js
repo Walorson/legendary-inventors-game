@@ -9,7 +9,7 @@ const FILES = import.meta.glob("./assets/music/*.mp3", { eager: true, import: "d
 
 // Głośność względem suwaka Muzyka. Nagrania są nierówno głośne, więc niektóre mają własną
 const DEFAULT_LEVEL = 0.6;
-const LEVELS = { CavemanInventedFireAndRock: 0.28, SessionOfThinking: 0.42, Ambient: 1, Ambient2: 1 };
+const LEVELS = { CavemanInventedFireAndRock: 0.364, SessionOfThinking: 0.42, Ambient: 1, Ambient2: 1 };
 const INTRO_LEVEL = 0.5; // ambient przy rozkładaniu kart
 const INTRO_FADE = 1500; // ms, jak długo cichnie, gdy wchodzi playlista
 

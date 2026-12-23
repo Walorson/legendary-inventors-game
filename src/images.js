@@ -28,3 +28,11 @@ export function quality(url) {
   if (getSettings().graphics !== "low") return url;
   return lowByUrl.get(url) ?? url;
 }
+
+// Portret wynalazcy (adres oryginału): plik w assets/inventors/ nazywa się jak on, małymi literami
+export function portraitOf(name) {
+  const file = `/${name.toLowerCase()}.jpg`;
+  return full[
+    Object.keys(full).find((path) => path.startsWith("./assets/inventors/") && path.endsWith(file))
+  ];
+}

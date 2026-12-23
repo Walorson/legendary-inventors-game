@@ -1,12 +1,13 @@
-/* Podgląd ustawień w opcjach menu (po prawej). Kolory i kroje bierze z .main-menu. */
+/* Podgląd ustawień w opcjach menu (po prawej, na całą wysokość okna). Kolory i kroje bierze z .main-menu. */
 
 .settings-preview {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
   box-sizing: border-box;
-  width: 100%;
-  padding: 16px;
+  min-width: 0;
+  height: 100%;
+  padding: 22px;
   background: var(--panel);
   border: 1px solid rgba(255, 255, 255, 0.07);
   border-radius: 18px;
@@ -28,7 +29,7 @@
   gap: 12px;
   color: var(--text-muted);
   font-family: var(--font-digital);
-  font-size: calc(12px * var(--font-scale, 1));
+  font-size: calc(15px * var(--font-scale, 1));
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
@@ -42,13 +43,15 @@
   text-transform: none;
 }
 
-/* stała wysokość sceny: zmiana zestawu nie przesuwa okna */
+/* scena wypełnia okno, a elementy mierzą się względem niej (cqw, cqh) */
 .settings-preview__stage {
   display: flex;
   flex-direction: column;
+  flex: 1 1 0;
   justify-content: center;
-  gap: 12px;
-  height: 320px;
+  gap: 4cqh;
+  min-height: 0;
+  container-type: size;
   animation: settings-preview-swap 0.5s ease-out;
 }
 
@@ -61,13 +64,14 @@
 
 .settings-preview__card {
   flex: none;
-  height: 150px;
+  height: 48cqh;
 }
 
 .settings-preview__row {
   display: flex;
   align-items: center;
-  gap: 12px;
+  justify-content: center;
+  gap: 4cqw;
   min-height: 0;
 }
 
@@ -77,25 +81,26 @@
 }
 
 .settings-preview__patent {
-  flex: 0 0 46%;
+  /* proporcje 8:5, więc szerokość pilnuje też wysokości */
+  flex: 0 0 min(47cqw, 74cqh);
 }
 
 .settings-preview__inventor {
-  flex: 0 0 52%;
-  height: 140px;
+  flex: 0 0 min(47cqw, 47cqh);
+  height: 47cqh;
 }
 
 .settings-preview__text {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 6px;
   text-align: left;
 }
 
 .settings-preview__eyebrow {
   color: var(--text-muted);
   font-family: var(--font-body);
-  font-size: calc(11px * var(--font-scale, 1));
+  font-size: calc(clamp(12px, 1vw, 16px) * var(--font-scale, 1));
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -104,7 +109,7 @@
   overflow: hidden;
   color: var(--lamp);
   font-family: var(--font-display);
-  font-size: calc(18px * var(--font-scale, 1));
+  font-size: calc(clamp(20px, 2vw, 32px) * var(--font-scale, 1));
   line-height: 1.15;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -113,7 +118,7 @@
 .settings-preview__body {
   color: var(--text);
   font-family: var(--font-body);
-  font-size: calc(12.5px * var(--font-scale, 1));
+  font-size: calc(clamp(14px, 1.2vw, 19px) * var(--font-scale, 1));
   line-height: 1.35;
 }
 

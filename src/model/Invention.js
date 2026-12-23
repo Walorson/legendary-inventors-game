@@ -1,3 +1,5 @@
+import Category from "../data/categories";
+
 export const Era = {
     prehistory: 1,
     anquity: 2,
@@ -8,12 +10,13 @@ export const Era = {
 }
 
 export class Invention {
-    constructor(name = "fire", era = Era.prehistory, requirements = [1, 1, 1, 1]) {
+    constructor(name = "fire", era = Era.prehistory, requirements = [1, 1, 1, 1], category = Category.WEAPON) {
         this.name = name.toLowerCase();
         this.id = this.name;
         this.displayName = this.name.toDisplayName();
         this.era = era;
         this.requirements = requirements;
+        this.category = category;
     }
 }
 

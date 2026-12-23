@@ -1,0 +1,29 @@
+/* Dymek łańcucha. Leży wewnątrz .game, więc korzysta z jej kolorów i krojów. */
+
+.chain-hint {
+  position: fixed;
+  z-index: 45;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: calc(14px * var(--font-scale, 1));
+  line-height: 1.35;
+  background: var(--plate);
+  border-radius: 12px;
+  box-shadow:
+    0 0 0 1px rgba(220, 164, 76, 0.5),
+    0 12px 30px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+}
+
+.chain-hint strong,
+.game-item-menu__side strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.chain-hint__steps {
+  display: block;
+  margin-top: 8px;
+}

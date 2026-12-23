@@ -1,11 +1,13 @@
 import upgradeIcon from "../assets/items/upgrade.svg";
-import { FLIPPED_UPGRADE, getItemLabel, isItemInactive } from "./gameLogic";
+import { FLIPPED_UPGRADE, getItemLabel } from "./gameLogic";
 
 // Okrągły mosiężny żeton z dwiema stronami: przód to przedmiot, rewers to ulepszenie +1.
 // Z `onClick` staje się przyciskiem. Style (.game-token) są w Game.css.
 // onDragStart (opcjonalnie): żeton da się przeciągnąć (np. na statystykę wynalazcy)
 // isDragging: żeton jest właśnie przeciągany; na swoim miejscu zostaje jego cień
 // isFresh: dopiero co zdobyty, podświetlony aż do najechania (onSeen)
+// onHover (opcjonalnie): dostaje element po najechaniu albo fokusie i null po zjechaniu;
+// żeton ma wtedy własny dymek zamiast podpowiedzi przeglądarki
 // isArriving: jeszcze leci do ekwipunku (miejsce czeka puste)
 export default function ItemToken({
   item,
@@ -17,8 +19,14 @@ export default function ItemToken({
   isFresh = false,
   isArriving = false,
   onSeen,
+  onHover,
 }) {
   const label = getItemLabel(item);
+  const enter = (event) => {
+    if (isFresh) onSeen?.();
+    onHover?.(event.currentTarget);
+  };
+  const leave = onHover && (() => onHover(null));
 
   // draggable={false}: obrazek nie może łapać przeciągania przeglądarki,
   // bo przerywa ono nasze przeciąganie żetonu
@@ -41,8 +49,6 @@ export default function ItemToken({
     "game-token",
     item.flipped && "game-token--flipped",
     item.points && "game-token--points",
-    // przód bez działania (np. łańcuch): wyszarzony
-    isItemInactive(item) && "game-token--inactive",
     isOpen && "game-token--open",
     onDragStart && "game-token--draggable",
     isDragging && "game-token--dragging",
@@ -55,9 +61,11 @@ export default function ItemToken({
   return (
     <Tag
       className={className}
-      title={label}
-      onPointerEnter={isFresh ? onSeen : undefined}
-      onFocus={isFresh ? onSeen : undefined}
+      title={onHover ? undefined : label}
+      onPointerEnter={enter}
+      onFocus={enter}
+      onPointerLeave={leave}
+      onBlur={leave}
     >
       {onClick ? (
         <button

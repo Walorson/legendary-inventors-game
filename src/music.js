@@ -33,7 +33,7 @@ const makePlaylist = () => {
 };
 
 // Odtwarzacz jednej gry. Kolejność utworów losuje się raz, przy tworzeniu.
-//   start(): ambient na czas rozkładania kart, openPlaylist(): utwory, stop(): cisza
+//   start(): ambient na czas rozkładania kart, openPlaylist(): utwory, fadeOut(), stop(): cisza
 //   subscribe / getState: stan dla gramofonu { title, open }.
 // Głośność to suwak Muzyka z ustawień (na zerze utwór się zatrzymuje)
 export function createMusicPlayer() {
@@ -46,6 +46,8 @@ export function createMusicPlayer() {
   let introGain = 1;
   let fadeTimer = null;
   let unsubscribe = null;
+  let outGain = 1; // przyciszanie na koniec gry (fadeOut)
+  let outTimer = null;
 
   const isSilent = () => volumeFactor() === 0;
   const snapshot = () => ({
@@ -58,7 +60,7 @@ export function createMusicPlayer() {
   const sync = () => {
     const update = (element, level) => {
       if (!element) return;
-      element.volume = Math.min(1, level * volumeFactor());
+      element.volume = Math.min(1, level * outGain * volumeFactor());
       if (isSilent()) element.pause();
       else if (element.paused) element.play().catch(() => {});
     };
@@ -108,7 +110,19 @@ export function createMusicPlayer() {
       }, 50);
       sync();
     },
+    // cichnie przez `ms`, a potem staje
+    fadeOut(ms = 1500) {
+      const from = performance.now();
+      clearInterval(outTimer);
+      outTimer = setInterval(() => {
+        outGain = Math.max(0, 1 - (performance.now() - from) / ms);
+        if (outGain === 0) this.stop();
+        else sync();
+      }, 50);
+    },
     stop() {
+      clearInterval(outTimer);
+      outGain = 1;
       dropIntro();
       unsubscribe?.();
       unsubscribe = null;

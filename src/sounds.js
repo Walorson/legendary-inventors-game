@@ -12,6 +12,12 @@ import cardSlam from "./assets/sounds/card-slam.mp3";
 import fireIntro from "./assets/sounds/fire-intro.mp3";
 import eraStart from "./assets/sounds/era-start.mp3";
 import discardToken from "./assets/sounds/discard-token.mp3";
+import fanfare from "./assets/sounds/finale/fanfare.wav";
+import drumRoll from "./assets/sounds/finale/drum-roll.wav";
+import scoreCount from "./assets/sounds/finale/score-count.wav";
+import firework1 from "./assets/sounds/finale/firework-1.wav";
+import firework2 from "./assets/sounds/finale/firework-2.wav";
+import firework3 from "./assets/sounds/finale/firework-3.wav";
 import scream1 from "./assets/sounds/screams/scream1.mp3";
 import scream2 from "./assets/sounds/screams/scream2.mp3";
 import scream3 from "./assets/sounds/screams/scream3.mp3";
@@ -41,7 +47,15 @@ export const SOUNDS = {
   fireIntro: { url: fireIntro },
   // nagranie ma prawie 7 s: gra przez napis i pierwsze karty, potem cichnie
   eraStart: { url: eraStart, maxDuration: 4200, fade: 1500 },
+  // finał gry (pliki robi scripts/make-finale-sounds.mjs, można je podmienić na nagrania):
+  // podliczanie punktów, werbel (uderzenie 2,2 s od początku) i fanfary zwycięzcy
+  scoreCount: { url: scoreCount, volume: 0.7 },
+  drumRoll: { url: drumRoll, peak: 2.2 },
+  fanfare: { url: fanfare },
 };
+
+// Wybuchy fajerwerków (losowany jeden), cichsze od fanfar
+export const FIREWORKS = [firework1, firework2, firework3].map((url) => ({ url, volume: 0.45 }));
 
 // Krzyki do jumpscare'u przed menu (losowany jeden). start pomija ciszę na początku,
 // żeby krzyk zaczynał się równo ze skokiem twarzy

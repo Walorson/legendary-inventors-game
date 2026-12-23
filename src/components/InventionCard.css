@@ -1,3 +1,5 @@
+@import url("https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&display=swap");
+
 .invention-card {
     width: 650px;
     max-width: 100%;
@@ -153,26 +155,34 @@
     min-width: 0;
 }
 
-/* Nazwa wynalazku */
+/* Nazwa wynalazku: bez tła, żeby nie zasłaniać obrazka.
+   Czytelna na jasnym i ciemnym dzięki ciemnemu obrysowi i miękkiemu cieniowi liter */
 
 .invention-card__name {
     position: relative;
     z-index: 2;
 
-    margin-right: 5px;
-    margin-top: 2px;
-    color: #f4dfb6;
+    margin: 0;
+    padding: 9px 14px 0 0;
+    /* długa nazwa wychodzi w lewo, zamiast się łamać */
+    flex-shrink: 0;
+    white-space: nowrap;
 
-    font-size: calc(28px * var(--font-scale, 1));
-    font-weight: bold;
-    font-style: italic;
-    text-transform: uppercase;
-    text-align: right;
-    letter-spacing: 2px;
+    color: #ffe2a0;
+
+    font-family: "Cinzel", Georgia, serif;
+    font-size: calc(32px * var(--font-scale, 1));
+    font-weight: 900;
+    line-height: 1.1;
+    letter-spacing: 1px;
+
+    /* obrys pod wypełnieniem, więc nie pogrubia ani nie zjada liter */
+    -webkit-text-stroke: 6px #1f1007;
+    paint-order: stroke fill;
 
     text-shadow:
-        1px 3px 3px #000,
-        0 0 15px #e5b35b33;
+        0 3px 4px #000,
+        0 0 14px #000c;
 }
 
 /* Grafika wynalazku */

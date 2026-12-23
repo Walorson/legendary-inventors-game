@@ -1,6 +1,8 @@
 /* Zasady gry: zwykłe funkcje bez Reacta.
    Biorą dane i zwracają nowe dane, niczego nie zmieniają w miejscu. */
 
+import { findSequences, sequencePoints } from "./sequences";
+
 let nextId = 1;
 const uniqueId = (prefix) => `${prefix}-${nextId++}`;
 
@@ -73,9 +75,29 @@ const total = (list) => list.reduce((sum, value) => sum + value, 0);
 // ulepszeniem +1 (jak każdy żeton), więc punktów wtedy nie daje.
 export const getItemPoints = (item) => (item.flipped ? 0 : (item.points ?? 0));
 
-// Za co gracz ma punkty, od najcenniejszych: karty wynalazków, żetony i wykonane zadania.
+/* Sekwencje numerów kategorii (zasady w sequences.js) */
+
+// Łańcuch działa sam, dopóki leży przodem do góry
+const activeChains = (player) =>
+  player.equipment.filter((item) => item.type === "chain" && !item.flipped);
+
+export const getCardNumbers = (player) => player.inventions.map(({ category }) => category);
+
+export const getSequences = (player) =>
+  findSequences(getCardNumbers(player), activeChains(player).length);
+
+// Co uzupełnia dany łańcuch: { number, steps } albo null.
+// Pierwszy łańcuch w ekwipunku zajmuje najniższą lukę, następny kolejną
+export function getChainFill(player, itemId) {
+  const fills = getSequences(player)
+    .flatMap((steps) => steps.filter((step) => step.chain).map(({ number }) => ({ number, steps })))
+    .sort((a, b) => a.number - b.number);
+  return fills[activeChains(player).findIndex((item) => item.id === itemId)] ?? null;
+}
+
+// Za co gracz ma punkty, od najcenniejszych: karty wynalazków, ich sekwencje, żetony i zadania.
 // Liczone z tego, co gracz ma, więc puli nie trzeba osobno zapisywać.
-//   [{ id, type: "invention" | "token" | "quest", name, points, era?, item? }]
+//   [{ id, type: "invention" | "sequence" | "token" | "quest", name, points, era?, steps?, item? }]
 export function getPointSources(player) {
   const inventions = player.inventions.map((invention) => ({
     id: `invention-${invention.id}`,
@@ -99,7 +121,14 @@ export function getPointSources(player) {
       item,
       points: getItemPoints(item),
     }));
-  return [...quests, ...inventions, ...tokens].sort((a, b) => b.points - a.points);
+  const sequences = getSequences(player).map((steps, i) => ({
+    id: `sequence-${i}`,
+    type: "sequence",
+    name: "Sekwencja",
+    steps,
+    points: sequencePoints(steps),
+  }));
+  return [...quests, ...sequences, ...inventions, ...tokens].sort((a, b) => b.points - a.points);
 }
 
 export function getPoints(player) {
@@ -109,7 +138,14 @@ export function getPoints(player) {
   const inventions = pointsOf("invention");
   const quests = pointsOf("quest");
   const tokens = pointsOf("token");
-  return { inventions, tokens, quests, total: inventions + tokens + quests };
+  const sequences = pointsOf("sequence");
+  return {
+    inventions,
+    sequences,
+    tokens,
+    quests,
+    total: inventions + sequences + tokens + quests,
+  };
 }
 
 /* ---------- Sen wynalazców ---------- */
@@ -141,8 +177,8 @@ export const wakeIfAllAsleep = (players, playerId) =>
 //   "upgrade" – na statystykę mojego wynalazcy, w każdej chwili
 //   "coffee"  – na mojego wynalazcę, tylko w mojej turze: budzi wszystkich śpiących
 //   "bonus"   – na wynalazek, tylko w mojej turze: dwa dowolne klocki
-// Odwrócony żeton to zawsze ulepszenie +1. Żetonu punktów się nie używa, wystarczy go mieć,
-// a łańcuch na razie nic nie robi (null).
+// Odwrócony żeton to zawsze ulepszenie +1. Żetonu punktów i łańcucha się nie używa:
+// działają same, dopóki się je ma (null).
 export function getItemAction(item) {
   if (getUpgradeValue(item) !== null) return "upgrade";
   if (item.type === "coffee") return "coffee";
@@ -152,10 +188,6 @@ export function getItemAction(item) {
 
 // Żetony działające tylko w turze właściciela
 export const isTurnOnlyAction = (action) => action === "coffee" || action === "bonus";
-
-// Przód żetonu bez działania (na razie łańcuch): wyświetlany na szaro
-export const isItemInactive = (item) =>
-  !item.flipped && !item.points && getItemAction(item) === null;
 
 // Ile klocków dokłada żeton "Dwa dowolne punkty wynalazku"
 export const BONUS_BLOCKS = 2;

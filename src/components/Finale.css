@@ -1,0 +1,419 @@
+/* Finał gry: podliczenie punktów i zwycięzca. Leży wewnątrz .game (kolory, kroje). */
+
+.finale,
+.finale * {
+  box-sizing: border-box;
+}
+
+.finale {
+  position: fixed;
+  z-index: 80;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 28px;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 40%, rgba(46, 28, 14, 0.95), rgba(8, 5, 3, 0.97) 75%);
+  animation: finale-fade 0.9s ease-out;
+}
+
+@keyframes finale-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.finale__next {
+  position: absolute;
+  right: 28px;
+  bottom: 24px;
+  z-index: 2;
+  padding: 11px 26px;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: calc(16px * var(--font-scale, 1));
+  font-weight: 600;
+  background: var(--plate);
+  border: 0;
+  border-radius: 99px;
+  box-shadow: inset 0 0 0 1px rgba(255, 207, 128, 0.35);
+  cursor: pointer;
+}
+
+.finale__next:hover {
+  background: #3d2b1c;
+}
+
+.finale__next:focus-visible {
+  outline: 2px solid var(--lamp);
+  outline-offset: 3px;
+}
+
+/* ---------- Podliczenie ---------- */
+
+.finale__scoring {
+  width: min(100%, 980px);
+}
+
+.finale__title {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: calc(46px * var(--font-scale, 1));
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.finale__kind {
+  margin: 8px 0 34px;
+  color: var(--lamp);
+  font-family: var(--font-display);
+  font-size: calc(26px * var(--font-scale, 1));
+  line-height: 1.2;
+  text-align: center;
+  animation: finale-kind 0.45s cubic-bezier(0.2, 1.3, 0.4, 1);
+}
+
+@keyframes finale-kind {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.92);
+  }
+}
+
+.finale__rows {
+  --row: clamp(58px, 10vh, 78px);
+
+  position: relative;
+  height: calc(var(--row) * var(--rows));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* miejsce w klasyfikacji to przesunięcie; zamiana dopiero, gdy paski urosną */
+.finale__row {
+  position: absolute;
+  inset: 0 0 auto;
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr) 84px;
+  gap: 18px;
+  align-items: center;
+  height: var(--row);
+  transform: translateY(calc(var(--rank) * 100%));
+  transition: transform 0.7s cubic-bezier(0.5, 0, 0.2, 1.15) 1.15s;
+}
+
+.finale__name {
+  overflow: hidden;
+  color: var(--player);
+  font-family: var(--font-display);
+  font-size: calc(24px * var(--font-scale, 1));
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.finale__track {
+  position: relative;
+  display: flex;
+  height: 34px;
+  /* miejsce na "+12" za najdłuższym paskiem */
+  margin-right: 56px;
+  align-items: center;
+  box-shadow: 0 0 0 1px var(--line);
+  border-radius: 6px;
+}
+
+.finale__segment {
+  flex: none;
+  height: 100%;
+  background: linear-gradient(rgba(255, 255, 255, 0.22), transparent 45%, rgba(0, 0, 0, 0.18))
+      padding-box,
+    color-mix(in oklab, var(--player), #1a0f08 var(--shade)) padding-box;
+  /* przerwa w kolorze tła między rodzajami */
+  border-right: 2px solid transparent;
+  border-radius: 5px;
+  transition: width 1s cubic-bezier(0.25, 0.7, 0.3, 1);
+}
+
+.finale__gain {
+  padding-left: 12px;
+  color: var(--text);
+  font-size: calc(22px * var(--font-scale, 1));
+  font-weight: 600;
+  white-space: nowrap;
+  animation: finale-gain 2.3s ease-out both;
+}
+
+@keyframes finale-gain {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  14% {
+    opacity: 1;
+    transform: scale(1.25);
+  }
+  24%,
+  80% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.finale__total {
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: calc(38px * var(--font-scale, 1));
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  text-align: right;
+}
+
+.finale__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 26px;
+  justify-content: center;
+  margin: 30px 0 0;
+  padding: 0;
+  color: var(--text-muted);
+  font-size: calc(15px * var(--font-scale, 1));
+  list-style: none;
+}
+
+.finale__legend li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  opacity: 0.45;
+  transition: opacity 0.4s;
+}
+
+.finale__legend .finale__legend-done {
+  opacity: 1;
+}
+
+.finale__legend li::before {
+  content: "";
+  width: 16px;
+  height: 12px;
+  background: color-mix(in oklab, #e9dcc6, #1a0f08 var(--shade));
+  border-radius: 3px;
+}
+
+/* werbel: wszystko drży coraz mocniej i gaśnie */
+.finale__scoring--drums .finale__rows,
+.finale__scoring--drums .finale__legend {
+  animation: finale-dim 2.4s ease-in forwards;
+}
+
+.finale__scoring--drums .finale__kind {
+  animation: finale-suspense 2.4s ease-in forwards;
+}
+
+@keyframes finale-dim {
+  0%,
+  35% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.12;
+  }
+}
+
+@keyframes finale-suspense {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.5);
+  }
+}
+
+/* ---------- Zwycięzca ---------- */
+
+.finale__fireworks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.finale__winner {
+  position: relative;
+  display: grid;
+  gap: 14px;
+  justify-items: center;
+  text-align: center;
+  animation: finale-slam 0.75s cubic-bezier(0.2, 1.4, 0.35, 1);
+}
+
+@keyframes finale-slam {
+  from {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+}
+
+.finale__rays {
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  left: 50%;
+  width: 160vmax;
+  height: 160vmax;
+  margin: -80vmax;
+  background: repeating-conic-gradient(rgba(255, 200, 110, 0.13) 0 9deg, transparent 9deg 20deg);
+  -webkit-mask: radial-gradient(circle, #000 8%, transparent 48%);
+  mask: radial-gradient(circle, #000 8%, transparent 48%);
+  animation: finale-spin 60s linear infinite;
+}
+
+@keyframes finale-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.finale__crown {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: calc(28px * var(--font-scale, 1));
+  line-height: 1.2;
+}
+
+.finale__crown svg {
+  width: 96px;
+  fill: var(--lamp);
+  filter: drop-shadow(0 0 18px rgba(255, 190, 90, 0.65));
+  animation: finale-crown 0.8s cubic-bezier(0.3, 1.5, 0.5, 1) 0.55s both;
+}
+
+.finale__crown-band {
+  fill: #b0722a;
+}
+
+@keyframes finale-crown {
+  from {
+    opacity: 0;
+    transform: translateY(-120px) rotate(-18deg);
+  }
+}
+
+.finale__champions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px 56px;
+  justify-content: center;
+}
+
+.finale__champion {
+  display: grid;
+  gap: 20px;
+  justify-items: center;
+}
+
+.finale__champion-name {
+  margin: 0;
+  color: var(--player);
+  font-family: var(--font-display);
+  font-size: calc(clamp(56px, 11vh, 92px) * var(--font-scale, 1));
+  font-weight: 700;
+  line-height: 1;
+  text-shadow:
+    0 4px 0 rgba(0, 0, 0, 0.55),
+    0 0 44px color-mix(in srgb, var(--player), transparent 45%);
+}
+
+.finale__portraits {
+  display: flex;
+  justify-content: center;
+}
+
+/* portrety rozkładają się w wachlarz */
+.finale__portraits figure {
+  --turn: calc((var(--i) - 1.5) * 5deg);
+
+  width: clamp(110px, 21vh, 168px);
+  margin: calc((var(--i) - 1.5) * (var(--i) - 1.5) * 5px) 5px 0;
+  padding: 7px 7px 0;
+  background: #efe2c8;
+  border-radius: 5px;
+  box-shadow:
+    0 0 0 3px var(--player),
+    0 14px 30px rgba(0, 0, 0, 0.6);
+  transform: rotate(var(--turn));
+  animation: finale-fan 0.7s cubic-bezier(0.2, 1.3, 0.4, 1) calc(0.35s + var(--i) * 0.12s) both;
+}
+
+@keyframes finale-fan {
+  from {
+    opacity: 0;
+    transform: translateY(90px) rotate(0deg);
+  }
+}
+
+.finale__portraits img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  object-position: 50% 20%;
+}
+
+.finale__portraits figcaption {
+  display: grid;
+  min-height: 38px;
+  color: #3a2614;
+  font-family: var(--font-body);
+  font-size: calc(13px * var(--font-scale, 1));
+  font-weight: 600;
+  line-height: 1.15;
+  place-items: center;
+}
+
+.finale__champion-points {
+  --points-size: clamp(76px, 13vh, 104px);
+
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  color: var(--text);
+  font-size: calc(22px * var(--font-scale, 1));
+  font-weight: 500;
+}
+
+.finale__winner--draw .finale__champion-name {
+  font-size: calc(48px * var(--font-scale, 1));
+}
+
+.finale__winner--draw .finale__portraits figure {
+  width: 84px;
+}
+
+.finale__winner--draw .finale__portraits figcaption {
+  display: none;
+}
+
+.finale__winner--draw .finale__portraits figure {
+  padding-bottom: 7px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .finale,
+  .finale * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -1,0 +1,360 @@
+/* Ekran końcowy. Korzysta z kolorów, krojów i tła .game. */
+
+.end-screen,
+.end-screen * {
+  box-sizing: border-box;
+}
+
+.game.end-screen {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  padding: 20px clamp(20px, 2.4vw, 44px);
+  overflow-y: auto;
+  animation: end-screen-in 0.8s ease-out;
+}
+
+@keyframes end-screen-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.end-screen__header {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.end-screen__title {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: calc(34px * var(--font-scale, 1));
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: 0;
+}
+
+.end-screen__winner {
+  margin: 2px 0 0;
+  color: var(--lamp);
+  font-size: calc(18px * var(--font-scale, 1));
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.end-screen__actions {
+  display: flex;
+  gap: 10px;
+}
+
+.end-screen__actions button {
+  padding: 12px 26px;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: calc(17px * var(--font-scale, 1));
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--plate);
+  border: 0;
+  border-radius: 99px;
+  cursor: pointer;
+}
+
+.end-screen__actions button:hover {
+  background: #3d2b1c;
+}
+
+.end-screen__actions .end-screen__primary {
+  color: var(--ink);
+  background: var(--brass);
+}
+
+.end-screen__actions .end-screen__primary:hover {
+  background: var(--lamp);
+}
+
+.end-screen :is(button, select, .end-chart__plot):focus-visible {
+  outline: 2px solid var(--lamp);
+  outline-offset: 3px;
+}
+
+.end-screen__panel {
+  padding: 14px 18px;
+  background: var(--panel);
+  border-radius: var(--radius);
+}
+
+/* ---------- Tabela ---------- */
+
+.end-screen__table {
+  width: 100%;
+  table-layout: fixed;
+  color: var(--text);
+  font-size: calc(17px * var(--font-scale, 1));
+  line-height: 1.2;
+  border-collapse: collapse;
+}
+
+.end-screen__table thead th {
+  padding: 0 8px 8px;
+  color: var(--text-muted);
+  font-size: calc(14px * var(--font-scale, 1));
+  font-weight: 500;
+  vertical-align: bottom;
+}
+
+.end-screen__table :is(td, th) {
+  text-align: right;
+}
+
+.end-screen__table :is(td, th):nth-child(-n + 2) {
+  text-align: left;
+}
+
+.end-screen__table th:first-child {
+  width: 84px;
+}
+
+.end-screen__table th:nth-child(2) {
+  width: 15%;
+}
+
+.end-screen__table tbody :is(td, th) {
+  padding: 8px;
+  font-variant-numeric: tabular-nums;
+  border-top: 1px solid var(--line);
+}
+
+.end-screen__table tbody th {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.end-screen__place {
+  font-weight: 600;
+}
+
+.end-screen__total {
+  font-size: calc(21px * var(--font-scale, 1));
+  font-weight: 600;
+}
+
+.end-screen__best {
+  color: var(--lamp);
+  font-weight: 600;
+}
+
+.end-screen__key {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 9px;
+  background: var(--player);
+  border-radius: 50%;
+}
+
+/* ---------- Wykresy ---------- */
+
+.end-screen__charts {
+  display: grid;
+  flex: 1 0 250px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.end-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+
+.end-chart h2 {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  height: 32px;
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: calc(17px * var(--font-scale, 1));
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.end-chart select {
+  min-width: 0;
+  height: 32px;
+  padding: 0 8px;
+  color: var(--text);
+  font: inherit;
+  background: var(--plate);
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.end-chart__plot {
+  position: relative;
+  flex: 1;
+  min-height: 150px;
+  border-radius: 6px;
+}
+
+.end-chart__plot svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+
+.end-chart__grid {
+  stroke: #3a2b1e;
+  stroke-width: 1;
+}
+
+.end-chart__cross {
+  stroke: var(--text-muted);
+  stroke-width: 1;
+}
+
+.end-chart__tick {
+  fill: var(--text-muted);
+  font-size: calc(13px * var(--font-scale, 1));
+  font-variant-numeric: tabular-nums;
+}
+
+.end-chart__line {
+  fill: none;
+  stroke: var(--player);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  animation: end-chart-draw 1.4s ease-out 0.3s backwards;
+}
+
+@keyframes end-chart-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+.end-chart__dot {
+  fill: var(--player);
+  stroke: var(--panel);
+  stroke-width: 2;
+}
+
+.end-chart__value {
+  fill: var(--text);
+  font-size: calc(14px * var(--font-scale, 1));
+  font-weight: 600;
+}
+
+.end-chart__place {
+  fill: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.end-chart__bar {
+  fill: var(--player);
+  transform-origin: bottom;
+  transform-box: fill-box;
+  animation: end-chart-grow 0.7s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+}
+
+@keyframes end-chart-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+.end-chart__cap {
+  fill: var(--text);
+  font-size: calc(12px * var(--font-scale, 1));
+  font-weight: 500;
+}
+
+.end-chart__faded {
+  opacity: 0.45;
+}
+
+.end-chart__tooltip {
+  position: absolute;
+  z-index: 2;
+  top: 4px;
+  display: grid;
+  gap: 4px;
+  padding: 10px 14px;
+  color: var(--text-muted);
+  font-size: calc(14px * var(--font-scale, 1));
+  line-height: 1.25;
+  white-space: nowrap;
+  background: var(--plate);
+  border-radius: 10px;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+}
+
+.end-chart__tooltip :is(strong, b) {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.end-chart__tooltip span::before {
+  content: "";
+  display: inline-block;
+  width: 14px;
+  height: 3px;
+  margin-right: 8px;
+  vertical-align: middle;
+  background: var(--player);
+  border-radius: 2px;
+}
+
+/* te same dane dla czytników ekranu */
+.end-chart__table {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.end-screen__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 26px;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  color: var(--text);
+  font-size: calc(15px * var(--font-scale, 1));
+  line-height: 1.3;
+  list-style: none;
+}
+
+@media (max-width: 1000px) {
+  .end-screen__charts {
+    flex: none;
+    grid-template-columns: 1fr;
+  }
+
+  .end-chart__plot {
+    min-height: 220px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .end-screen,
+  .end-chart__line,
+  .end-chart__bar {
+    animation: none;
+  }
+}

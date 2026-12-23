@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { ChainStatus } from "./ChainHint";
 import ItemToken from "./ItemToken";
 import { FLIPPED_UPGRADE, getItemAction, getItemLabel, getItemPoints } from "./gameLogic";
 
@@ -12,6 +13,22 @@ const HINTS = {
 const POINTS_HINT =
   "Punkty liczą się same, dopóki masz ten żeton. Odwrócony na ulepszenie przestaje je dawać.";
 
+// Opis działania żetonu
+function itemHint(item, chainFill) {
+  if (getItemPoints(item) > 0) return POINTS_HINT;
+  if (item.type === "chain" && !item.flipped) {
+    return (
+      <>
+        <ChainStatus fill={chainFill} />
+        <span className="game-item-menu__note">
+          Działa sam. Odwrócony na ulepszenie wypada z sekwencji.
+        </span>
+      </>
+    );
+  }
+  return HINTS[getItemAction(item)];
+}
+
 const WIDTH = 280;
 const MARGIN = 12;
 
@@ -19,7 +36,8 @@ const MARGIN = 12;
 // Żetonów używa się przeciągając je, więc nie ma tu przycisku "Użyj".
 // Zamyka się kliknięciem obok, Escape albo zmianą rozmiaru okna.
 // Widzi je tylko gracz, który kliknął; gra w tym czasie się nie zatrzymuje.
-export default function ItemMenu({ item, anchor, onFlip, onClose }) {
+// chainFill: co uzupełnia łańcuch (getChainFill)
+export default function ItemMenu({ item, chainFill, anchor, onFlip, onClose }) {
   const menuRef = useRef(null);
 
   // Fokus na przycisk odwracania po otwarciu
@@ -83,13 +101,7 @@ export default function ItemMenu({ item, anchor, onFlip, onClose }) {
         </div>
       </div>
 
-      <p className="game-item-menu__side">
-        {getItemPoints(item) > 0
-          ? POINTS_HINT
-          : (HINTS[getItemAction(item)] ?? "Ten żeton na razie nie ma działania.")}
-      </p>
-
-
+      <p className="game-item-menu__side">{itemHint(item, chainFill)}</p>
 
       <button type="button" className="game-item-menu__flip" onClick={onFlip}>
         {item.flipped ? "Odwróć na przód" : `Odwróć na ulepszenie +${FLIPPED_UPGRADE}`}

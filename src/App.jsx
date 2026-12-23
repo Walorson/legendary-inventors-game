@@ -11,6 +11,9 @@ function App() {
     // ustawienia rozgrywki z panelu tworzenia gry: { teams, bots, eras, botLevel }
     const [setup, setSetup] = useState(null);
 
+    // numer rozgrywki: "Zagraj ponownie" zaczyna nową grę od zera
+    const [gameNumber, setGameNumber] = useState(0);
+
     const startGame = (chosen) => {
         setSetup(chosen);
         setScreen("game");
@@ -19,7 +22,16 @@ function App() {
     if (screen === "splash") {
         return <SplashScreen title="Legendarni Wynalazcy" onEnter={() => setScreen("menu")} />;
     }
-    if (screen === "game") return <Game {...setup} />;
+    if (screen === "game") {
+        return (
+            <Game
+                key={gameNumber}
+                {...setup}
+                onReplay={() => setGameNumber((n) => n + 1)}
+                onExit={() => setScreen("menu")}
+            />
+        );
+    }
     return <MainMenu onPlay={startGame} />;
 
 }

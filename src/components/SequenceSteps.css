@@ -1,0 +1,122 @@
+/* Sekwencje numerów 0–9. Leży wewnątrz .game, więc korzysta z jej kolorów i krojów. */
+
+.sequence {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.sequence__step {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 24px;
+  height: 26px;
+  padding: 0 6px;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: calc(15px * var(--font-scale, 1));
+  font-weight: 700;
+  line-height: 1;
+  background: var(--lamp);
+  border-radius: 6px;
+}
+
+/* łańcuch zamiast karty */
+.sequence__step--chain {
+  color: var(--lamp);
+  background: var(--socket);
+  box-shadow: inset 0 0 0 2px var(--lamp);
+}
+
+.sequence__step--mark {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.sequence__step img {
+  width: 14px;
+  height: 14px;
+}
+
+/* ---------- Pasek 0–9 ---------- */
+
+.sequence-track {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sequence-track__cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+  box-sizing: border-box;
+  padding: 7px 0 5px;
+  color: var(--text-muted);
+  font-family: var(--font-display);
+  font-size: calc(16px * var(--font-scale, 1));
+  font-weight: 700;
+  line-height: 1;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+}
+
+.sequence-track__cell img {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+
+/* ikony kategorii są czarne */
+.sequence-track__icon {
+  filter: invert(1);
+  opacity: 0.35;
+}
+
+/* mam kartę, ale nie wchodzi do sekwencji */
+.sequence-track__cell--owned {
+  color: var(--text);
+  background: var(--socket);
+  border: 1px solid var(--text-muted);
+}
+
+.sequence-track__cell--owned .sequence-track__icon {
+  opacity: 1;
+}
+
+.sequence-track__cell--scored {
+  color: var(--ink);
+  background: var(--lamp);
+  border-color: var(--lamp);
+}
+
+.sequence-track__cell--scored .sequence-track__icon {
+  filter: none;
+}
+
+.sequence-track__cell--chain {
+  color: var(--lamp);
+  background: var(--socket);
+  border: 2px solid var(--lamp);
+  padding: 6px 0 4px;
+}
+
+.sequence-track__count {
+  position: absolute;
+  top: -7px;
+  right: -4px;
+  padding: 2px 5px;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: calc(11px * var(--font-scale, 1));
+  background: var(--text);
+  border-radius: 99px;
+}

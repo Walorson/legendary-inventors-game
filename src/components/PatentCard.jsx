@@ -1,20 +1,38 @@
-import { eraLabel, inventionTitle } from "./gameLogic";
+import { eraLabel, inventionPoints, inventionTitle } from "./gameLogic";
 import "./PatentCard.css";
 
 // Numer patentu wyliczony z id, żeby był zawsze ten sam dla danego wynalazku
 const serialOf = (id) =>
   String([...String(id)].reduce((sum, ch) => (sum * 31 + ch.charCodeAt(0)) % 9000, 7) + 1000);
 
-// Złota plakietka patentu: nazwa, epoka i wynalazca.
+// Tytuł zawija się między członami i nigdy nie jest ucinany. Gdy najdłuższy człon ma więcej
+// znaków, niż mieści się w linii, czcionka lekko maleje (--fit w PatentCard.css)
+const fitText = (text, maxLetters) => {
+  const longest = Math.max(...String(text).split(/\s+/).map((word) => word.length));
+  return { "--fit": Math.min(1, maxLetters / longest) };
+};
+
+// Złota plakietka patentu: nazwa, epoka, wynalazca i wyryte punkty zwycięstwa za kartę.
 // Wielkość bierze z rodzica (szerokość 100%, proporcje 8:5).
 // `withBack` dokłada rewers, potrzebny przy obracaniu w podglądzie.
 export default function PatentCard({ invention, withBack = false, bodyStyle }) {
+  const title = inventionTitle(invention);
+  const points = inventionPoints(invention);
+  const inventor = invention.inventedBy ?? invention.patentedBy ?? "?";
+
   return (
     <span className="patent">
       <span className="patent__body" style={bodyStyle}>
         <span className="patent__face patent__face--front">
+          <span className="patent__points" role="img" aria-label={`Punkty zwycięstwa: ${points}`}>
+            <span className="patent__points-value" aria-hidden="true">
+              {points}
+            </span>
+          </span>
           <span className="patent__eyebrow">Patent</span>
-          <span className="patent__name">{inventionTitle(invention)}</span>
+          <span className="patent__name" style={fitText(title, 13)}>
+            {title}
+          </span>
           <span className="patent__rule" />
           <span className="patent__meta">
             <span className="patent__field">
@@ -23,7 +41,7 @@ export default function PatentCard({ invention, withBack = false, bodyStyle }) {
             </span>
             <span className="patent__field">
               <span className="patent__label">Wynaleziono przez</span>
-              <span className="patent__value">{invention.inventedBy ?? invention.patentedBy ?? "?"}</span>
+              <span className="patent__value">{inventor}</span>
             </span>
           </span>
           <span className="patent__shine" />

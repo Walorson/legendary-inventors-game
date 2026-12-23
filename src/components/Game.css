@@ -594,7 +594,8 @@
 }
 
 .game-opponent--open .game-player__header {
-  padding-right: calc(25% - 4px);
+  /* do krawędzi przycisku zostaje tyle samo, ile odstępu za nazwą */
+  padding-right: calc(25% + 3px);
   /* nagłówek sięga pod przycisk, więc wynalazcy zaczynają się dopiero niżej */
   min-height: 42px;
 }
@@ -634,6 +635,11 @@
   border-radius: 99px;
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--brass) 55%, transparent);
   cursor: pointer;
+}
+
+/* karty po lewej: w połowie drogi między nazwą a przyciskiem "Rozwiń"/"Zwiń" */
+.game-opponent .game-points {
+  margin-right: auto;
 }
 
 /* duży panel: łatwo trafić, bo jest na to miejsce */
@@ -708,6 +714,7 @@
 
 .game-inventors {
   display: grid;
+  position: relative;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-template-rows: repeat(2, minmax(0, 1fr));
   gap: 12px;
@@ -919,6 +926,11 @@ button.game-token__inner:focus-visible,
   line-height: 1.3;
 }
 
+.game-item-menu__note {
+  display: block;
+  margin-top: 8px;
+}
+
 .game-item-menu__question {
   margin: 0;
   color: var(--text);
@@ -1060,7 +1072,7 @@ button.game-board__slot {
 .game-board__rewards {
   --badge-ring: var(--panel);
   /* większy od żetonów, których się używa */
-  --points-size: 156px;
+  --points-size: 124px;
 
   position: absolute;
   z-index: 10; /* nad wszystkimi warstwami karty */
@@ -1361,13 +1373,6 @@ body.is-dragging-item * {
   filter:
     drop-shadow(0 0 10px var(--player))
     drop-shadow(0 0 22px color-mix(in srgb, var(--player) 60%, transparent));
-}
-
-/* ---------- Żetony bez działania (łańcuch) ---------- */
-
-.game-token--inactive .game-token__face:not(.game-token__face--back) {
-  filter: grayscale(1) brightness(0.65);
-  opacity: 0.7;
 }
 
 /* ---------- Odrzucone: poświata gracza, który użył żetonu ---------- */
@@ -2058,11 +2063,19 @@ body.is-dragging-item * {
   bottom: 14px;
 }
 
-/* rozwinięta albo ściśnięta karta: mniejszy, żeby nie zasłaniał portretów i liczników */
-.game-opponent--open .game-player__leonardo {
+/* rozwinięta karta: mały, w przerwie między czterema portretami */
+.game-inventors__leonardo {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 5;
+  display: flex;
+  pointer-events: none;
+  translate: -50% -50%;
   scale: 0.65;
 }
 
+/* ściśnięta karta: mniejszy, żeby nie zasłaniał liczników */
 .game-opponents--squeezed .game-opponent:not(.game-opponent--open) .game-player__leonardo {
   bottom: 4px;
   scale: 0.75;

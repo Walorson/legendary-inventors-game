@@ -22,6 +22,7 @@ import {
   getContribution,
   getItemAction,
   getPickOrder,
+  getPoints,
   getQuest,
   getShares,
   getUpgradeValue,
@@ -45,6 +46,9 @@ const MISTAKE = {
   reward: 0.4, // przypadkowa nagroda, nawet gdy leży karta z punktami
 };
 const errs = (level, kind) => level === "easy" && Math.random() < MISTAKE[kind];
+// Jak często (0–1) bot przy danej decyzji w ogóle myśli o sekwencji numerów
+const SEQUENCE_FOCUS = { easy: 0.2, hard: 0.35 };
+const thinksOfSequence = (level) => Math.random() < SEQUENCE_FOCUS[level];
 const randomOf = (list) => list[Math.floor(Math.random() * list.length)] ?? null;
 
 const sum = (list) => list.reduce((total, value) => total + value, 0);
@@ -59,6 +63,42 @@ const best = (list, score) => {
   }
   return top;
 };
+
+/* ---------- Sekwencje ---------- */
+
+// O ile urosłyby punkty za sekwencje z tą kartą albo z tym żetonem (łańcuchem)
+// Pierwsze 0 samo nic nie daje, ale otwiera sekwencję, więc też ma dla bota wartość
+const FIRST_ZERO = 0.5;
+
+function sequenceGain(player, { invention, item }) {
+  const after = {
+    ...player,
+    inventions: invention ? [...player.inventions, invention] : player.inventions,
+    equipment: item ? [...player.equipment, item] : player.equipment,
+  };
+  const gain = getPoints(after).sequences - getPoints(player).sequences;
+  const opens =
+    invention?.category === 0 && player.inventions.every(({ category }) => category !== 0);
+  return opens ? Math.max(gain, FIRST_ZERO) : gain;
+}
+
+// Ile punktów bot straci bez tego łańcucha (0, gdy lukę przejmie drugi łańcuch)
+const pointsHeld = (player, item) =>
+  getPoints(player).total -
+  getPoints({ ...player, equipment: player.equipment.filter(({ id }) => id !== item.id) }).total;
+
+// Zachęta do wynalazku pasującego do sekwencji: mniej więcej jeden dodatkowy klocek
+// za punkt, najwyżej dwa, więc nie przebija dobrego ruchu
+const sequenceBonus = (player) => {
+  const cache = new Map();
+  return (invention) => {
+    if (!cache.has(invention.id)) {
+      cache.set(invention.id, Math.min(sequenceGain(player, { invention }), 2) * 10);
+    }
+    return cache.get(invention.id);
+  };
+};
+const noBonus = () => 0;
 
 /* ---------- Udziały ---------- */
 
@@ -133,9 +173,11 @@ const placements = (player, board) =>
         .map((invention) => ({ invention, inventor }))
     );
 
-const greedyPlacement = (player, board) =>
-  best(placements(player, board), (option) =>
-    scorePlacement({ ...option, player, rivals: [], level: "easy" })
+const greedyPlacement = (player, board, bonus = noBonus) =>
+  best(
+    placements(player, board),
+    (option) =>
+      scorePlacement({ ...option, player, rivals: [], level: "easy" }) + bonus(option.invention)
   );
 
 /* ---------- Przewidywanie (trudny) ---------- */
@@ -180,11 +222,15 @@ function playout(players, board, playerId, first) {
 
 function bestPlacement({ player, players, board, level }) {
   if (errs(level, "placement")) return randomOf(placements(player, board));
-  if (level !== "hard") return greedyPlacement(player, board);
+  const bonus = thinksOfSequence(level) ? sequenceBonus(player) : noBonus;
+  if (level !== "hard") return greedyPlacement(player, board, bonus);
 
   const rivals = players.filter((other) => other.id !== player.id);
   const candidates = placements(player, board)
-    .map((option) => ({ option, score: scorePlacement({ ...option, player, rivals, level }) }))
+    .map((option) => ({
+      option,
+      score: scorePlacement({ ...option, player, rivals, level }) + bonus(option.invention),
+    }))
     .sort((a, b) => b.score - a.score)
     .slice(0, CANDIDATES);
   return (
@@ -250,6 +296,10 @@ const worthKeeping = (player, value, state) =>
     )
   );
 
+// Ulepszenie to dopiero krok do punktów z zadania, a łańcuch daje je od razu i może jeszcze
+// zyskać. Bot odwraca go więc tylko wtedy, gdy ulepszenie jest warte wyraźnie więcej.
+const CHAIN_RESERVE = 2;
+
 function upgradeMove(player, state) {
   // najpierw żeton, który da najwięcej
   const move = best(
@@ -268,13 +318,14 @@ function upgradeMove(player, state) {
     };
   }
 
-  // Przodem nieprzydatny (łańcuch, za wysokie ulepszenie albo jego duplikat): odwraca na +1
+  // Przodem nieprzydatny (za wysokie ulepszenie albo jego duplikat): odwraca na +1
   if (!bestUpgrade(player, FLIPPED_UPGRADE, state)) return null;
   // żeton punktów poświęca tylko wtedy, gdy ulepszenie da mu więcej niż te punkty
   const gain = bestUpgrade(player, FLIPPED_UPGRADE, state).worth;
   const spare = player.equipment.find((item) => {
     if (item.flipped) return false;
     if (item.points) return gain > item.points;
+    if (item.type === "chain") return gain > pointsHeld(player, item) + CHAIN_RESERVE;
     const action = getItemAction(item);
     if (action !== "upgrade") return action === null;
     const duplicate = player.equipment.some(
@@ -386,10 +437,14 @@ export function chooseBotReward({ player, round, board, eraInventions, level }) 
   const free = round.rewards.filter((reward) => round.picks[reward.id] === undefined);
   if (errs(level, "reward")) return randomOf(free).id;
   const state = { board, eraInventions, level };
+  // czasem dolicza też to, ile nagroda wniesie do sekwencji
+  const extra = thinksOfSequence(level) ? (gain) => sequenceGain(player, gain) : noBonus;
 
   const score = (reward) => {
-    if (reward.type === "invention") return level === "hard" ? inventionPoints(reward.invention) + 1 : 100;
-    if (level !== "hard") return Math.random();
+    if (reward.type === "invention") {
+      return (level === "hard" ? inventionPoints(reward.invention) + 1 : 100) + extra(reward);
+    }
+    if (level !== "hard") return Math.random() + extra(reward);
     const action = getItemAction(reward.item);
     // żeton punktów: tyle, ile jest wart
     if (reward.item.points) return reward.item.points;
@@ -397,7 +452,7 @@ export function chooseBotReward({ player, round, board, eraInventions, level }) 
     if (action === "coffee") return 0.6;
     // ulepszenie: przodem albo odwrócone na +1
     const flipped = bestUpgrade(player, FLIPPED_UPGRADE, state)?.worth ?? 0;
-    if (action !== "upgrade") return flipped;
+    if (action !== "upgrade") return Math.max(flipped, extra(reward));
     const front = bestUpgrade(player, getUpgradeValue(reward.item), state)?.worth ?? 0;
     return Math.max(front, flipped, 0.1);
   };

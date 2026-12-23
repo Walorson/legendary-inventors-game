@@ -1,13 +1,15 @@
 import { useEffect, useRef } from "react";
 import ItemToken from "./ItemToken";
 import PointsToken from "./PointsToken";
-import { eraLabel, getPointSources, getPoints } from "./gameLogic";
+import { SequenceSteps, SequenceTrack } from "./SequenceSteps";
+import { eraLabel, getCardNumbers, getPointSources, getPoints, getSequences } from "./gameLogic";
 import "./PointsDialog.css";
 
 // Skąd są punkty: podpis po prawej stronie wiersza
 const kindLabel = ({ type, era }) => {
   if (type === "quest") return "Oświecenie";
   if (type === "token") return "Żeton";
+  if (type === "sequence") return "Sekwencja";
   return `Karta · ${eraLabel(era)}`;
 };
 
@@ -15,9 +17,10 @@ const kindLabel = ({ type, era }) => {
 export default function PointsDialog({ player, onClose }) {
   const closeRef = useRef(null);
   const sources = getPointSources(player);
-  const { inventions, tokens, quests, total } = getPoints(player);
+  const { inventions, sequences, tokens, quests, total } = getPoints(player);
   const groups = [
-    { label: "Karty wynalazków", points: inventions },
+    { label: "Karty", points: inventions },
+    { label: "Sekwencje", points: sequences },
     { label: "Żetony", points: tokens },
     { label: "Zadania", points: quests },
   ];
@@ -65,10 +68,18 @@ export default function PointsDialog({ player, onClose }) {
           ))}
         </dl>
 
+        <section className="points-dialog__sequences">
+          <SequenceTrack cards={getCardNumbers(player)} sequences={getSequences(player)} />
+          <p className="points-dialog__hint">
+            Sekwencja numerów z kart wynalazków zaczyna się od 0 i daje tyle punktów, ile
+            wynosi jej ostatni numer.
+          </p>
+        </section>
+
         {sources.length === 0 ? (
           <p className="points-dialog__empty">
-            Jeszcze bez punktów. Dają je karty wynalazków, żetony punktów i wykonane zadania
-            naukowców.
+            Jeszcze bez punktów. Dają je karty wynalazków, ich sekwencje, żetony punktów i
+            wykonane zadania naukowców.
           </p>
         ) : (
           <ul className="points-dialog__list" tabIndex={0} aria-label="Za co są punkty">
@@ -79,7 +90,9 @@ export default function PointsDialog({ player, onClose }) {
                 ) : (
                   <PointsToken points={source.points} />
                 )}
-                <span className="points-dialog__name">{source.name}</span>
+                <span className="points-dialog__name">
+                  {source.steps ? <SequenceSteps steps={source.steps} /> : source.name}
+                </span>
                 <span className="points-dialog__kind">{kindLabel(source)}</span>
               </li>
             ))}

@@ -33,8 +33,9 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1.6cqw;
-  padding: 7cqw 9cqw;
+  gap: 1.3cqw;
+  /* u góry więcej: długi tytuł nie wchodzi na zębatkę z punktami */
+  padding: 9cqw 6cqw 6cqw;
   overflow: hidden;
   color: var(--gold-ink);
   text-align: center;
@@ -66,6 +67,39 @@
   pointer-events: none;
 }
 
+/* punkty zwycięstwa za kartę: zębatka wyryta w złocie, w prawym górnym rogu */
+.patent__points {
+  position: absolute;
+  top: 5.4cqw;
+  right: 5.4cqw;
+  display: grid;
+  place-items: center;
+  width: 13cqw;
+  height: 13cqw;
+  /* jasna krawędź od dołu i ciemna od góry: światło wpada w wyrytą bruzdę */
+  filter:
+    drop-shadow(0 0.3cqw 0 rgba(255, 243, 205, 0.8))
+    drop-shadow(0 -0.25cqw 0 rgba(70, 38, 0, 0.55));
+}
+
+.patent__points::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(160deg, #6b4511, #9a6a22);
+  -webkit-mask: var(--cog) center / contain no-repeat;
+  mask: var(--cog) center / contain no-repeat;
+}
+
+.patent__points-value {
+  position: relative;
+  color: #fbe6ac;
+  font-family: var(--font-display, serif);
+  font-size: 7.4cqw;
+  font-weight: 700;
+  line-height: 1;
+}
+
 .patent__eyebrow {
   display: flex;
   align-items: center;
@@ -91,18 +125,15 @@
 }
 
 .patent__name {
-  display: -webkit-box;
   max-width: 100%;
-  overflow: hidden;
+  text-wrap: balance;
   font-family: var(--font-display, serif);
-  font-size: calc(8.6cqw * var(--font-scale, 1));
+  font-size: calc(8.6cqw * var(--fit, 1) * var(--font-scale, 1));
   font-weight: 700;
   line-height: 1.08;
   text-shadow:
     0 0.25cqw 0 rgba(255, 243, 205, 0.7),
     0 -0.15cqw 0 rgba(80, 45, 0, 0.35);
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
 }
 
 .patent__rule {
@@ -114,7 +145,8 @@
 
 .patent__meta {
   display: flex;
-  gap: 9cqw;
+  gap: 5cqw;
+  justify-content: center;
 }
 
 .patent__field {
@@ -130,17 +162,17 @@
   font-size: calc(2.7cqw * var(--font-scale, 1));
   font-weight: 600;
   line-height: 1;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
   text-transform: uppercase;
 }
 
 .patent__value {
-  max-width: 36cqw;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  max-width: 46cqw;
+  text-wrap: balance;
   font-family: var(--font-display, serif);
-  font-size: calc(4.6cqw * var(--font-scale, 1));
+  /* epoka i wynalazca zawsze tej samej wielkości; mieści się nawet "Skłodowska-Curie" */
+  font-size: calc(4.2cqw * var(--font-scale, 1));
   font-weight: 700;
   line-height: 1.15;
   text-shadow: 0 0.2cqw 0 rgba(255, 243, 205, 0.6);
@@ -166,6 +198,7 @@
 
 .patent__face--back {
   gap: 1.2cqw;
+  padding: 6cqw;
   background:
     var(--rivet) 2.2cqw 2.2cqw / 3cqw 3cqw no-repeat,
     var(--rivet) calc(100% - 2.2cqw) 2.2cqw / 3cqw 3cqw no-repeat,

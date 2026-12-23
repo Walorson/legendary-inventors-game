@@ -24,6 +24,8 @@ import {
   flipItem,
   spendItem,
   placeBlocks,
+  getContribution,
+  contributionSize,
   isInventionComplete,
   buildSlots,
   inventionTitle,
@@ -39,6 +41,7 @@ import {
   emptySlots,
   leftoverRewards,
   upgradableStats,
+  getChainFill,
   getPoints,
   inventionPoints,
   isEnlightened,
@@ -48,6 +51,9 @@ import {
   seatName,
 } from "./gameLogic";
 import { chooseBotReward, decideBotMove } from "./botLogic";
+import { addToTally, createTally, snapshotEra } from "./gameStats";
+import Finale from "./Finale";
+import EndScreen from "./EndScreen";
 import EraTrack from "./EraTrack";
 import Workbench from "./Workbench";
 import useItemDrag from "./useItemDrag";
@@ -59,6 +65,7 @@ import WakeDialog from "./WakeDialog";
 import TeamIntro from "./TeamIntro";
 import { SOUNDS, playEffect, playVoices } from "../sounds";
 import { createMusicPlayer } from "../music";
+import ChainHint from "./ChainHint";
 import Gramophone from "./Gramophone";
 import GameBackdrop, { EntranceFire } from "./GameBackdrop";
 import GameEffects, { RestBanner } from "./GameEffects";
@@ -99,7 +106,7 @@ const ITEMS = [
     icon: anyPointsIcon,
     badge: "×2",
   },
-  { type: "chain", name: "Przedłużenie ciągu wynalazków", icon: chainIcon },
+  { type: "chain", name: "Łańcuch sekwencji", icon: chainIcon },
   { type: "points-1", name: "Żeton: 1 punkt zwycięstwa", icon: pointsIcon, points: 1 },
   { type: "points-2", name: "Żeton: 2 punkty zwycięstwa", icon: pointsIcon, points: 2 },
   { type: "points-3", name: "Żeton: 3 punkty zwycięstwa", icon: pointsIcon, points: 3 },
@@ -168,6 +175,8 @@ const dealTiming = (entrance) => {
 };
 // Ile ms po wyrzuceniu ostatniego wynalazku ery zaczyna się następna
 const NEXT_ERA_DELAY = 1700;
+// Przed finałem dłużej, żeby ostatnie nagrody zdążyły dolecieć do graczy
+const FINALE_DELAY = 3400;
 
 // Kłęby kurzu wzbijane przez uderzenie karty: [x %, y %, rozmiar, kierunek x, kierunek y]
 const DUST_PUFFS = [
@@ -255,7 +264,7 @@ function dropFor(hover, inventor) {
 
 // droppable: można tu upuszczać żetony; dropHover: nad którym wynalazcą jest żeton
 // waking: id wynalazców, którzy właśnie się budzą
-function Inventors({ player, droppable = false, dropHover, waking = [], onOpen }) {
+function Inventors({ player, droppable = false, dropHover, waking = [], onOpen, leonardo = false }) {
   return (
     <div className="game-inventors" data-drop-inventors={droppable ? "" : undefined}>
       {player.inventors.map((inventor) => (
@@ -269,13 +278,18 @@ function Inventors({ player, droppable = false, dropHover, waking = [], onOpen }
           />
         </div>
       ))}
+      {leonardo && (
+        <span className="game-inventors__leonardo">
+          <LeonardoBadge size={40} />
+        </span>
+      )}
     </div>
   );
 }
 
 // fresh: id dopiero co zdobytych (podświetlone), arriving: id, które jeszcze lecą
 function Equipment({
-  items,
+  player,
   onItemClick,
   openItemId,
   canDrag,
@@ -285,30 +299,47 @@ function Equipment({
   arriving = [],
   onSeen,
 }) {
+  // Najechany łańcuch: { id, element }; dymek pokazuje, co uzupełnia
+  const [hint, setHint] = useState(null);
+  const items = player.equipment;
   if (items.length === 0) {
     return <p className="game-equipment__empty">Brak przedmiotów</p>;
   }
 
+  const isChain = (item) => item.type === "chain" && !item.flipped;
+  // otwarte okienko żetonu mówi to samo, więc dymek znika
+  const hinted = items.find(
+    (item) => item.id === hint?.id && isChain(item) && item.id !== openItemId
+  );
+
   return (
-    <ul className="game-equipment" aria-label="Przedmioty">
-      {items.map((item) => (
-        <ItemToken
-          item={item}
-          key={item.id}
-          isOpen={item.id === openItemId}
-          onClick={onItemClick && ((element) => onItemClick(item, element))}
-          onDragStart={
-            onItemDragStart && canDrag?.(item)
-              ? (event) => onItemDragStart(item, event)
-              : undefined
-          }
-          isDragging={item.id === draggingId}
-          isFresh={fresh.includes(item.id)}
-          isArriving={arriving.includes(item.id)}
-          onSeen={() => onSeen?.(item.id)}
-        />
-      ))}
-    </ul>
+    <>
+      <ul className="game-equipment" aria-label="Przedmioty">
+        {items.map((item) => (
+          <ItemToken
+            item={item}
+            key={item.id}
+            isOpen={item.id === openItemId}
+            onClick={onItemClick && ((element) => onItemClick(item, element))}
+            onDragStart={
+              onItemDragStart && canDrag?.(item)
+                ? (event) => onItemDragStart(item, event)
+                : undefined
+            }
+            isDragging={item.id === draggingId}
+            isFresh={fresh.includes(item.id)}
+            isArriving={arriving.includes(item.id)}
+            onSeen={() => onSeen?.(item.id)}
+            onHover={
+              isChain(item)
+                ? (element) => setHint(element && { id: item.id, element })
+                : undefined
+            }
+          />
+        ))}
+      </ul>
+      {hinted && <ChainHint element={hint.element} fill={getChainFill(player, hinted.id)} />}
+    </>
   );
 }
 
@@ -391,7 +422,7 @@ function EquipmentTabs({
       </div>
       {tab === "items" ? (
         <Equipment
-          items={player.equipment}
+          player={player}
           onItemClick={onItemClick}
           openItemId={openItemId}
           {...drag}
@@ -482,6 +513,7 @@ function MyPanel({
       {menuItem && !drag.draggingId && (
         <ItemMenu
           item={menuItem}
+          chainFill={getChainFill(player, menuItem.id)}
           anchor={menu}
           onClose={closeMenu}
           onFlip={() => onFlipItem(menuItem.id)}
@@ -581,10 +613,20 @@ function OpponentCard({
         .filter(Boolean)
         .join(" ")}
     >
-      <PlayerHeader player={player} leonardo={leonardo} onOpenPoints={onOpenPoints} />
+      {/* rozwinięta karta: Leonardo przenosi się między portrety, bo w nagłówku nie ma miejsca */}
+      <PlayerHeader
+        player={player}
+        leonardo={leonardo && !isOpen}
+        onOpenPoints={onOpenPoints}
+      />
       {isOpen && (
         <div className="game-opponent__details" id={detailsId}>
-          <Inventors player={player} waking={waking} onOpen={onOpenInventor} />
+          <Inventors
+            player={player}
+            waking={waking}
+            onOpen={onOpenInventor}
+            leonardo={leonardo}
+          />
           <EquipmentTabs player={player} compact onOpenPatent={onOpenPatent} />
         </div>
       )}
@@ -686,7 +728,8 @@ const coffeeOf = (player) => player.equipment.find((item) => getItemAction(item)
 // teams: drużyna każdego gracza; bots: czy na danym miejscu gra bot (pierwszy to człowiek);
 // eras: numery er w rozgrywce, rosnąco; botLevel: "easy" | "hard", wspólny dla wszystkich botów
 // Gdy ludzi jest kilku (hotseat), po lewej są wszyscy, a po prawej ten, kto ma turę.
-export default function Game({ teams, bots, eras, botLevel }) {
+// onReplay: jeszcze raz z tymi samymi ustawieniami, onExit: do menu głównego (oba z ekranu końcowego)
+export default function Game({ teams, bots, eras, botLevel, onReplay, onExit }) {
   const [players, setPlayers] = useState(() => createPlayers(teams, bots));
   const [currentIndex, setCurrentIndex] = useState(0);
   // Losowanie raz, przy wejściu do gry. Ukończony wynalazek zostawia puste pole (null).
@@ -793,6 +836,14 @@ export default function Game({ teams, bots, eras, botLevel }) {
   const [eraEnding, setEraEnding] = useState(false);
   const tableClosed = eraEnding || board.every((invention) => invention === null);
 
+  // Statystyki do podsumowania: liczniki od początku gry i stan po każdej skończonej erze
+  const [tally, setTally] = useState(() => createTally(players));
+  const [rounds, setRounds] = useState([]);
+  const count = (playerId, key, amount) =>
+    setTally((current) => addToTally(current, playerId, key, amount));
+  // Koniec gry: null, "show" (podliczenie i zwycięzca) albo "end" (ekran końcowy)
+  const [finale, setFinale] = useState(null);
+
   // Ile ery już za nami (0–1). Ostatni wynalazek nie powstaje, tylko trafia do śmietnika,
   // więc do pełna wystarczą wszystkie oprócz niego.
   const eraSize = Math.min(BOARD_SIZE, eraPool(era).length);
@@ -800,15 +851,34 @@ export default function Game({ teams, bots, eras, botLevel }) {
   const eraProgress = Math.min(1, invented / Math.max(1, eraSize - 1));
 
   // Następna z wybranych er: nowe wynalazki z jej puli spadają na stół.
-  // Po ostatniej erze stół zostaje pusty.
-  const startNextEra = (current) => {
-    const next = eras[eras.indexOf(current) + 1];
+  const startNextEra = (next) => {
     setEraEnding(false);
-    if (next === undefined) return;
     setEra(next);
     setBoard(dealEra(next));
     setDeal({ key: Date.now(), entrance: false });
   };
+
+  // Era się skończyła: zapisuje jej statystyki, a potem kolejna era albo finał
+  const [eraOver, setEraOver] = useState(false);
+  const closeEra = useEffectEvent(() => {
+    setEraOver(false);
+    setRounds([...rounds, snapshotEra(era, players, tally)]);
+    const next = eras[eras.indexOf(era) + 1];
+    if (next !== undefined) {
+      startNextEra(next);
+      return;
+    }
+    // otwarte podglądy nie mogą zasłaniać finału
+    setPreview(null);
+    setInventorPreviewId(null);
+    setPointsOwnerId(null);
+    setFinale("show");
+  });
+  useEffect(() => {
+    if (!eraOver) return undefined;
+    const timer = setTimeout(closeEra, 0);
+    return () => clearTimeout(timer);
+  }, [eraOver]);
 
   // Muzyka: ambient, dopóki pierwsze karty nie leżą na stole, potem playlista tej gry.
   // Kolejne ery już jej nie przerywają.
@@ -821,6 +891,14 @@ export default function Game({ teams, bots, eras, botLevel }) {
   useEffect(() => {
     if (!showIntro && !dealing) music.openPlaylist();
   }, [showIntro, dealing, music]);
+
+  // Fanfary grają same, a na ekranie końcowym wraca spokojny ambient
+  const quietMusic = useCallback(() => music.fadeOut(), [music]);
+  const showEndScreen = useCallback(() => {
+    setFinale("end");
+    music.stop();
+    music.start();
+  }, [music]);
 
   // Dźwięk klikania przycisków w trakcie gry (po prezentacji drużyn).
   // Przyciski z własnym dźwiękiem (np. karta wynalazku) mają atrybut data-own-sound.
@@ -948,6 +1026,7 @@ export default function Game({ teams, bots, eras, botLevel }) {
     const inventor = invention.lastInventors?.[finisherId] ?? null;
     const done = { ...invention, inventedBy: inventor?.name ?? player.name };
     setLeonardoId(finisherId);
+    count(finisherId, "finished");
     setBurst({ invention: done, player, inventor });
     setRewardRound({ ...startRewardRound(done, finisherId, players), endsTurn });
   };
@@ -963,6 +1042,8 @@ export default function Game({ teams, bots, eras, botLevel }) {
           : entry
     );
     const invention = nextBoard.find((item) => item?.id === inventionId);
+    const before = board.find((item) => item?.id === inventionId);
+    count(activePlayerId, "blocks", contributionSize(getContribution(before, inventor.stats)));
     setBoard(nextBoard);
     setOpenInventionId(null);
     // użyty wynalazca idzie spać (płytka się obraca)
@@ -1041,9 +1122,14 @@ export default function Game({ teams, bots, eras, botLevel }) {
         setTimeout(() => setBoard((current) => removeFromBoard(current, invention.id)), discardAt);
         crumpleToDiscard({ kind: "invention", invention }, discardAt);
       });
-      setTimeout(() => startNextEra(era), discardAt + NEXT_ERA_DELAY);
+      setTimeout(
+        () => setEraOver(true),
+        discardAt + (era === eras.at(-1) ? FINALE_DELAY : NEXT_ERA_DELAY)
+      );
     }
-    if (turnEnds) endTurn();
+    // po ostatnim wynalazku ostatniej ery nikt już nie zaczyna tury
+    const gameEnds = left.length <= 1 && era === eras.at(-1);
+    if (turnEnds && !gameEnds) endTurn();
   };
 
   const updateRound = (round) => {
@@ -1056,6 +1142,7 @@ export default function Game({ teams, bots, eras, botLevel }) {
   // Zużyty żeton znika z ekwipunku i (zgnieciony) leci do odrzuconych z kolorem gracza
   const spendPlayerItem = (player, item, delay = 0) => {
     setPlayers((current) => spendItem(current, player.id, item.id));
+    count(player.id, "items");
     crumpleToDiscard({ kind: "item", item, color: player.color }, delay);
   };
 
@@ -1097,6 +1184,7 @@ export default function Game({ teams, bots, eras, botLevel }) {
     const invention = nextBoard.find((entry) => entry?.id === inventionId);
     setBoard(nextBoard);
     setBonus(null);
+    count(player.id, "blocks", contributionSize(contribution));
     spendPlayerItem(player, item);
     if (isInventionComplete(invention)) completeInvention(invention, player.id, false);
   };
@@ -1164,6 +1252,7 @@ export default function Game({ teams, bots, eras, botLevel }) {
     setPlayers((current) =>
       spendItem(upgradeInventor(current, player.id, inventorId, statIndex), player.id, item.id)
     );
+    count(player.id, "items");
     // żeton zostaje zapieczętowany w wynalazcy, a potem pojawia się w odrzuconych
     playEffect(SOUNDS.inventorUpgrade);
     addEffect({
@@ -1228,6 +1317,7 @@ export default function Game({ teams, bots, eras, botLevel }) {
       dealing ||
       bonus ||
       wakeOffer ||
+      finale ||
       restingId !== null
   );
 
@@ -1351,6 +1441,9 @@ export default function Game({ teams, bots, eras, botLevel }) {
     }));
 
   if (showIntro) return <TeamIntro players={players} onDone={endIntro} />;
+  if (finale === "end") {
+    return <EndScreen players={players} rounds={rounds} onReplay={onReplay} onExit={onExit} />;
+  }
 
   return (
     <div className={`game ${deal?.entrance ? "game--entering" : ""}`} ref={gameRef}>
@@ -1576,6 +1669,15 @@ export default function Game({ teams, bots, eras, botLevel }) {
           onTakeAll={() =>
             updateRound(takeAllRewards(rewardRound, currentPickerId))
           }
+        />
+      )}
+
+      {finale === "show" && (
+        <Finale
+          players={players}
+          result={rounds.at(-1)}
+          onWinner={quietMusic}
+          onDone={showEndScreen}
         />
       )}
 

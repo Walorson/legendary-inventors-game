@@ -1,4 +1,4 @@
-import { effectsVolumeFactor, getSettings, subscribeSettings, volumeFactor } from "./settings";
+import { effectsVolumeFactor } from "./settings";
 import wakingUp from "./assets/sounds/waking-up.mp3";
 import puttingBlocks from "./assets/sounds/putting-blocks.mp3";
 import menuHover from "./assets/sounds/menu-hover.mp3";
@@ -8,8 +8,6 @@ import inventorSleep from "./assets/sounds/inventor-sleep.mp3";
 import inventionOpening from "./assets/sounds/invention-opening.mp3";
 import inventionFinish from "./assets/sounds/invention-finish.mp3";
 import gameButton from "./assets/sounds/game-button.mp3";
-import gameAmbient from "./assets/sounds/game-ambient.mp3";
-import gameAmbient2 from "./assets/sounds/game-ambient-2.mp3";
 import cardSlam from "./assets/sounds/card-slam.mp3";
 import fireIntro from "./assets/sounds/fire-intro.mp3";
 import eraStart from "./assets/sounds/era-start.mp3";
@@ -19,7 +17,7 @@ import scream2 from "./assets/sounds/screams/scream2.mp3";
 import scream3 from "./assets/sounds/screams/scream3.mp3";
 import { FEMALE_INVENTORS } from "./data/teams";
 
-/* Dźwięki gry. Efekty biorą głośność z Opcje → Efekty, ambient z Opcje → Muzyka. */
+/* Dźwięki gry, z głośnością z Opcje → Efekty. Muzyka w trakcie gry: music.js. */
 
 // Ustawienia każdego efektu:
 //   volume: względna głośność, start: od której sekundy nagrania (pomija ciszę na początku),
@@ -106,7 +104,7 @@ const VOICES = {
 
 const voiceGroup = (name) => (FEMALE_INVENTORS.has(name) ? "female" : "male");
 
-const shuffled = (list) => {
+export const shuffled = (list) => {
   const copy = [...list];
   for (let i = copy.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -137,44 +135,4 @@ export function playVoices(names, { start = 0, gap = 260, jitter = 140 } = {}) {
     const delay = start + i * gap + Math.random() * jitter;
     setTimeout(() => playEffect({ url }), delay);
   });
-}
-
-/* ---------- Ambient w grze ---------- */
-
-// Dwa nagrania na zmianę, w kółko, o połowę ciszej niż muzyka
-const AMBIENT_TRACKS = [gameAmbient, gameAmbient2];
-const AMBIENT_VOLUME = 0.5;
-
-// Włącza ambient; zwraca funkcję, która go wyłącza. Głośność śledzi suwak Muzyka.
-export function startAmbient() {
-  const audio = new Audio();
-  let track = 0;
-  const level = () => AMBIENT_VOLUME * volumeFactor();
-
-  const play = () => {
-    audio.src = AMBIENT_TRACKS[track];
-    audio.volume = level();
-    if (getSettings().volume > 0) audio.play().catch(() => {});
-  };
-  const next = () => {
-    track = (track + 1) % AMBIENT_TRACKS.length;
-    play();
-  };
-  audio.addEventListener("ended", next);
-  play();
-
-  // zmiana głośności w trakcie gry (lub wyciszenie i ponowne włączenie)
-  const unsubscribe = subscribeSettings(() => {
-    audio.volume = level();
-    if (level() === 0) audio.pause();
-    else if (audio.paused) audio.play().catch(() => {});
-  });
-
-  return () => {
-    unsubscribe();
-    audio.removeEventListener("ended", next);
-    audio.pause();
-    audio.removeAttribute("src");
-    audio.load();
-  };
 }

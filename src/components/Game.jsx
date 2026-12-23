@@ -55,7 +55,9 @@ import BonusBlocksDialog from "./BonusBlocksDialog";
 import CrumpledBlueprint from "./CrumpledBlueprint";
 import WakeDialog from "./WakeDialog";
 import TeamIntro from "./TeamIntro";
-import { SOUNDS, playEffect, playVoices, startAmbient } from "../sounds";
+import { SOUNDS, playEffect, playVoices } from "../sounds";
+import { createMusicPlayer } from "../music";
+import Gramophone from "./Gramophone";
 import GameBackdrop, { EntranceFire } from "./GameBackdrop";
 import GameEffects, { RestBanner } from "./GameEffects";
 import "./Game.css";
@@ -820,21 +822,29 @@ export default function Game({ teams, eras, botLevel }) {
     setDeal({ key: Date.now(), entrance: false });
   };
 
-  // Dźwięki w trakcie gry (po prezentacji drużyn): ambient w pętli i klikanie przycisków.
+  // Muzyka: ambient, dopóki pierwsze karty nie leżą na stole, potem playlista tej gry.
+  // Kolejne ery już jej nie przerywają.
+  const [music] = useState(createMusicPlayer);
+  useEffect(() => {
+    if (showIntro) return undefined;
+    music.start();
+    return () => music.stop();
+  }, [showIntro, music]);
+  useEffect(() => {
+    if (!showIntro && !dealing) music.openPlaylist();
+  }, [showIntro, dealing, music]);
+
+  // Dźwięk klikania przycisków w trakcie gry (po prezentacji drużyn).
   // Przyciski z własnym dźwiękiem (np. karta wynalazku) mają atrybut data-own-sound.
   useEffect(() => {
     if (showIntro) return undefined;
-    const stopAmbient = startAmbient();
     const onClick = (event) => {
       const button = event.target.closest?.('button, [role="button"]');
       if (!button || button.disabled || button.closest("[data-own-sound]")) return;
       playEffect(SOUNDS.gameButton);
     };
     document.addEventListener("click", onClick);
-    return () => {
-      stopAmbient();
-      document.removeEventListener("click", onClick);
-    };
+    return () => document.removeEventListener("click", onClick);
   }, [showIntro]);
 
   const activePlayerId = players[currentIndex].id;
@@ -1465,6 +1475,7 @@ export default function Game({ teams, eras, botLevel }) {
             })}
           </div>
         </section>
+        <Gramophone music={music} />
       </main>
 
       <aside className="game__side" aria-label="Twój gracz">

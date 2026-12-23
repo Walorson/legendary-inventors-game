@@ -1227,6 +1227,9 @@ button.game-board__slot--bot {
 /* ---------- Odrzucone elementy ---------- */
 
 .game-discard {
+  /* w tym samym rzędzie po prawej stoi gramofon (Gramophone.css) */
+  grid-row: 3;
+  grid-column: 1;
   display: flex;
   flex-direction: column;
   gap: 10px;

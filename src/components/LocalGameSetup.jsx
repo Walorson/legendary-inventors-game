@@ -4,7 +4,7 @@ import { eraLabel, resolveTeams } from "./gameLogic";
 import { BOT_LEVELS } from "./botLogic";
 import { ERAS, PLAYABLE_ERAS } from "../data/inventions";
 import { TEAMS, TEAM_LABELS } from "../data/teams";
-import { quality } from "../images";
+import { portraitOf, quality } from "../images";
 import "./team-themes.css";
 import "./LocalGameSetup.css";
 
@@ -19,13 +19,6 @@ const PLAYER_COUNTS = Array.from({ length: TEAMS.length - MIN_PLAYERS + 1 }, (_,
 }));
 
 const RANDOM = "random";
-
-const portraits = import.meta.glob("../assets/inventors/**/*.jpg", {
-  eager: true,
-  import: "default",
-});
-const portraitOf = (name) =>
-  portraits[Object.keys(portraits).find((path) => path.endsWith(`/${name.toLowerCase()}.jpg`))];
 
 // Kto należy do drużyny: cztery małe portrety, a przy losowej znaki zapytania
 function TeamFaces({ team }) {

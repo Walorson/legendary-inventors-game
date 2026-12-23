@@ -5,12 +5,12 @@ import background from "../assets/menu/menu-background.jpg";
 import backgroundScary from "../assets/menu/menu-background-scary.jpg";
 import backgroundScary2 from "../assets/menu/menu-background-scary2.jpg";
 import menuMusic from "../assets/menu/menu-music.mp3";
-import { FONT_SIZES, GRAPHICS, setSetting, useSettings, volumeFactor } from "../settings";
+import { DEFAULT_SETTINGS, setSetting, useSettings, volumeFactor } from "../settings";
 import { quality } from "../images";
-import SettingsPreview from "./SettingsPreview";
+import OptionsScreen from "./OptionsScreen";
 import LocalGameSetup from "./LocalGameSetup";
-import { Choice, MenuButton } from "./MenuControls";
-import { SOUNDS, playEffect } from "../sounds";
+import Biographies from "./Biographies";
+import { MenuButton } from "./MenuControls";
 
 /* ---------- Do uzupełnienia ---------- */
 
@@ -31,7 +31,6 @@ const EXIT_DURATION = 900; // tyle samo co --exit-time w MainMenu.css
 const MUSIC_VOLUME = 0.55;
 
 const STORAGE = { glitch: "menu-glitch" };
-const DEFAULT_VOLUME = 80;
 
 // Straszne warianty tła; przy dużym glitchu losuje się jeden z nich
 const SCARY_BACKGROUNDS = [backgroundScary, backgroundScary2];
@@ -339,55 +338,22 @@ function Title({ text }) {
   );
 }
 
-function Switch({ checked, onChange, children }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      className="main-menu__switch"
-      onClick={onChange}
-    >
-      {children}
-    </button>
-  );
-}
-
-// Suwak głośności 0–100%; onCommit: po puszczeniu suwaka (myszką albo klawiszem)
-function VolumeSlider({ label, value, onChange, onCommit }) {
-  return (
-    <label className="main-menu__slider">
-      <span className="main-menu__setting-label">
-        {label} <output>{value === 0 ? "wyciszone" : `${value}%`}</output>
-      </span>
-      <input
-        type="range"
-        min="0"
-        max="100"
-        step="5"
-        value={value}
-        onChange={(event) => onChange(Number(event.target.value))}
-        onPointerUp={onCommit}
-        onKeyUp={onCommit}
-      />
-    </label>
-  );
-}
-
 /* ---------- Menu główne ---------- */
 
 export default function MainMenu({ onPlay }) {
-  const [view, setView] = useState("main"); // "main" | "create" | "local" | "options" | "authors"
+  const [view, setView] = useState("main"); // "main" | "create" | "local" | "bios" | "options" | "authors"
   const [glitchEnabled, setGlitchEnabled] = useState(() =>
     readSetting(STORAGE.glitch, !prefersReducedMotion())
   );
   // ustawienia utworzonej gry; gdy już są, menu gaśnie i włącza się gra
   const [setup, setSetup] = useState(null);
   const isLeaving = setup !== null;
+  // widoki na cały ekran, zamiast tytułu i panelu
+  const isFullScreen = view === "bios" || view === "options";
   const settings = useSettings();
   // wyciszenie = głośność 0; przycisk w rogu przywraca poprzednią głośność
   const musicEnabled = settings.volume > 0;
-  const [lastVolume, setLastVolume] = useState(settings.volume || DEFAULT_VOLUME);
+  const [lastVolume, setLastVolume] = useState(settings.volume || DEFAULT_SETTINGS.volume);
 
   const glitch = useGlitch(glitchEnabled && !isLeaving);
   useMenuMusic(musicEnabled, isLeaving, settings.volume);
@@ -399,16 +365,16 @@ export default function MainMenu({ onPlay }) {
     return () => clearTimeout(timer);
   }, [setup, onPlay]);
 
-  const toggleGlitch = () => {
-    setGlitchEnabled(!glitchEnabled);
-    saveSetting(STORAGE.glitch, !glitchEnabled);
+  const changeGlitch = (enabled) => {
+    setGlitchEnabled(enabled);
+    saveSetting(STORAGE.glitch, enabled);
   };
 
   const toggleMusic = () => {
     if (musicEnabled) {
       setLastVolume(settings.volume);
       setSetting("volume", 0);
-    } else setSetting("volume", lastVolume || DEFAULT_VOLUME);
+    } else setSetting("volume", lastVolume || DEFAULT_SETTINGS.volume);
   };
 
   return (
@@ -444,10 +410,22 @@ export default function MainMenu({ onPlay }) {
       <div className="main-menu__tv" aria-hidden="true" />
       <CameraOverlay glitch={glitch} />
 
+      {/* życiorysy i opcje zajmują cały ekran zamiast tytułu i panelu */}
+      {view === "bios" && <Biographies onBack={() => setView("main")} />}
+
+      {view === "options" && (
+        <OptionsScreen
+          glitch={glitchEnabled}
+          defaultGlitch={!prefersReducedMotion()}
+          onGlitchChange={changeGlitch}
+          onBack={() => setView("main")}
+        />
+      )}
+
       <div
+        hidden={isFullScreen}
         className={[
           "main-menu__content",
-          view === "options" && "main-menu__content--wide",
           view === "local" && "main-menu__content--wide main-menu__content--setup",
         ]
           .filter(Boolean)
@@ -461,6 +439,7 @@ export default function MainMenu({ onPlay }) {
               <MenuButton primary onClick={() => setView("create")}>
                 Stwórz grę
               </MenuButton>
+              <MenuButton onClick={() => setView("bios")}>Życiorysy</MenuButton>
               <MenuButton onClick={() => setView("options")}>Opcje</MenuButton>
               <MenuButton onClick={() => setView("authors")}>Autorzy</MenuButton>
             </nav>
@@ -490,44 +469,6 @@ export default function MainMenu({ onPlay }) {
             />
           )}
 
-          {view === "options" && (
-            <section className="main-menu__view">
-              <h2 className="main-menu__heading">Opcje</h2>
-              <div className="main-menu__options">
-                <VolumeSlider
-                  label="Muzyka"
-                  value={settings.volume}
-                  onChange={(value) => setSetting("volume", value)}
-                />
-                <VolumeSlider
-                  label="Efekty"
-                  value={settings.effectsVolume}
-                  onChange={(value) => setSetting("effectsVolume", value)}
-                  // po puszczeniu suwaka słychać próbkę efektu w nowej głośności
-                  onCommit={() => playEffect(SOUNDS.itemGet, { maxDuration: 1200, fade: 500 })}
-                />
-                <Choice
-                  label="Grafika"
-                  options={GRAPHICS}
-                  value={settings.graphics}
-                  onChange={(value) => setSetting("graphics", value)}
-                />
-                <Choice
-                  label="Rozmiar czcionki"
-                  options={FONT_SIZES}
-                  value={settings.fontSize}
-                  onChange={(value) => setSetting("fontSize", value)}
-                />
-                <Switch checked={glitchEnabled} onChange={toggleGlitch}>
-                  Zakłócenia i straszny obraz
-                </Switch>
-              </div>
-              <MenuButton autoFocus onClick={() => setView("main")}>
-                Wróć
-              </MenuButton>
-            </section>
-          )}
-
           {view === "authors" && (
             <section className="main-menu__view">
               <h2 className="main-menu__heading">Autorzy</h2>
@@ -543,13 +484,6 @@ export default function MainMenu({ onPlay }) {
           )}
         </main>
       </div>
-
-      {/* w opcjach: po prawej podgląd, jak ustawienia wyglądają na elementach gry */}
-      {view === "options" && (
-        <div className="main-menu__preview">
-          <SettingsPreview />
-        </div>
-      )}
 
       <button
         type="button"

@@ -1,0 +1,109 @@
+import { useEffect } from "react";
+import { DEFAULT_SETTINGS, FONT_SIZES, GRAPHICS, setSetting, useSettings } from "../settings";
+import { SOUNDS, playEffect } from "../sounds";
+import { Choice, MenuButton } from "./MenuControls";
+import SettingsPreview from "./SettingsPreview";
+
+/* Opcje w menu głównym (style w MainMenu.css). Każda zmiana działa i zapisuje się od razu. */
+
+function Switch({ checked, onChange, children }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      className="main-menu__switch"
+      onClick={onChange}
+    >
+      {children}
+    </button>
+  );
+}
+
+// Suwak głośności 0–100%; onCommit: po puszczeniu suwaka (myszką albo klawiszem)
+function VolumeSlider({ label, value, onChange, onCommit }) {
+  return (
+    <label className="main-menu__slider">
+      <span className="main-menu__setting-label">
+        {label} <output>{value === 0 ? "wyciszone" : `${value}%`}</output>
+      </span>
+      <input
+        type="range"
+        min="0"
+        max="100"
+        step="5"
+        value={value}
+        onChange={(event) => onChange(Number(event.target.value))}
+        onPointerUp={onCommit}
+        onKeyUp={onCommit}
+      />
+    </label>
+  );
+}
+
+// glitch: zakłócenia obrazu, jedyne ustawienie trzymane w MainMenu
+export default function OptionsScreen({ glitch, defaultGlitch, onGlitchChange, onBack }) {
+  const settings = useSettings();
+  const isDefault =
+    glitch === defaultGlitch &&
+    Object.entries(DEFAULT_SETTINGS).every(([key, value]) => settings[key] === value);
+
+  const restoreDefaults = () => {
+    Object.entries(DEFAULT_SETTINGS).forEach(([key, value]) => setSetting(key, value));
+    onGlitchChange(defaultGlitch);
+  };
+
+  useEffect(() => {
+    const onKey = (event) => {
+      if (event.key === "Escape") onBack();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onBack]);
+
+  return (
+    <main className="main-menu__settings menu-screen">
+      <h1 className="menu-screen__heading">Opcje</h1>
+      <section className="main-menu__settings-panel" aria-label="Ustawienia">
+        <div className="main-menu__options">
+          <VolumeSlider
+            label="Muzyka"
+            value={settings.volume}
+            onChange={(value) => setSetting("volume", value)}
+          />
+          <VolumeSlider
+            label="Efekty"
+            value={settings.effectsVolume}
+            onChange={(value) => setSetting("effectsVolume", value)}
+            // po puszczeniu suwaka słychać próbkę efektu w nowej głośności
+            onCommit={() => playEffect(SOUNDS.itemGet, { maxDuration: 1200, fade: 500 })}
+          />
+          <Choice
+            label="Grafika"
+            options={GRAPHICS}
+            value={settings.graphics}
+            onChange={(value) => setSetting("graphics", value)}
+          />
+          <Choice
+            label="Rozmiar czcionki"
+            options={FONT_SIZES}
+            value={settings.fontSize}
+            onChange={(value) => setSetting("fontSize", value)}
+          />
+          <Switch checked={glitch} onChange={() => onGlitchChange(!glitch)}>
+            Zakłócenia i straszny obraz
+          </Switch>
+        </div>
+        <div className="main-menu__settings-actions">
+          <MenuButton disabled={isDefault} onClick={restoreDefaults}>
+            Przywróć domyślne
+          </MenuButton>
+          <MenuButton autoFocus onClick={onBack}>
+            Wróć
+          </MenuButton>
+        </div>
+      </section>
+      <SettingsPreview />
+    </main>
+  );
+}

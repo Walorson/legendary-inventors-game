@@ -21,7 +21,7 @@ export const GRAPHICS = [
 ];
 
 // volume: muzyka, effectsVolume: dźwięki w grze (np. budzenie wynalazców)
-const DEFAULTS = { volume: 80, effectsVolume: 40, fontSize: "medium", graphics: "high" };
+export const DEFAULT_SETTINGS = { volume: 80, effectsVolume: 40, fontSize: "medium", graphics: "high" };
 const KEYS = {
   volume: "game-volume",
   effectsVolume: "game-effects-volume",
@@ -55,10 +55,10 @@ migrate();
 const isPercent = (v) => /^\d+$/.test(v) && Number(v) <= 100;
 
 let settings = {
-  volume: read("volume", DEFAULTS.volume, isPercent),
-  effectsVolume: read("effectsVolume", DEFAULTS.effectsVolume, isPercent),
-  fontSize: read("fontSize", DEFAULTS.fontSize, (v) => FONT_SIZES.some((f) => f.value === v)),
-  graphics: read("graphics", DEFAULTS.graphics, (v) => GRAPHICS.some((g) => g.value === v)),
+  volume: read("volume", DEFAULT_SETTINGS.volume, isPercent),
+  effectsVolume: read("effectsVolume", DEFAULT_SETTINGS.effectsVolume, isPercent),
+  fontSize: read("fontSize", DEFAULT_SETTINGS.fontSize, (v) => FONT_SIZES.some((f) => f.value === v)),
+  graphics: read("graphics", DEFAULT_SETTINGS.graphics, (v) => GRAPHICS.some((g) => g.value === v)),
 };
 
 const listeners = new Set();

@@ -313,6 +313,10 @@
   width: min(100%, 560px);
 }
 
+.main-menu__content[hidden] {
+  display: none;
+}
+
 /* tytuł czcionką z kamery, z lekką poświatą jak na kineskopie */
 .main-menu__title {
   position: relative;
@@ -623,46 +627,129 @@
   outline-offset: 1px;
 }
 
-/* opcje: szerszy panel, ustawienia w dwóch kolumnach zamiast jedno pod drugim */
+/* szerszy panel tworzenia gry */
 .main-menu__content--wide {
   width: min(100%, 640px);
-}
-
-/* podgląd ustawień po prawej stronie ekranu */
-.main-menu__preview {
-  position: relative;
-  z-index: 2;
-  flex: none;
-  width: clamp(300px, 28vw, 420px);
-  margin-left: auto;
-  padding-left: 32px;
-}
-
-.main-menu--leaving .main-menu__preview {
-  opacity: 0;
-  transition: opacity 0.4s;
-}
-
-@media (max-width: 1000px) {
-  .main-menu__preview {
-    display: none;
-  }
 }
 
 .main-menu__content--wide .main-menu__panel {
   width: 100%;
 }
 
-.main-menu__options {
+/* ---------- Okno na cały ekran: opcje i życiorysy ---------- */
+
+/* przyciemnia tło menu; nad i pod treścią zostają napisy kamery */
+.menu-screen {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px 32px;
-  align-items: center;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 14px clamp(20px, 2.6vw, 48px);
+  padding: clamp(60px, 9vh, 96px) clamp(24px, 5vw, 100px) clamp(56px, 8vh, 84px);
+  background: linear-gradient(90deg, rgba(5, 7, 10, 0.86), rgba(5, 7, 10, 0.62));
+  animation: menu-screen-in 0.35s ease-out;
 }
 
-@media (max-width: 700px) {
-  .main-menu__options {
+@keyframes menu-screen-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.menu-screen__heading {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-family: var(--font-osd);
+  font-size: calc(clamp(44px, 4.6vw, 76px) * var(--font-scale, 1));
+  font-weight: 400;
+  line-height: 0.9;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-shadow:
+    2px 0 rgba(255, 40, 60, 0.35),
+    -2px 0 rgba(40, 220, 255, 0.35);
+}
+
+/* opcje: ustawienia po lewej, duży podgląd po prawej */
+.main-menu__settings {
+  grid-template-columns: clamp(320px, 31vw, 480px) minmax(0, 1fr);
+}
+
+.main-menu__settings-panel {
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  gap: 16px;
+  max-height: 100%;
+  padding: 18px 24px;
+  overflow-y: auto;
+  background: var(--panel);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 18px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+.main-menu__settings-actions {
+  display: grid;
+  flex: none;
+  gap: 10px;
+}
+
+.main-menu__settings-actions .main-menu__button {
+  height: 50px;
+  padding: 0 8px 0 42px;
+  font-size: calc(15px * var(--font-scale, 1));
+  letter-spacing: 0.06em;
+}
+
+.main-menu__settings-actions .main-menu__button::before {
+  left: 14px;
+  width: 18px;
+  height: 18px;
+}
+
+.main-menu__options {
+  display: grid;
+  gap: clamp(4px, 1.6vh, 18px);
+}
+
+@media (max-width: 800px) {
+  .menu-screen {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  .main-menu__settings {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .main-menu__settings .settings-preview {
+    display: none;
+  }
+}
+
+/* niskie okno: ciaśniej, żeby opcje mieściły się bez przewijania */
+@media (max-height: 760px) {
+  .main-menu__settings-panel {
+    gap: 8px;
+    padding: 8px 20px;
+  }
+
+  .main-menu__settings-panel :is(.main-menu__slider, .main-menu__choice, .main-menu__switch) {
+    padding: 2px 0;
+  }
+
+  .main-menu__options {
+    gap: 6px;
+  }
+
+  .main-menu__settings-actions {
+    gap: 8px;
+  }
+
+  .main-menu__settings-actions .main-menu__button {
+    height: 38px;
   }
 }
 
@@ -963,6 +1050,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .menu-screen,
   .main-menu__scene,
   .main-menu__bg,
   .main-menu__lightning,

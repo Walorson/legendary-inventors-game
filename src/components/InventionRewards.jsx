@@ -15,7 +15,7 @@ function RewardContent({ reward }) {
             <InventionCard invention={reward.invention} />
           </FitBox>
           <span className="rewards__points">
-            <PointsToken points={inventionPoints(reward.invention)} />
+            <PointsToken points={inventionPoints(reward.invention)} label="Punkty za kartę" />
           </span>
         </span>
         <span className="rewards__caption">Karta wynalazku</span>

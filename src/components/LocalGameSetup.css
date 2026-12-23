@@ -70,7 +70,7 @@
 
 .setup__seat {
   display: grid;
-  grid-template-columns: 4.2em minmax(0, 1fr) auto;
+  grid-template-columns: 6.2em minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px;
   height: 46px;
@@ -83,8 +83,35 @@
   white-space: nowrap;
 }
 
-.setup__seat:first-of-type .setup__who {
+/* bot albo gracz: kliknięcie zamienia jednego na drugiego */
+.setup__who--toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 36px;
+  padding: 0 8px;
+  font: inherit;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.setup__who--toggle::after {
+  content: "⇄";
+  opacity: 0.7;
+}
+
+.setup__who--toggle:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.setup__who--human {
   color: var(--lamp);
+}
+
+.setup__bot-level[inert] {
+  opacity: 0.4;
 }
 
 .setup__seat select {
@@ -107,6 +134,7 @@
 }
 
 .setup__seat select:focus-visible,
+.setup__who--toggle:focus-visible,
 .setup__era input:focus-visible {
   outline: 2px solid var(--spark);
   outline-offset: 2px;

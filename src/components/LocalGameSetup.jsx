@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Choice, MenuButton } from "./MenuControls";
-import { eraLabel, resolveTeams } from "./gameLogic";
+import { eraLabel, resolveTeams, seatName } from "./gameLogic";
 import { BOT_LEVELS } from "./botLogic";
 import { ERAS, PLAYABLE_ERAS } from "../data/inventions";
 import { TEAMS, TEAM_LABELS } from "../data/teams";
@@ -8,7 +8,9 @@ import { portraitOf, quality } from "../images";
 import "./team-themes.css";
 import "./LocalGameSetup.css";
 
-/* Panel tworzenia gry lokalnej: liczba graczy, drużyna każdego z nich, poziom botów i ery.
+/* Panel tworzenia gry: liczba graczy, drużyna każdego z nich, poziom botów i ery.
+   Pierwsze miejsce to zawsze człowiek; każde następne to bot albo kolejny gracz przy tym
+   samym ekranie (hotseat), zmienia się je kliknięciem w nazwę.
    Drużyny się nie powtarzają, więc graczy może być najwyżej tyle, ile drużyn. */
 
 const MIN_PLAYERS = 2;
@@ -48,13 +50,19 @@ function TeamFaces({ team }) {
   );
 }
 
-// onStart({ teams, eras, botLevel }): drużyny w kolejności graczy (pierwszy to ja), ery rosnąco
+// onStart({ teams, bots, eras, botLevel }): drużyny w kolejności graczy, bots: czy na danym
+// miejscu gra bot, ery rosnąco
 export default function LocalGameSetup({ disabled, onStart, onBack }) {
   const [count, setCount] = useState(DEFAULT_PLAYERS);
   // drużyna każdego miejsca przy stole, null = losowa
   const [choices, setChoices] = useState(() => TEAMS.map(() => null));
   const [eras, setEras] = useState(PLAYABLE_ERAS);
   const [botLevel, setBotLevel] = useState("easy");
+  // na których miejscach grają boty
+  const [bots, setBots] = useState(() => TEAMS.map((_, seat) => seat > 0));
+  const activeBots = bots.slice(0, count);
+  const toggleBot = (seat) =>
+    setBots((current) => current.map((bot, i) => (i === seat ? !bot : bot)));
   const active = choices.slice(0, count);
 
   // Mniej graczy: ci, którzy odpadli, oddają swoje drużyny
@@ -91,12 +99,15 @@ export default function LocalGameSetup({ disabled, onStart, onBack }) {
             value={count}
             onChange={changeCount}
           />
-          <Choice
-            label="Poziom botów"
-            options={BOT_LEVELS}
-            value={botLevel}
-            onChange={setBotLevel}
-          />
+          {/* bez botów przygasa, ale zostaje na miejscu, żeby panel nie skakał */}
+          <div className="setup__bot-level" inert={!activeBots.includes(true)}>
+            <Choice
+              label="Poziom botów"
+              options={BOT_LEVELS}
+              value={botLevel}
+              onChange={setBotLevel}
+            />
+          </div>
 
           <fieldset className="setup__eras">
             <legend className="main-menu__setting-label">Ery w rozgrywce</legend>
@@ -121,9 +132,23 @@ export default function LocalGameSetup({ disabled, onStart, onBack }) {
         <fieldset className="setup__teams">
           <legend className="main-menu__setting-label">Drużyny</legend>
           {active.map((team, seat) => (
-            <label className="setup__seat" key={seat}>
-              <span className="setup__who">{seat === 0 ? "Ty" : `Bot ${seat}`}</span>
+            <div className="setup__seat" key={seat}>
+              {seat === 0 ? (
+                <span className="setup__who setup__who--human">{seatName(seat, bots)}</span>
+              ) : (
+                <button
+                  type="button"
+                  className={`setup__who setup__who--toggle ${
+                    bots[seat] ? "" : "setup__who--human"
+                  }`}
+                  title={bots[seat] ? "Zamień bota na gracza" : "Zamień gracza na bota"}
+                  onClick={() => toggleBot(seat)}
+                >
+                  {seatName(seat, bots)}
+                </button>
+              )}
               <select
+                aria-label={`Drużyna: ${seatName(seat, bots)}`}
                 value={team?.name ?? RANDOM}
                 onChange={(event) => chooseTeam(seat, event.target.value)}
               >
@@ -135,7 +160,7 @@ export default function LocalGameSetup({ disabled, onStart, onBack }) {
                 ))}
               </select>
               <TeamFaces team={team} />
-            </label>
+            </div>
           ))}
         </fieldset>
       </div>
@@ -147,7 +172,7 @@ export default function LocalGameSetup({ disabled, onStart, onBack }) {
         <MenuButton
           primary
           disabled={disabled || eras.length === 0}
-          onClick={() => onStart({ teams: resolveTeams(active, TEAMS), eras, botLevel })}
+          onClick={() => onStart({ teams: resolveTeams(active, TEAMS), bots: activeBots, eras, botLevel })}
         >
           {eras.length === 0 ? "Wybierz erę" : "Rozpocznij grę"}
         </MenuButton>

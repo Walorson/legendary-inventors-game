@@ -6,6 +6,7 @@ import chemistry from "../assets/icons/chemistry.png";
 import math from "../assets/icons/math.png";
 import { quality } from "../images";
 import { useSettings } from "../settings";
+import CategoryBadge from "./CategoryBadge";
 
 const images = import.meta.glob(
     "../assets/inventions/**/*.png",
@@ -92,7 +93,15 @@ function InventionCard({ invention, slots, onSlotClick }) {
 
                 <img className="invention-card__image" src={quality(image)} alt={invention.displayName} />
 
-                <div className="invention-card__era">{invention.era}</div>
+                <div className="invention-card__badges">
+
+                    <CategoryBadge category={invention.category} />
+
+                    <div className="invention-card__era">
+                        {invention.era}
+                    </div>
+
+                </div>
 
             </div>
 

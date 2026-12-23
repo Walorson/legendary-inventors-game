@@ -7,6 +7,7 @@ import math from "../assets/icons/math.png";
 import { quality } from "../images";
 import { useSettings } from "../settings";
 import CategoryBadge from "./CategoryBadge";
+import toRoman from "../utilities/toRoman";
 
 const images = import.meta.glob(
     "../assets/inventions/**/*.png",
@@ -98,7 +99,7 @@ function InventionCard({ invention, slots, onSlotClick }) {
                     <CategoryBadge category={invention.category} />
 
                     <div className="invention-card__era">
-                        {invention.era}
+                        {toRoman(invention.era)}
                     </div>
 
                 </div>

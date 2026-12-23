@@ -119,6 +119,11 @@ export function createMusicPlayer() {
     },
     next: () => go(1),
     previous: () => go(-1),
+    // postęp utworu w sekundach (zera, dopóki playlista nie ruszy albo plik się wczytuje)
+    getProgress: () =>
+      open && Number.isFinite(audio?.duration)
+        ? { time: audio.currentTime, duration: audio.duration }
+        : { time: 0, duration: 0 },
     subscribe(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);

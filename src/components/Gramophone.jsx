@@ -109,14 +109,38 @@ function Picture() {
   );
 }
 
-// Nazwa utworu przesuwa się powoli w lewo i zapętla: dwie takie same kopie jadą jedna za drugą
-function Title({ title }) {
+// Cienki pasek na dole wyświetlacza: ile utworu już minęło (tylko pokazuje, nie przewija)
+function Progress({ music }) {
+  const [{ time, duration }, setProgress] = useState(music.getProgress);
+  useEffect(() => {
+    const timer = setInterval(() => setProgress(music.getProgress()), 250);
+    return () => clearInterval(timer);
+  }, [music]);
+
+  const percent = duration ? (time / duration) * 100 : 0;
+  return (
+    <div
+      className="gramophone__progress"
+      role="progressbar"
+      aria-label="Postęp utworu"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(percent)}
+      style={{ "--done": `${percent}%` }}
+    />
+  );
+}
+
+// Wyświetlacz: nazwa utworu przesuwa się powoli w lewo i zapętla (dwie takie same kopie
+// jadą jedna za drugą), a pod nią jest pasek postępu
+function Display({ title, music }) {
   return (
     <div className="gramophone__title" title={title}>
       <div className="gramophone__tape" key={title} style={{ "--tape": `${Math.max(10, title.length * 0.55)}s` }}>
         <span>{title}</span>
         <span aria-hidden="true">{title}</span>
       </div>
+      <Progress music={music} />
     </div>
   );
 }
@@ -219,7 +243,7 @@ export default function Gramophone({ music }) {
     <section className={`gramophone ${volume > 0 ? "gramophone--playing" : ""}`} aria-label="Gramofon">
       {!hornHidden && <Picture />}
       <div className="gramophone__box">
-        <Title title={title} />
+        <Display title={title} music={music} />
         <div className="gramophone__keys">
           <Key aria-label="Poprzedni utwór" title="Poprzedni utwór" disabled={!open} onClick={music.previous}>
             <path d="M17 5v14L7 12z" />

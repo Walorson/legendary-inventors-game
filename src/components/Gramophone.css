@@ -63,6 +63,7 @@
 /* ---------- Nazwa utworu ---------- */
 
 .gramophone__title {
+  position: relative;
   overflow: hidden;
   color: var(--lamp);
   font-family: var(--font-body);
@@ -96,6 +97,17 @@
   to {
     transform: translateX(-50%);
   }
+}
+
+/* pasek postępu na dolnej krawędzi wyświetlacza; nie zajmuje osobnego miejsca */
+.gramophone__progress {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: linear-gradient(90deg, #ffd23f var(--done), rgba(255, 210, 63, 0.18) var(--done));
+  pointer-events: none;
 }
 
 /* ---------- Przyciski ---------- */

@@ -94,7 +94,8 @@ function ContributionChips({ contribution }) {
 }
 
 // Okno wynalazku: aktywny gracz wybiera wynalazcę i wkłada klocki w jego kolorze
-export default function InventionDialog({ invention, player, players, onPlace, onClose }) {
+// onConfirm: ruch zatwierdzony (zaczyna się animacja), onPlace: klocki już włożone
+export default function InventionDialog({ invention, player, players, onConfirm, onPlace, onClose }) {
   const [selectedId, setSelectedId] = useState(null);
   const [phase, setPhase] = useState("choose"); // "choose" | "placing" | "closing"
   const dialogRef = useRef(null);
@@ -312,6 +313,7 @@ export default function InventionDialog({ invention, player, players, onPlace, o
             onClick={() => {
               placementRef.current = selected;
               setPhase("placing");
+              onConfirm();
             }}
           >
             {isBusy

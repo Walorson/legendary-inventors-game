@@ -41,19 +41,27 @@ export const toStatArray = (stats) => STAT_KEYS.map((key) => stats[key] ?? 0);
 export const toStatObject = (values) =>
   Object.fromEntries(STAT_KEYS.map((key, i) => [key, values[i] ?? 0]));
 
-// Wynalazcy gracza na podstawie wylosowanego zespołu
-export const createInventors = (team, playerId) =>
-  team.inventors.map((inventor, i) => ({
-    id: `${playerId}-${i + 1}`,
-    name: inventor.name,
-    team: team.color,
-    model: inventor, // do wyświetlania karty (InventorCard)
-    // aktualne statystyki (z ulepszeniami); modelu nie zmieniamy, bo ten sam zespół
-    // może trafić do dwóch graczy
-    stats: toStatArray(inventor.stats),
-    upgrades: STAT_KEYS.map(() => 0), // ile razy ulepszono każdą statystykę
-    asleep: false,
-  }));
+// Wynalazcy gracza na podstawie wylosowanego zespołu.
+// enlightened: zaczynają już oświeceni, ze statystykami podniesionymi do zadania,
+// questCounts: czy za to Oświecenie są punkty
+export const createInventors = (team, playerId, { enlightened = false, questCounts = true } = {}) =>
+  team.inventors.map((inventor, i) => {
+    const base = toStatArray(inventor.stats);
+    const quest = toStatArray(inventor.quest);
+    const stats = enlightened ? base.map((value, k) => Math.max(value, quest[k])) : base;
+    return {
+      id: `${playerId}-${i + 1}`,
+      name: inventor.name,
+      team: team.color,
+      model: inventor, // do wyświetlania karty (InventorCard)
+      // aktualne statystyki (z ulepszeniami); modelu nie zmieniamy, bo ten sam zespół
+      // może trafić do dwóch graczy
+      stats,
+      upgrades: stats.map((value, k) => value - base[k]), // ile razy ulepszono każdą statystykę
+      questReward: enlightened && !questCounts ? 0 : inventor.questReward,
+      asleep: false,
+    };
+  });
 
 /* ---------- Zadanie wynalazcy i Oświecenie ---------- */
 
@@ -107,11 +115,13 @@ export function getPointSources(player) {
     era: invention.era,
     points: inventionPoints(invention),
   }));
-  const quests = player.inventors.filter(isEnlightened).map((inventor) => ({
+  const quests = player.inventors
+    .filter((inventor) => isEnlightened(inventor) && inventor.questReward > 0)
+    .map((inventor) => ({
     id: `quest-${inventor.id}`,
     type: "quest",
     name: inventor.name,
-    points: inventor.model.questReward,
+    points: inventor.questReward,
   }));
   const tokens = player.equipment
     .filter((item) => getItemPoints(item) > 0)
@@ -232,17 +242,30 @@ export const upgradeInventor = (players, playerId, inventorId, statIndex) =>
 
 export const REWARD_ITEMS = 2;
 
-const randomItem = (list) => list[Math.floor(Math.random() * list.length)];
+// Tasuje żetony tak, żeby na jednej karcie nie leżały dwa takie same (o ile się da)
+function shuffleTokens(tokens) {
+  let shuffled = tokens;
+  for (let attempt = 0; attempt < 60; attempt++) {
+    shuffled = drawRandom(tokens, tokens.length);
+    const repeats = shuffled.some(
+      ({ type }, i) => i % REWARD_ITEMS > 0 && type === shuffled[i - 1].type
+    );
+    if (!repeats) break;
+  }
+  return shuffled;
+}
 
-// Rozkłada wynalazki na planszy i od razu przydziela każdemu losowe żetony-nagrody,
-// żeby gracze widzieli, co dostaną za ukończenie (mogą się powtarzać)
-export function dealBoard(inventions, count, itemPool) {
-  return drawRandom(inventions, count).map((invention) => ({
+// Rozkłada wynalazki na planszy i od razu przydziela każdemu żetony-nagrody,
+// żeby gracze widzieli, co dostaną za ukończenie.
+// tokens: żetony tej ery (co najmniej po REWARD_ITEMS na kartę), każdy leży tylko raz
+export function dealBoard(inventions, count, tokens) {
+  const shuffled = shuffleTokens(tokens);
+  return drawRandom(inventions, count).map((invention, i) => ({
     ...invention,
     // kto włożył klocki: dla każdej z 4 statystyk lista id graczy, po jednym na pole
     filled: invention.requirements.map(() => []),
-    rewardItems: Array.from({ length: REWARD_ITEMS }, () => ({
-      ...randomItem(itemPool),
+    rewardItems: shuffled.slice(i * REWARD_ITEMS, (i + 1) * REWARD_ITEMS).map((token) => ({
+      ...token,
       id: uniqueId("item"),
       flipped: false,
     })),

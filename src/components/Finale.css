@@ -13,7 +13,7 @@
   place-items: center;
   padding: 28px;
   overflow: hidden;
-  background: radial-gradient(ellipse at 50% 40%, rgba(46, 28, 14, 0.95), rgba(8, 5, 3, 0.97) 75%);
+  background: var(--ink);
   animation: finale-fade 0.9s ease-out;
 }
 
@@ -52,7 +52,8 @@
 /* ---------- Podliczenie ---------- */
 
 .finale__scoring {
-  width: min(100%, 980px);
+  width: min(100%, 1060px);
+  padding: 34px 44px 30px;
 }
 
 .finale__title {
@@ -118,17 +119,34 @@
 .finale__track {
   position: relative;
   display: flex;
-  height: 34px;
-  /* miejsce na "+12" za najdłuższym paskiem */
-  margin-right: 56px;
+  height: 44px;
+  /* miejsce na konia i "+12" za najdłuższą trasą */
+  margin-right: 142px;
   align-items: center;
-  box-shadow: 0 0 0 1px var(--line);
-  border-radius: 6px;
+  /* tor, którym biegnie koń */
+  background: repeating-linear-gradient(90deg, rgba(80, 48, 16, 0.45) 0 9px, transparent 9px 18px)
+    center / 100% 2px no-repeat;
+}
+
+.finale__track .map-horse {
+  flex: none;
+  width: 80px;
+  margin-left: -2px;
+  animation: finale-gallop 0.42s ease-in-out infinite alternate;
+}
+
+@keyframes finale-gallop {
+  from {
+    transform: rotate(3deg);
+  }
+  to {
+    transform: translateY(-4px) rotate(-3deg);
+  }
 }
 
 .finale__segment {
   flex: none;
-  height: 100%;
+  height: 18px;
   background: linear-gradient(rgba(255, 255, 255, 0.22), transparent 45%, rgba(0, 0, 0, 0.18))
       padding-box,
     color-mix(in oklab, var(--player), #1a0f08 var(--shade)) padding-box;
@@ -139,7 +157,11 @@
 }
 
 .finale__gain {
-  padding-left: 12px;
+  margin-left: 6px;
+  padding: 0 6px;
+  /* przerywa linię toru */
+  background: var(--panel);
+  border-radius: 4px;
   color: var(--text);
   font-size: calc(22px * var(--font-scale, 1));
   font-weight: 600;
@@ -176,41 +198,8 @@
   text-align: right;
 }
 
-.finale__legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 26px;
-  justify-content: center;
-  margin: 30px 0 0;
-  padding: 0;
-  color: var(--text-muted);
-  font-size: calc(15px * var(--font-scale, 1));
-  list-style: none;
-}
-
-.finale__legend li {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  opacity: 0.45;
-  transition: opacity 0.4s;
-}
-
-.finale__legend .finale__legend-done {
-  opacity: 1;
-}
-
-.finale__legend li::before {
-  content: "";
-  width: 16px;
-  height: 12px;
-  background: color-mix(in oklab, #e9dcc6, #1a0f08 var(--shade));
-  border-radius: 3px;
-}
-
 /* werbel: wszystko drży coraz mocniej i gaśnie */
-.finale__scoring--drums .finale__rows,
-.finale__scoring--drums .finale__legend {
+.finale__scoring--drums .finale__rows {
   animation: finale-dim 2.4s ease-in forwards;
 }
 
@@ -262,18 +251,25 @@
   }
 }
 
-.finale__rays {
+/* cień pod napisami, żeby brzegi lądów nie mieszały się z literami */
+.finale__winner::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -12% -30%;
+  background: radial-gradient(closest-side, rgba(14, 8, 4, 0.9) 35%, transparent);
+}
+
+/* wielka róża wiatrów powoli obraca się za zwycięzcą */
+.finale__rose {
   position: absolute;
   z-index: -1;
   top: 50%;
   left: 50%;
-  width: 160vmax;
-  height: 160vmax;
-  margin: -80vmax;
-  background: repeating-conic-gradient(rgba(255, 200, 110, 0.13) 0 9deg, transparent 9deg 20deg);
-  -webkit-mask: radial-gradient(circle, #000 8%, transparent 48%);
-  mask: radial-gradient(circle, #000 8%, transparent 48%);
-  animation: finale-spin 60s linear infinite;
+  width: 118vh;
+  margin: -59vh;
+  opacity: 0.22;
+  animation: finale-spin 90s linear infinite;
 }
 
 @keyframes finale-spin {

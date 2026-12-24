@@ -10,7 +10,7 @@
   flex-direction: column;
   gap: 16px;
   min-height: 0;
-  padding: 20px clamp(20px, 2.4vw, 44px);
+  padding: 16px clamp(20px, 2.4vw, 44px);
   overflow-y: auto;
   animation: end-screen-in 0.8s ease-out;
 }
@@ -23,9 +23,19 @@
 
 .end-screen__header {
   display: flex;
-  gap: 24px;
+  gap: 18px;
   align-items: center;
-  justify-content: space-between;
+}
+
+.end-screen__rose {
+  flex: none;
+  width: 84px;
+  margin: -8px 0;
+}
+
+.end-screen__heading {
+  flex: 1;
+  text-shadow: 0 2px 8px #000;
 }
 
 .end-screen__title {
@@ -83,9 +93,7 @@
 }
 
 .end-screen__panel {
-  padding: 14px 18px;
-  background: var(--panel);
-  border-radius: var(--radius);
+  padding: 18px 22px;
 }
 
 /* ---------- Tabela ---------- */
@@ -212,7 +220,7 @@
 }
 
 .end-chart__grid {
-  stroke: #3a2b1e;
+  stroke: rgba(80, 48, 16, 0.2);
   stroke-width: 1;
 }
 
@@ -230,16 +238,19 @@
 .end-chart__line {
   fill: none;
   stroke: var(--player);
-  stroke-width: 2;
-  stroke-linecap: round;
+  stroke-width: 3;
   stroke-linejoin: round;
-  stroke-dasharray: 1;
+  /* przerywana jak trasa na mapie */
+  stroke-dasharray: 9 5;
   animation: end-chart-draw 1.4s ease-out 0.3s backwards;
 }
 
 @keyframes end-chart-draw {
   from {
-    stroke-dashoffset: 1;
+    clip-path: inset(-20px 100% -20px -20px);
+  }
+  to {
+    clip-path: inset(-20px);
   }
 }
 
@@ -256,7 +267,7 @@
 }
 
 .end-chart__place {
-  fill: var(--ink);
+  fill: #fff6df;
   font-size: 14px;
   font-weight: 700;
 }
@@ -297,7 +308,7 @@
   white-space: nowrap;
   background: var(--plate);
   border-radius: 10px;
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 6px 16px rgba(60, 34, 10, 0.5);
   pointer-events: none;
 }
 
@@ -327,13 +338,25 @@
   white-space: nowrap;
 }
 
+/* bez zagięć: na wykresie wyglądałyby jak linie siatki */
+.map-sheet:is(.end-chart, .end-screen__legend) {
+  --fold-dark: transparent;
+  --fold-light: transparent;
+}
+
+/* pasek papieru; ramka by się tu nie zmieściła */
+.end-screen__legend::before {
+  display: none;
+}
+
 .end-screen__legend {
   display: flex;
   flex-wrap: wrap;
   gap: 6px 26px;
+  align-self: center;
   justify-content: center;
   margin: 0;
-  padding: 0;
+  padding: 6px 26px;
   color: var(--text);
   font-size: calc(15px * var(--font-scale, 1));
   line-height: 1.3;

@@ -50,7 +50,7 @@ import {
   eraLabel,
   seatName,
 } from "./gameLogic";
-import { chooseBotReward, decideBotMove } from "./botLogic";
+import { chooseBotReward, decideBotMove, decideLastUpgrade } from "./botLogic";
 import { addToTally, createTally, snapshotEra } from "./gameStats";
 import Finale from "./Finale";
 import EndScreen from "./EndScreen";
@@ -58,6 +58,8 @@ import EraTrack from "./EraTrack";
 import Workbench from "./Workbench";
 import useItemDrag from "./useItemDrag";
 import { eraPool } from "../data/inventions";
+import { PLAYER_COLORS } from "../data/playerColors";
+import { eraTokens } from "../data/tokenPool";
 import InventorTile from "./InventorTile";
 import BonusBlocksDialog from "./BonusBlocksDialog";
 import CrumpledBlueprint from "./CrumpledBlueprint";
@@ -65,8 +67,10 @@ import WakeDialog from "./WakeDialog";
 import TeamIntro from "./TeamIntro";
 import { SOUNDS, playEffect, playVoices } from "../sounds";
 import { createMusicPlayer } from "../music";
+import { createGameClock } from "../gameClock";
 import ChainHint from "./ChainHint";
 import Gramophone from "./Gramophone";
+import PocketWatch, { LastCall, TurnCountdown } from "./PocketWatch";
 import GameBackdrop, { EntranceFire } from "./GameBackdrop";
 import GameEffects, { RestBanner } from "./GameEffects";
 import "./Game.css";
@@ -79,19 +83,7 @@ import pointsIcon from "../assets/items/points.svg";
 
 /* ---------- Dane tymczasowe (docelowo z backendu / stanu gry) ---------- */
 
-// Każdy gracz gra sam i ma swój kolor (klocki na wynalazkach, poświata nazwy)
-const PLAYER_COLORS = [
-  "#ef7a5f", // miedziany czerwony
-  "#63b3ed", // stalowy niebieski
-  "#8bd17c", // patyna
-  "#b794f4", // fiolet
-  "#4fd1c5", // morski
-  "#f687b3", // róż
-  "#f6ad55", // pomarańcz
-  "#e8d27a", // słoma
-];
-
-// Pula przedmiotów. Przy rozkładaniu planszy każdy wynalazek dostaje z niej 2 losowe żetony.
+// Rodzaje przedmiotów. Każdy wynalazek dostaje 2 żetony; ile których leży w danej erze: tokenPool.js
 // type: do rozpoznawania przedmiotu w logice gry (np. przy użyciu)
 // badge: krótki napis na żetonie
 // points: żeton punktów zwycięstwa (liczy się, dopóki gracz go ma i nie odwróci)
@@ -115,15 +107,15 @@ const ITEMS = [
 // Kolejność w tablicy = kolejność tur.
 // Drużyny (po jednej na gracza) są wybrane w menu, w panelu tworzenia gry,
 // a statystyki wynalazców pochodzą z modelu Inventor.
-// bots: na których miejscach grają boty
-const createPlayers = (teams, bots) =>
+// bots: na których miejscach grają boty, enlightened: kto zaczyna z oświeconymi wynalazcami
+const createPlayers = (teams, bots, enlightened, questCounts) =>
   teams.map((team, i) => ({
     id: i + 1,
     name: seatName(i, bots),
     isBot: bots[i],
     color: PLAYER_COLORS[i % PLAYER_COLORS.length],
     team: team.name,
-    inventors: createInventors(team, i + 1),
+    inventors: createInventors(team, i + 1, { enlightened: enlightened[i], questCounts }),
     equipment: [], // przedmioty: na start pusto
     inventions: [], // ukończone wynalazki (patenty)
   }));
@@ -136,9 +128,19 @@ const BOT_THINK = 700; // zanim bot ogłosi ruch
 const BOT_ACT = 1200; // jak długo widać zapowiedź, zanim go wykona
 const BOT_PICK = 1300; // zanim wybierze nagrodę
 
+const LAST_CALL = 10; // s, dogrywka po ostatniej erze: czas każdego człowieka na ulepszenia
+const LAST_CALL_BOT = 900; // ms przed każdym ulepszeniem bota w dogrywce
+const LAST_CALL_END = 1800; // ms, żeby ostatnie punkty zdążyły dolecieć przed podliczeniem
+
+const TIME_UP_SHOW = 1800; // ms, jak długo widać napis o końcu czasu
+
 // Na stole leżą tylko wynalazki z bieżącej ery. Gdy jest ich mniej niż pól, reszta pól jest pusta.
 const dealEra = (era) => {
-  const dealt = dealBoard(eraPool(era), BOARD_SIZE, ITEMS);
+  const dealt = dealBoard(
+    eraPool(era),
+    BOARD_SIZE,
+    eraTokens(era).map((type) => ITEMS.find((item) => item.type === type))
+  );
   return [...dealt, ...Array(Math.max(0, BOARD_SIZE - dealt.length)).fill(null)];
 };
 
@@ -727,11 +729,30 @@ const coffeeOf = (player) => player.equipment.find((item) => getItemAction(item)
 
 // teams: drużyna każdego gracza; bots: czy na danym miejscu gra bot (pierwszy to człowiek);
 // eras: numery er w rozgrywce, rosnąco; botLevel: "easy" | "hard", wspólny dla wszystkich botów
+// turnTime: ile sekund ma gracz na turę, null = bez limitu
+// enlightened: kto zaczyna z oświeconymi wynalazcami, questCounts: czy są za to punkty
 // Gdy ludzi jest kilku (hotseat), po lewej są wszyscy, a po prawej ten, kto ma turę.
 // onReplay: jeszcze raz z tymi samymi ustawieniami, onExit: do menu głównego (oba z ekranu końcowego)
-export default function Game({ teams, bots, eras, botLevel, onReplay, onExit }) {
-  const [players, setPlayers] = useState(() => createPlayers(teams, bots));
+export default function Game({
+  teams,
+  bots,
+  eras,
+  botLevel,
+  turnTime,
+  enlightened,
+  questCounts,
+  onReplay,
+  onExit,
+}) {
+  const [players, setPlayers] = useState(() =>
+    createPlayers(teams, bots, enlightened, questCounts)
+  );
+  // punkty na starcie, dla wykresu w podsumowaniu
+  const [startPoints] = useState(() =>
+    Object.fromEntries(players.map((player) => [player.id, getPoints(player).total]))
+  );
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [clock] = useState(createGameClock);
   // Losowanie raz, przy wejściu do gry. Ukończony wynalazek zostawia puste pole (null).
   const [era, setEra] = useState(eras[0]);
   const [board, setBoard] = useState(() => dealEra(eras[0]));
@@ -858,21 +879,30 @@ export default function Game({ teams, bots, eras, botLevel, onReplay, onExit }) 
     setDeal({ key: Date.now(), entrance: false });
   };
 
-  // Era się skończyła: zapisuje jej statystyki, a potem kolejna era albo finał
+  // Dogrywka po ostatniej erze, przed podliczeniem: null albo miejsca (indeksy) ludzi,
+  // którzy mają jeszcze swój czas na żetony; pierwszy z nich właśnie go wykorzystuje
+  const [lastCall, setLastCall] = useState(null);
+  const openLastCall = (seats) => {
+    clock.turn.reset();
+    setLastCall(seats);
+    if (seats.length > 0) setCurrentIndex(seats[0]);
+  };
+
+  // Era się skończyła: zapisuje jej statystyki i zaczyna kolejną, a po ostatniej jest dogrywka
   const [eraOver, setEraOver] = useState(false);
+  const saveRound = () => setRounds([...rounds, snapshotEra(era, players, tally)]);
   const closeEra = useEffectEvent(() => {
     setEraOver(false);
-    setRounds([...rounds, snapshotEra(era, players, tally)]);
     const next = eras[eras.indexOf(era) + 1];
     if (next !== undefined) {
+      saveRound();
       startNextEra(next);
       return;
     }
-    // otwarte podglądy nie mogą zasłaniać finału
-    setPreview(null);
-    setInventorPreviewId(null);
-    setPointsOwnerId(null);
-    setFinale("show");
+    // kto nie ma żetonów, nie ma czego ulepszać
+    openLastCall(
+      players.flatMap(({ isBot, equipment }, seat) => (!isBot && equipment.length > 0 ? [seat] : []))
+    );
   });
   useEffect(() => {
     if (!eraOver) return undefined;
@@ -1268,7 +1298,7 @@ export default function Game({ teams, bots, eras, botLevel, onReplay, onExit }) 
     const find = (list) => list[0].inventors.find((inventor) => inventor.id === inventorId);
     const upgraded = find(upgradeInventor([player], player.id, inventorId, statIndex));
     if (isEnlightened(upgraded) && !isEnlightened(find([player]))) {
-      flyPoints(player.id, upgraded.model.questReward, 900);
+      flyPoints(player.id, upgraded.questReward, 900);
     }
   };
 
@@ -1300,7 +1330,7 @@ export default function Game({ teams, bots, eras, botLevel, onReplay, onExit }) 
     return false;
   };
 
-  const { drag: dragging, ghostRef, startDrag } = useItemDrag({
+  const { drag: dragging, ghostRef, startDrag, cancelDrag } = useItemDrag({
     canDrag: canDragItem,
     findTarget: findDropTarget,
     onDrop: dropItem,
@@ -1347,6 +1377,68 @@ export default function Game({ teams, bots, eras, botLevel, onReplay, onExit }) 
 
   const currentPickerId = rewardRound && getCurrentPicker(rewardRound);
 
+  /* ---------- Czas ---------- */
+  // Czas meczu: od wejścia do gry do finału
+  const matchOn = !showIntro && finale === null;
+  useEffect(() => {
+    if (!matchOn) return undefined;
+    clock.match.start();
+    return () => clock.match.stop();
+  }, [matchOn, clock]);
+
+  // Zatwierdzony ruch już się liczy: gdy klocki lecą do wynalazku, czas stoi
+  const [placing, setPlacing] = useState(false);
+
+  // Komu właśnie skończył się czas (napis na chwilę): { name, color }
+  const [timeUp, setTimeUp] = useState(null);
+  useEffect(() => {
+    if (!timeUp) return undefined;
+    const timer = setTimeout(() => setTimeUp(null), TIME_UP_SHOW);
+    return () => clearTimeout(timer);
+  }, [timeUp]);
+
+  // Czas tury idzie tylko wtedy, gdy gracz może coś zrobić: nie podczas rozdawania kart,
+  // wybuchu, nagród, pobudki i napisów. Okna, które gracz sam otwiera, go nie zatrzymują.
+  const turnRunning =
+    matchOn &&
+    !dealing &&
+    !placing &&
+    !burst &&
+    !rewardRound &&
+    !tableClosed &&
+    !timeUp &&
+    restingId === null;
+
+  // Koniec czasu: tura przepada, a wszystko, co gracz miał otwarte, się zamyka
+  const closeWindows = () => {
+    cancelDrag();
+    setOpenInventionId(null);
+    setBonus(null);
+    setWakeOffer(null);
+    setPreview(null);
+    setInventorPreviewId(null);
+    setPointsOwnerId(null);
+  };
+  const loseTurn = useEffectEvent(() => {
+    const player = players[currentIndex];
+    closeWindows();
+    setTimeUp({ name: player.name, color: player.color });
+    endTurn();
+  });
+  // Bota nie trzeba pilnować: sam się spieszy (hurry w planBotMove)
+  const limitMs = turnTime && !players[currentIndex].isBot ? turnTime * 1000 : null;
+  useEffect(() => clock.turn.reset(), [turnNumber, clock]);
+  useEffect(() => {
+    if (!turnRunning) return undefined;
+    clock.turn.start();
+    const timer =
+      limitMs && setTimeout(loseTurn, Math.max(0, limitMs - clock.turn.read()));
+    return () => {
+      clock.turn.stop();
+      clearTimeout(timer);
+    };
+  }, [turnRunning, turnNumber, limitMs, clock]);
+
   /* ---------- Boty ---------- */
 
   // Bot najpierw zapowiada ruch (botMove: podświetlenie i napis nad
@@ -1355,7 +1447,7 @@ export default function Game({ teams, bots, eras, botLevel, onReplay, onExit }) 
   const [botStep, setBotStep] = useState(0); // rośnie po każdym ruchu, który nie kończy tury
   const activePlayer = players[currentIndex];
   const botCanMove =
-    !isHuman(activePlayerId) && !showIntro && !isBlocked && !tableClosed && !dragging;
+    !isHuman(activePlayerId) && !showIntro && !isBlocked && !tableClosed && !dragging && !timeUp;
 
   const planBotMove = useEffectEvent(() =>
     setBotMove(
@@ -1365,6 +1457,10 @@ export default function Game({ teams, bots, eras, botLevel, onReplay, onExit }) 
         board,
         eraInventions: eraPool(era),
         level: botLevel,
+        // zostało czasu najwyżej na ten ruch i jeszcze jeden
+        hurry: Boolean(
+          turnTime && clock.turn.read() > turnTime * 1000 - 2 * (BOT_THINK + BOT_ACT)
+        ),
       })
     )
   );
@@ -1425,6 +1521,67 @@ export default function Game({ teams, bots, eras, botLevel, onReplay, onExit }) 
     const timer = setTimeout(pickForBot, BOT_PICK);
     return () => clearTimeout(timer);
   }, [botPicks, currentPickerId]);
+
+  /* ---------- Dogrywka ---------- */
+
+  // Człowiek: ma LAST_CALL sekund albo sam mówi, że gotowe; potem następny człowiek
+  const lastSeat = lastCall?.[0] ?? null;
+  const endLastSeat = () => {
+    closeWindows();
+    openLastCall(lastCall.slice(1));
+  };
+  const lastSeatTimeUp = useEffectEvent(endLastSeat);
+  useEffect(() => {
+    if (lastSeat === null) return undefined;
+    clock.turn.reset();
+    clock.turn.start();
+    const timer = setTimeout(lastSeatTimeUp, LAST_CALL * 1000);
+    return () => {
+      clock.turn.stop();
+      clearTimeout(timer);
+    };
+  }, [lastSeat, clock]);
+
+  // Boty w tym samym czasie po kolei robią swoje ulepszenia
+  const lastBot =
+    lastCall && players.find((player) => player.isBot && decideLastUpgrade(player, botLevel));
+  const lastBotId = lastBot?.id ?? null;
+  const upgradeLastBot = useEffectEvent(() => {
+    const move = decideLastUpgrade(lastBot, botLevel);
+    setBotStep((step) => step + 1);
+    if (move.type === "flip") {
+      setPlayers((current) => flipItem(current, lastBot.id, move.item.id));
+      return;
+    }
+    const rect = panelRect(lastBot);
+    const center = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+    applyUpgrade(lastBot, move.item, move.inventorId, move.statIndex, {
+      tileRect: rect,
+      statRect: { left: center.x, top: center.y, width: 0, height: 0 },
+      from: center,
+    });
+  });
+  useEffect(() => {
+    if (lastBotId === null) return undefined;
+    const timer = setTimeout(upgradeLastBot, LAST_CALL_BOT);
+    return () => clearTimeout(timer);
+  }, [lastBotId, botStep]);
+
+  // Wszyscy skończyli: zapis ostatniej ery i podliczenie punktów
+  const lastCallOver = lastCall?.length === 0 && lastBotId === null;
+  const startFinale = useEffectEvent(() => {
+    // otwarte podglądy nie mogą zasłaniać finału
+    closeWindows();
+    setLastCall(null);
+    saveRound();
+    setFinale("show");
+  });
+  useEffect(() => {
+    if (!lastCallOver) return undefined;
+    const timer = setTimeout(startFinale, LAST_CALL_END);
+    return () => clearTimeout(timer);
+  }, [lastCallOver]);
+
   const openInvention = board.find((invention) => invention?.id === openInventionId);
   const bonusInvention = bonus && board.find((invention) => invention?.id === bonus.inventionId);
   const restingPlayer = players.find((player) => player.id === restingId);
@@ -1442,7 +1599,15 @@ export default function Game({ teams, bots, eras, botLevel, onReplay, onExit }) 
 
   if (showIntro) return <TeamIntro players={players} onDone={endIntro} />;
   if (finale === "end") {
-    return <EndScreen players={players} rounds={rounds} onReplay={onReplay} onExit={onExit} />;
+    return (
+      <EndScreen
+        players={players}
+        rounds={rounds}
+        startPoints={startPoints}
+        onReplay={onReplay}
+        onExit={onExit}
+      />
+    );
   }
 
   return (
@@ -1489,6 +1654,15 @@ export default function Game({ teams, bots, eras, botLevel, onReplay, onExit }) 
           }}
         >
           <Workbench />
+          {lastCall && (
+            <LastCall
+              clock={clock}
+              limit={LAST_CALL}
+              player={lastSeat === null ? null : players[lastSeat]}
+              onDone={endLastSeat}
+              key={lastSeat}
+            />
+          )}
           {botMove && (
             <p className="game-bot" role="status" style={{ "--player": activePlayer.color }}>
               <strong>{activePlayer.name}</strong> {describeBotMove(botMove, activePlayer, board)}
@@ -1573,6 +1747,12 @@ export default function Game({ teams, bots, eras, botLevel, onReplay, onExit }) 
             })}
           </div>
         </section>
+        <PocketWatch
+          clock={clock}
+          limit={lastSeat === null ? turnTime : LAST_CALL}
+          label={lastSeat === null ? undefined : "Do podliczenia"}
+          color={activePlayer.color}
+        />
         <Gramophone music={music} />
       </main>
 
@@ -1623,6 +1803,24 @@ export default function Game({ teams, bots, eras, botLevel, onReplay, onExit }) 
       )}
 
       <GameEffects effects={effects} onDone={finishEffect} />
+
+      {turnTime && turnRunning && isBlocked && (
+        <TurnCountdown clock={clock} limit={turnTime} color={activePlayer.color} />
+      )}
+      {lastSeat !== null && isBlocked && (
+        <TurnCountdown
+          clock={clock}
+          limit={LAST_CALL}
+          label="Ostatnie ulepszenia"
+          color={activePlayer.color}
+        />
+      )}
+      {timeUp && (
+        <p className="turn-timeout" style={{ "--player": timeUp.color }} role="status" data-overlay>
+          <strong>Koniec czasu!</strong>
+          {timeUp.name} traci turę
+        </p>
+      )}
 
       {restingPlayer && (
         <RestBanner player={restingPlayer} reason={resting.reason} key={restingPlayer.id} />
@@ -1712,7 +1910,11 @@ export default function Game({ teams, bots, eras, botLevel, onReplay, onExit }) 
           player={players[currentIndex]}
           players={players}
           onClose={closeInvention}
-          onPlace={(inventor) => placeInventor(openInvention.id, inventor)}
+          onConfirm={() => setPlacing(true)}
+          onPlace={(inventor) => {
+            setPlacing(false);
+            placeInventor(openInvention.id, inventor);
+          }}
         />
       )}
     </div>

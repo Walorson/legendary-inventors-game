@@ -33,6 +33,12 @@
   --dark: #0d2a58;
 }
 
+.points-token--amethyst {
+  --light: #e6ccff;
+  --metal: #8f56cf;
+  --dark: #33125c;
+}
+
 .points-token--emerald {
   --light: #b6ffd0;
   --metal: #2fae6b;

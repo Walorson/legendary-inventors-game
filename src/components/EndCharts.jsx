@@ -77,12 +77,17 @@ function ChartFrame({ label, columns, series, xAt, describe, children }) {
     >
       {width > 0 && (
         <svg width={width} height={height} aria-hidden="true">
+          {/* południk każdej ery, żeby wykres był jak siatka mapy */}
+          {positions.map((x, i) => (
+            <line className="end-chart__grid" key={columns[i]} x1={x} x2={x} y1={TOP} y2={bottom} />
+          ))}
           {children({ width, bottom, active })}
           {columns.map((column, i) => (
             <text
               className="end-chart__tick"
               key={column}
-              x={positions[i]}
+              // ostatni podpis nie wychodzi na ramkę
+              x={Math.min(positions[i], width + 4 - (column.length * letter) / 2)}
               y={bottom + 19 + (isTight && i % 2 ? TICK_ROW : 0)}
               textAnchor="middle"
             >
@@ -179,7 +184,6 @@ export function PointsChart({ columns, series }) {
               <g key={id} style={{ "--player": color }}>
                 <polyline
                   className="end-chart__line"
-                  pathLength="1"
                   points={values.map((value, i) => `${xAt(i, width)},${y(value)}`).join(" ")}
                 />
                 {values.map((value, i) => (
@@ -236,7 +240,6 @@ export function PlacesChart({ columns, series }) {
               <polyline
                 className="end-chart__line"
                 key={id}
-                pathLength="1"
                 style={{ "--player": color }}
                 points={values.map((_, i) => `${xAt(i, width)},${y(slotOf(index, i))}`).join(" ")}
               />

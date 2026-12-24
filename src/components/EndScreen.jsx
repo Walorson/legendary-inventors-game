@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { BarsChart, PlacesChart, PointsChart } from "./EndCharts";
+import WorldMap, { CompassRose } from "./WorldMap";
 import { eraLabel } from "./gameLogic";
+import { inkOf } from "../data/playerColors";
 import { POINT_KINDS, gainedIn, rowOf } from "./gameStats";
 import "./EndScreen.css";
 
@@ -13,8 +15,9 @@ const DEEDS = [
 ];
 
 // Ekran końcowy: klasyfikacja ze statystykami i wykresy z kolejnych er.
-// rounds: stan po każdej erze (snapshotEra)
-export default function EndScreen({ players, rounds, onReplay, onExit }) {
+// rounds: stan po każdej erze (snapshotEra), startPoints: punkty każdego gracza na starcie
+// (start z oświeconymi wynalazcami może je dawać)
+export default function EndScreen({ players, rounds, startPoints, onReplay, onExit }) {
   const [deed, setDeed] = useState("items");
   const result = rounds.at(-1);
   const eras = rounds.map(({ era }) => eraLabel(era));
@@ -26,7 +29,7 @@ export default function EndScreen({ players, rounds, onReplay, onExit }) {
 
   // jedna linia albo słupek na gracza; kolor zawsze ten sam co w grze
   const seriesOf = (valuesOf) =>
-    players.map(({ id, name, color }) => ({ id, name, color, values: valuesOf(id) }));
+    players.map(({ id, name, color }) => ({ id, name, color: inkOf(color), values: valuesOf(id) }));
 
   const columns = [
     { key: "total", label: "Punkty", strong: true, valueOf: (row) => row.points.total },
@@ -37,8 +40,10 @@ export default function EndScreen({ players, rounds, onReplay, onExit }) {
 
   return (
     <div className="game end-screen">
+      <WorldMap />
       <header className="end-screen__header">
-        <div>
+        <CompassRose className="end-screen__rose" />
+        <div className="end-screen__heading">
           <h1 className="end-screen__title">Podsumowanie gry</h1>
           <p className="end-screen__winner">
             {winners.length > 1 ? "Remis: " : "Zwycięzca: "}
@@ -55,7 +60,7 @@ export default function EndScreen({ players, rounds, onReplay, onExit }) {
         </div>
       </header>
 
-      <section className="end-screen__panel" aria-label="Porównanie graczy">
+      <section className="end-screen__panel map-sheet" aria-label="Porównanie graczy">
         <table className="end-screen__table">
           <thead>
             <tr>
@@ -70,7 +75,7 @@ export default function EndScreen({ players, rounds, onReplay, onExit }) {
           </thead>
           <tbody>
             {ranking.map(({ player, row }) => (
-              <tr key={player.id} style={{ "--player": player.color }}>
+              <tr key={player.id} style={{ "--player": inkOf(player.color) }}>
                 <td className="end-screen__place">{row.place}.</td>
                 <th scope="row">
                   <span className="end-screen__key" />
@@ -98,15 +103,15 @@ export default function EndScreen({ players, rounds, onReplay, onExit }) {
       </section>
 
       <div className="end-screen__charts">
-        <section className="end-screen__panel end-chart">
+        <section className="end-screen__panel map-sheet end-chart">
           <h2>Punkty po każdej erze</h2>
           <PointsChart
             columns={["Start", ...eras]}
-            series={seriesOf((id) => [0, ...rounds.map((round) => rowOf(round, id).points.total)])}
+            series={seriesOf((id) => [startPoints[id], ...rounds.map((round) => rowOf(round, id).points.total)])}
           />
         </section>
 
-        <section className="end-screen__panel end-chart">
+        <section className="end-screen__panel map-sheet end-chart">
           <h2>Miejsce po każdej erze</h2>
           <PlacesChart
             columns={eras}
@@ -114,7 +119,7 @@ export default function EndScreen({ players, rounds, onReplay, onExit }) {
           />
         </section>
 
-        <section className="end-screen__panel end-chart">
+        <section className="end-screen__panel map-sheet end-chart">
           <h2>
             <label htmlFor="end-deed">W każdej erze:</label>
             <select id="end-deed" value={deed} onChange={(event) => setDeed(event.target.value)}>
@@ -133,9 +138,9 @@ export default function EndScreen({ players, rounds, onReplay, onExit }) {
         </section>
       </div>
 
-      <ul className="end-screen__legend" aria-label="Kolory graczy na wykresach">
+      <ul className="end-screen__legend map-sheet" aria-label="Kolory graczy na wykresach">
         {players.map(({ id, name, color }) => (
-          <li key={id} style={{ "--player": color }}>
+          <li key={id} style={{ "--player": inkOf(color) }}>
             <span className="end-screen__key" />
             {name}
           </li>

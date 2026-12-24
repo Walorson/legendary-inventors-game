@@ -1,0 +1,290 @@
+/* Zegarek kieszonkowy (PocketWatch.jsx): po lewej od odrzuconych elementów,
+   naprzeciwko gramofonu. Wewnątrz .game (kolory, czcionki). */
+
+.pocket-watch {
+  --ring: var(--player);
+
+  position: relative;
+  z-index: 2;
+  grid-row: 3;
+  grid-column: 1;
+  align-self: end;
+  justify-self: start;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  box-sizing: border-box;
+  /* tyle samo miejsca co gramofon po drugiej stronie */
+  width: calc(28% - var(--gap));
+  height: calc(100% + 30px);
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+
+/* bez kursora prześwituje jak gramofon; na ekranach dotykowych zawsze pełny */
+@media (hover: hover) {
+  .pocket-watch:not(:hover) {
+    opacity: 0.5;
+  }
+}
+
+.pocket-watch--low {
+  --ring: #d8341f;
+}
+
+.pocket-watch__picture {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  overflow: visible;
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.55));
+}
+
+/* kursor łapie sam rysunek, a nie puste miejsce wokół niego */
+.pocket-watch__picture * {
+  pointer-events: visiblePainted;
+}
+
+/* gra bez limitu: tarcza tury wyłączona */
+.pocket-watch__dial--off {
+  filter: grayscale(1) brightness(0.45);
+}
+
+.pocket-watch__labels .pocket-watch__label--off dt {
+  color: var(--text-muted);
+}
+
+.pocket-watch__ring {
+  fill: none;
+  stroke: var(--ring);
+  stroke-width: 9;
+  stroke-opacity: 0.85;
+}
+
+.pocket-watch__digits {
+  fill: #2a1608;
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.pocket-watch--low .pocket-watch__digits:first-of-type {
+  fill: #a51f0d;
+}
+
+/* podpisy pod tarczami; cyfry są na tarczach, tu tylko dla czytników */
+.pocket-watch__labels {
+  display: grid;
+  flex: none;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  width: 100%;
+  margin: 3px 0 0;
+  pointer-events: auto;
+}
+
+.pocket-watch__labels div {
+  display: grid;
+  align-items: start;
+  justify-items: center;
+}
+
+.pocket-watch__labels dt {
+  color: var(--lamp);
+  font-size: calc(14px * var(--font-scale, 1));
+  font-weight: 600;
+  line-height: 1.1;
+  text-align: center;
+  text-shadow: 0 1px 3px #000;
+}
+
+.pocket-watch__labels dd {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.game--entering .pocket-watch {
+  animation: game-panel-fade 0.8s ease-out 0.4s both;
+}
+
+/* ---------- Nad otwartym oknem ---------- */
+
+.turn-countdown {
+  position: fixed;
+  z-index: 65;
+  top: 8px;
+  left: 50%;
+  margin: 0;
+  padding: 6px 18px;
+  color: var(--text);
+  font-size: calc(16px * var(--font-scale, 1));
+  line-height: 1.2;
+  background: rgba(14, 11, 9, 0.94);
+  border: 1px solid var(--player);
+  border-radius: 99px;
+  translate: -50% 0;
+  pointer-events: none;
+}
+
+.turn-countdown strong {
+  color: var(--lamp);
+  font-variant-numeric: tabular-nums;
+}
+
+.turn-countdown--low {
+  border-color: #ff6a4d;
+}
+
+.turn-countdown--low strong {
+  color: #ff8a70;
+}
+
+/* ---------- Koniec czasu ---------- */
+
+.turn-timeout {
+  position: fixed;
+  z-index: 66;
+  top: 24%;
+  left: 50%;
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 16px 40px;
+  color: var(--text);
+  font-size: calc(18px * var(--font-scale, 1));
+  text-align: center;
+  background: rgba(14, 11, 9, 0.95);
+  border: 2px solid var(--player);
+  border-radius: 14px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7);
+  translate: -50% 0;
+  pointer-events: none;
+  animation: game-panel-fade 0.2s ease-out;
+}
+
+.turn-timeout strong {
+  color: var(--lamp);
+  font-family: var(--font-display);
+  font-size: 1.6em;
+}
+
+/* ---------- Dogrywka po ostatniej erze ---------- */
+
+/* kartka na pustym stole */
+.last-call {
+  position: absolute;
+  z-index: 3;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  box-sizing: border-box;
+  width: min(430px, calc(100% - 40px));
+  padding: 26px 34px;
+  color: #2f1c0c;
+  text-align: center;
+  background:
+    radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(120, 72, 24, 0.35)),
+    #ead9b4;
+  border-radius: 3px;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.65);
+  translate: -50% -50%;
+  rotate: -1deg;
+  animation: last-call-in 0.45s cubic-bezier(0.2, 1.3, 0.4, 1);
+}
+
+@keyframes last-call-in {
+  from {
+    opacity: 0;
+    scale: 1.3;
+  }
+}
+
+.last-call__title,
+.last-call__text,
+.last-call__time {
+  margin: 0;
+}
+
+.last-call__title {
+  color: inherit;
+  font-family: var(--font-display);
+  font-size: calc(30px * var(--font-scale, 1));
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.last-call__text {
+  font-size: calc(17px * var(--font-scale, 1));
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.last-call__text strong {
+  color: var(--player);
+}
+
+.last-call__time {
+  font-family: var(--font-display);
+  font-size: calc(58px * var(--font-scale, 1));
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.last-call--low .last-call__time {
+  color: #b02712;
+}
+
+.last-call__bar {
+  width: 100%;
+  height: 6px;
+  background: linear-gradient(var(--player), var(--player)) left / calc(var(--left) * 100%) 100%
+    no-repeat rgba(70, 40, 12, 0.18);
+  border-radius: 3px;
+}
+
+.last-call__done {
+  margin-top: 4px;
+  padding: 10px 30px;
+  color: #f7ebd0;
+  font: 600 calc(17px * var(--font-scale, 1)) var(--font-body);
+  background: #4a2c12;
+  border: 0;
+  border-radius: 99px;
+  cursor: pointer;
+}
+
+.last-call__done:hover {
+  background: #67401c;
+}
+
+.last-call__done:focus-visible {
+  outline: 2px solid #4a2c12;
+  outline-offset: 3px;
+}
+
+/* odrzucone elementy zajmują tu całą szerokość: zegarek schodzi pod gramofon */
+@media (max-width: 700px) {
+  .pocket-watch {
+    grid-row: 5;
+    justify-self: center;
+    width: 270px;
+    height: 150px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .turn-timeout,
+  .last-call,
+  .game--entering .pocket-watch {
+    animation: none;
+  }
+}

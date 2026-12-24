@@ -8,7 +8,8 @@ import { portraitOf, quality } from "../images";
 import "./team-themes.css";
 import "./LocalGameSetup.css";
 
-/* Panel tworzenia gry: liczba graczy, drużyna każdego z nich, poziom botów i ery.
+/* Panel tworzenia gry: liczba graczy, drużyna każdego z nich, poziom botów, ery i zasady
+   (czas na turę, start z oświeconymi wynalazcami).
    Pierwsze miejsce to zawsze człowiek; każde następne to bot albo kolejny gracz przy tym
    samym ekranie (hotseat), zmienia się je kliknięciem w nazwę.
    Drużyny się nie powtarzają, więc graczy może być najwyżej tyle, ile drużyn. */
@@ -19,6 +20,15 @@ const PLAYER_COUNTS = Array.from({ length: TEAMS.length - MIN_PLAYERS + 1 }, (_,
   value: MIN_PLAYERS + i,
   label: String(MIN_PLAYERS + i),
 }));
+
+// Czas na turę w sekundach
+const TURN_TIME = { min: 5, max: 120, step: 5, initial: 60 };
+
+// 45 → "45 s", 90 → "1 min 30 s"
+const timeLabel = (seconds) =>
+  [seconds >= 60 && `${Math.floor(seconds / 60)} min`, seconds % 60 > 0 && `${seconds % 60} s`]
+    .filter(Boolean)
+    .join(" ");
 
 const RANDOM = "random";
 
@@ -50,14 +60,23 @@ function TeamFaces({ team }) {
   );
 }
 
-// onStart({ teams, bots, eras, botLevel }): drużyny w kolejności graczy, bots: czy na danym
-// miejscu gra bot, ery rosnąco
+// onStart({ teams, bots, eras, botLevel, turnTime, enlightened, questCounts }):
+// drużyny w kolejności graczy, bots: czy na danym miejscu gra bot, ery rosnąco, turnTime: sekundy na turę albo null (bez limitu),
+// enlightened: które miejsca zaczynają z oświeconymi wynalazcami, questCounts: czy są za to punkty
 export default function LocalGameSetup({ disabled, onStart, onBack }) {
   const [count, setCount] = useState(DEFAULT_PLAYERS);
   // drużyna każdego miejsca przy stole, null = losowa
   const [choices, setChoices] = useState(() => TEAMS.map(() => null));
   const [eras, setEras] = useState(PLAYABLE_ERAS);
   const [botLevel, setBotLevel] = useState("easy");
+  const [timed, setTimed] = useState(false);
+  const [turnTime, setTurnTime] = useState(TURN_TIME.initial);
+  // start z oświeconymi: czy w ogóle, które miejsca i czy z punktami
+  const [headStart, setHeadStart] = useState(false);
+  const [enlightened, setEnlightened] = useState(() => TEAMS.map(() => true));
+  const [questCounts, setQuestCounts] = useState(false);
+  const toggleEnlightened = (seat) =>
+    setEnlightened((current) => current.map((on, i) => (i === seat ? !on : on)));
   // na których miejscach grają boty
   const [bots, setBots] = useState(() => TEAMS.map((_, seat) => seat > 0));
   const activeBots = bots.slice(0, count);
@@ -129,40 +148,104 @@ export default function LocalGameSetup({ disabled, onStart, onBack }) {
           </fieldset>
         </div>
 
-        <fieldset className="setup__teams">
-          <legend className="main-menu__setting-label">Drużyny</legend>
-          {active.map((team, seat) => (
-            <div className="setup__seat" key={seat}>
-              {seat === 0 ? (
-                <span className="setup__who setup__who--human">{seatName(seat, bots)}</span>
-              ) : (
-                <button
-                  type="button"
-                  className={`setup__who setup__who--toggle ${
-                    bots[seat] ? "" : "setup__who--human"
-                  }`}
-                  title={bots[seat] ? "Zamień bota na gracza" : "Zamień gracza na bota"}
-                  onClick={() => toggleBot(seat)}
+        <div className="setup__column">
+          <fieldset className="setup__teams">
+            <legend className="main-menu__setting-label">Drużyny</legend>
+            {active.map((team, seat) => (
+              <div className="setup__seat" key={seat}>
+                {seat === 0 ? (
+                  <span className="setup__who setup__who--human">{seatName(seat, bots)}</span>
+                ) : (
+                  <button
+                    type="button"
+                    className={`setup__who setup__who--toggle ${
+                      bots[seat] ? "" : "setup__who--human"
+                    }`}
+                    title={bots[seat] ? "Zamień bota na gracza" : "Zamień gracza na bota"}
+                    onClick={() => toggleBot(seat)}
+                  >
+                    {seatName(seat, bots)}
+                  </button>
+                )}
+                <select
+                  aria-label={`Drużyna: ${seatName(seat, bots)}`}
+                  value={team?.name ?? RANDOM}
+                  onChange={(event) => chooseTeam(seat, event.target.value)}
                 >
-                  {seatName(seat, bots)}
-                </button>
-              )}
-              <select
-                aria-label={`Drużyna: ${seatName(seat, bots)}`}
-                value={team?.name ?? RANDOM}
-                onChange={(event) => chooseTeam(seat, event.target.value)}
-              >
-                <option value={RANDOM}>Losowa</option>
-                {TEAMS.map(({ name }) => (
-                  <option value={name} key={name}>
-                    {TEAM_LABELS[name] ?? name}
-                  </option>
-                ))}
-              </select>
-              <TeamFaces team={team} />
+                  <option value={RANDOM}>Losowa</option>
+                  {TEAMS.map(({ name }) => (
+                    <option value={name} key={name}>
+                      {TEAM_LABELS[name] ?? name}
+                    </option>
+                  ))}
+                </select>
+                <TeamFaces team={team} />
+              </div>
+            ))}
+          </fieldset>
+        </div>
+
+        <div className="setup__column">
+          <fieldset className="setup__time">
+            <legend className="main-menu__setting-label">Czas na turę</legend>
+            <label className="setup__era">
+              <input type="checkbox" checked={timed} onChange={() => setTimed(!timed)} />
+              Limit czasu
+              <output>{timed ? timeLabel(turnTime) : "bez limitu"}</output>
+            </label>
+            <div className="main-menu__slider">
+              <input
+                type="range"
+                aria-label="Czas na turę"
+                aria-valuetext={timeLabel(turnTime)}
+                min={TURN_TIME.min}
+                max={TURN_TIME.max}
+                step={TURN_TIME.step}
+                value={turnTime}
+                disabled={!timed}
+                onChange={(event) => setTurnTime(Number(event.target.value))}
+              />
             </div>
-          ))}
-        </fieldset>
+          </fieldset>
+
+          <fieldset className="setup__head-start">
+            <legend className="main-menu__setting-label">Oświecenie</legend>
+            <label className="setup__era">
+              <input
+                type="checkbox"
+                checked={headStart}
+                onChange={() => setHeadStart(!headStart)}
+              />
+              Start z oświeconymi wynalazcami
+            </label>
+            {/* wyłączone przygasa, ale zostaje na miejscu, żeby panel nie skakał */}
+            <div className="setup__head-start-options" inert={!headStart}>
+              <label className="setup__era">
+                <input
+                  type="checkbox"
+                  checked={questCounts}
+                  onChange={() => setQuestCounts(!questCounts)}
+                />
+                Licz za to punkty
+              </label>
+              <p className="setup__hint" id="setup-enlightened">
+                Kto tak zaczyna:
+              </p>
+              <div role="group" aria-labelledby="setup-enlightened">
+                {active.map((_, seat) => (
+                  <label className="setup__era" key={seat}>
+                    <input
+                      type="checkbox"
+                      checked={enlightened[seat]}
+                      onChange={() => toggleEnlightened(seat)}
+                    />
+                    {seatName(seat, bots)}
+                  </label>
+                ))}
+              </div>
+            </div>
+          </fieldset>
+        </div>
       </div>
 
       <div className="setup__actions">
@@ -172,7 +255,17 @@ export default function LocalGameSetup({ disabled, onStart, onBack }) {
         <MenuButton
           primary
           disabled={disabled || eras.length === 0}
-          onClick={() => onStart({ teams: resolveTeams(active, TEAMS), bots: activeBots, eras, botLevel })}
+          onClick={() =>
+            onStart({
+              teams: resolveTeams(active, TEAMS),
+              bots: activeBots,
+              eras,
+              botLevel,
+              turnTime: timed ? turnTime : null,
+              enlightened: active.map((_, seat) => headStart && enlightened[seat]),
+              questCounts,
+            })
+          }
         >
           {eras.length === 0 ? "Wybierz erę" : "Rozpocznij grę"}
         </MenuButton>

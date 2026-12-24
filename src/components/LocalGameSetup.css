@@ -3,7 +3,7 @@
 /* szerszy panel i mniejszy tytuł, żeby całość mieściła się bez przewijania */
 .main-menu__content--setup {
   gap: clamp(16px, 3vh, 36px);
-  width: min(100%, 820px);
+  width: min(100%, 1120px);
 }
 
 .main-menu__content--setup .main-menu__title {
@@ -12,11 +12,13 @@
 
 .setup {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) minmax(0, 2.2fr);
   gap: 10px 36px;
 }
 
 .setup__eras,
+.setup__time,
+.setup__head-start,
 .setup__teams {
   min-width: 0;
   margin: 0;
@@ -25,6 +27,8 @@
 }
 
 .setup__eras legend,
+.setup__time legend,
+.setup__head-start legend,
 .setup__teams legend {
   margin-bottom: 6px;
 }
@@ -59,6 +63,30 @@
 .setup__era small {
   margin-left: auto;
   font-size: 0.8em;
+}
+
+/* ---------- Czas na turę ---------- */
+
+.setup__time output {
+  margin-left: auto;
+  color: var(--amber);
+}
+
+/* ---------- Start z oświeconymi ---------- */
+
+.setup__head-start-options {
+  padding-left: 28px;
+}
+
+.setup__head-start-options[inert] {
+  opacity: 0.4;
+}
+
+.setup__hint {
+  margin: 8px 0 2px;
+  color: var(--text-muted);
+  font-family: var(--font-digital);
+  font-size: calc(14px * var(--font-scale, 1));
 }
 
 /* ---------- Drużyny ---------- */
@@ -165,6 +193,28 @@
   grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   gap: 12px;
   margin-top: 6px;
+}
+
+/* węższy ekran: zasady pod erami i drużynami */
+@media (max-width: 1050px) {
+  .setup {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+
+  .setup__column:last-child {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+
+  .main-menu__content--setup {
+    max-height: 100%;
+  }
+
+  .main-menu__content--setup .main-menu__panel {
+    min-height: 0;
+    overflow-y: auto;
+  }
 }
 
 /* wąski ekran: jedna kolumna, przewija się sam panel, a nie menu */

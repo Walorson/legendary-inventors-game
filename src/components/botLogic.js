@@ -287,7 +287,7 @@ function questGain(inventor, statIndex, value) {
   const quest = getQuest(inventor);
   if (quest[statIndex] < value) return 0;
   const missing = sum(quest.map((goal, i) => Math.max(0, goal - inventor.stats[i])));
-  return inventor.model.questReward / missing;
+  return inventor.questReward / missing;
 }
 
 // Ocena ulepszenia: przydatność w tej erze i zadanie naukowca. 0 = strata żetonu.
@@ -359,6 +359,64 @@ function upgradeMove(player, state) {
     return duplicate || !worthKeeping(player, item.value, state);
   });
   return spare ? { type: "flip", item: spare } : null;
+}
+
+/* ---------- Dogrywka po ostatniej erze ---------- */
+
+// Przed podliczeniem liczą się już tylko punkty: bot ulepsza wynalazcę, którego zdąży oświecić,
+// jeśli zyska na tym więcej, niż straci na odwróconych żetonach (punktów i łańcucha).
+// Łatwy bot sam nie wpada na odwracanie żetonów.
+// Zwraca kolejny ruch ("flip" albo "upgrade") albo null, gdy nic już nie zyska.
+export function decideLastUpgrade(player, level) {
+  const plans = player.inventors.flatMap((inventor) => {
+    // brakujące ulepszenia po kolei: { statIndex, value }
+    const missing = getQuest(inventor).flatMap((goal, statIndex) =>
+      Array.from({ length: Math.max(0, goal - inventor.stats[statIndex]) }, (_, i) => ({
+        statIndex,
+        value: inventor.stats[statIndex] + 1 + i,
+      }))
+    );
+    if (missing.length === 0 || !inventor.questReward) return [];
+
+    // najpierw żetony, które pasują tak, jak leżą; +1 daje też każdy odwrócony
+    let left = player.equipment;
+    const take = (matches) => {
+      const item = left.find(matches);
+      left = left.filter((entry) => entry !== item);
+      return item;
+    };
+    const steps = missing.map((step) => ({
+      ...step,
+      item: take((item) => getUpgradeValue(item) === step.value),
+    }));
+    const flipped = [];
+    for (const step of steps) {
+      if (step.item || step.value !== FLIPPED_UPGRADE || level !== "hard") continue;
+      left = [...left].sort((a, b) => pointsHeld(player, a) - pointsHeld(player, b));
+      step.item = take((item) => !item.flipped);
+      if (step.item) flipped.push(step.item);
+    }
+    if (steps.some(({ item }) => !item)) return [];
+
+    const after = {
+      ...player,
+      equipment: player.equipment.map((item) =>
+        flipped.includes(item) ? { ...item, flipped: true } : item
+      ),
+    };
+    const lost = getPoints(player).total - getPoints(after).total;
+    return [{ inventor, step: steps[0], gain: inventor.questReward - lost }];
+  });
+
+  const plan = best(
+    plans.filter(({ gain }) => gain > 0),
+    ({ gain }) => gain
+  );
+  if (!plan) return null;
+  const { item, statIndex, value } = plan.step;
+  return getUpgradeValue(item) === value
+    ? { type: "upgrade", item, inventorId: plan.inventor.id, statIndex }
+    : { type: "flip", item };
 }
 
 /* ---------- Dwa dowolne klocki ---------- */
@@ -440,8 +498,9 @@ function wakeMove(player, board) {
 //   { type: "bonus", item, inventionId, contribution } | { type: "coffee", item }
 //   { type: "place", inventor, inventionId } | { type: "rest" } | { type: "end" }
 // eraInventions: wszystkie wynalazki tej ery (z nich bot wie, jakie statystyki się przydadzą)
-export function decideBotMove({ player, players, board, eraInventions, level }) {
-  const tokenMove = errs(level, "tokens")
+// hurry: kończy się czas tury, więc bez żetonów od razu ruch, który ją zamyka
+export function decideBotMove({ player, players, board, eraInventions, level, hurry = false }) {
+  const tokenMove = hurry || errs(level, "tokens")
     ? null
     : (upgradeMove(player, { board, eraInventions, level }) ??
       bonusMove({ player, players, board, level }));

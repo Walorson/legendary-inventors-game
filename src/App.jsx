@@ -8,7 +8,7 @@ function App() {
 
     // "splash" (kliknij, aby wejść: odblokowuje dźwięk) → "menu" → "game"
     const [screen, setScreen] = useState("splash");
-    // ustawienia rozgrywki z panelu tworzenia gry: { teams, bots, eras, botLevel }
+    // ustawienia rozgrywki z panelu tworzenia gry: { teams, bots, eras, botLevel, turnTime, enlightened, questCounts }
     const [setup, setSetup] = useState(null);
 
     // numer rozgrywki: "Zagraj ponownie" zaczyna nową grę od zera

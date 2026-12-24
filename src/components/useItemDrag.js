@@ -156,5 +156,8 @@ export default function useItemDrag({ canDrag, findTarget, onDrop }) {
     window.addEventListener("keydown", onKey);
   };
 
-  return { drag, ghostRef, startDrag };
+  // Przerywa przeciąganie (np. gdy skończył się czas tury); żeton zostaje w ekwipunku
+  const cancelDrag = () => cleanupRef.current?.();
+
+  return { drag, ghostRef, startDrag, cancelDrag };
 }

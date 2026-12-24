@@ -106,8 +106,14 @@ export default function InventorPreview({ inventor, player, onClose }) {
                 : "Ulepszaj umiejętności, aż każda osiągnie wartość z zadania."}
             </span>
             <span className="inventor-preview__reward">
-              {enlightened ? "Zdobyta nagroda:" : "Nagroda:"}
-              <PointsToken points={inventor.model.questReward} />
+              {inventor.questReward === 0 ? (
+                "Oświecony od początku gry, bez punktów"
+              ) : (
+                <>
+                  {enlightened ? "Zdobyta nagroda:" : "Nagroda:"}
+                  <PointsToken points={inventor.questReward} />
+                </>
+              )}
             </span>
           </p>
 

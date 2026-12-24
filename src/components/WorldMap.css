@@ -1,0 +1,160 @@
+/* Mapa świata, róża wiatrów, konie i arkusze papieru (WorldMap.jsx), wewnątrz .game (kolory) */
+
+.world-map {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(ellipse at 50% 42%, #33210f, #1c1108 60%, #0e0805);
+  pointer-events: none;
+}
+
+.world-map path {
+  fill: none;
+  stroke-linejoin: round;
+}
+
+.world-map__grid {
+  stroke: rgba(224, 168, 78, 0.16);
+  stroke-width: 0.8;
+}
+
+.world-map__rhumbs {
+  stroke: rgba(224, 168, 78, 0.08);
+  stroke-width: 0.8;
+}
+
+.world-map__shore {
+  stroke: rgba(224, 168, 78, 0.13);
+}
+
+.world-map .world-map__land {
+  fill: #54371c;
+  stroke: #c98f43;
+  stroke-width: 1.2;
+}
+
+.world-map .world-map__sea {
+  fill: #2a1a0d;
+  stroke: #c98f43;
+  stroke-width: 0.8;
+}
+
+.compass-rose__ring {
+  fill: none;
+  stroke: var(--brass);
+  stroke-width: 1.4;
+}
+
+.compass-rose__light {
+  fill: var(--lamp);
+}
+
+.compass-rose__dark {
+  fill: #7a4a1c;
+}
+
+.compass-rose__hub {
+  fill: var(--ink);
+  stroke: var(--lamp);
+  stroke-width: 2;
+}
+
+/* koń w galopie: nogi machają wokół bioder, tułów się kołysze */
+.map-horse {
+  display: block;
+  overflow: visible;
+  fill: #4a2a12;
+}
+
+.map-horse__leg {
+  fill: none;
+  stroke: #4a2a12;
+  stroke-width: 3.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  animation: horse-leg 0.42s ease-in-out infinite alternate;
+}
+
+.map-horse__leg--far {
+  stroke: #7a5230;
+  animation-delay: -0.12s;
+}
+
+.map-horse__leg--front {
+  --swing: 62deg;
+
+  transform-origin: 46px 27px;
+}
+
+.map-horse__leg--back {
+  --swing: -62deg;
+
+  transform-origin: 19px 27px;
+}
+
+@keyframes horse-leg {
+  to {
+    transform: rotate(var(--swing));
+  }
+}
+
+.map-horse__hair {
+  fill: #23120a;
+}
+
+.map-horse__cloth {
+  fill: var(--player);
+  stroke: #23120a;
+  stroke-width: 1;
+}
+
+/* Arkusz starego papieru leżący na mapie: przebarwienia, zagięcia i ramka z podziałką.
+   Kolory .game są tu odwrócone: ciemny atrament na jasnym papierze. */
+.map-sheet {
+  --text: #2f1c0c;
+  --text-muted: #6a4a28;
+  --line: rgba(80, 48, 16, 0.24);
+  --lamp: #a02c0c;
+  --panel: #ead9b4;
+  --plate: #dcc592;
+  --fold-dark: rgba(90, 54, 18, 0.13);
+  --fold-light: rgba(255, 248, 225, 0.4);
+  --scale: 22px;
+  --bar: 5px;
+
+  position: relative;
+  color: var(--text);
+  background:
+    linear-gradient(90deg, transparent calc(33.3% - 5px), var(--fold-dark) 33.3%, var(--fold-light) calc(33.3% + 1px), transparent calc(33.3% + 6px)),
+    linear-gradient(90deg, transparent calc(66.6% - 5px), var(--fold-dark) 66.6%, var(--fold-light) calc(66.6% + 1px), transparent calc(66.6% + 6px)),
+    radial-gradient(ellipse 26% 34% at 88% 82%, rgba(140, 88, 32, 0.2), transparent),
+    radial-gradient(ellipse 22% 40% at 9% 20%, rgba(140, 88, 32, 0.16), transparent),
+    radial-gradient(ellipse at 50% 50%, transparent 60%, rgba(120, 72, 24, 0.34)),
+    var(--paper-grain),
+    #ead9b4;
+  border-radius: 3px;
+  box-shadow:
+    0 1px 0 rgba(255, 246, 220, 0.5) inset,
+    0 10px 28px rgba(0, 0, 0, 0.6);
+}
+
+.map-sheet::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  background:
+    repeating-linear-gradient(90deg, #6d4520 0 var(--scale), transparent var(--scale) calc(var(--scale) * 2)) top / 100% var(--bar) no-repeat,
+    repeating-linear-gradient(90deg, #6d4520 0 var(--scale), transparent var(--scale) calc(var(--scale) * 2)) bottom / 100% var(--bar) no-repeat,
+    repeating-linear-gradient(#6d4520 0 var(--scale), transparent var(--scale) calc(var(--scale) * 2)) left / var(--bar) 100% no-repeat,
+    repeating-linear-gradient(#6d4520 0 var(--scale), transparent var(--scale) calc(var(--scale) * 2)) right / var(--bar) 100% no-repeat;
+  border: 1px solid #6d4520;
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.game {
+  /* włókna papieru */
+  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55 .9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .38 0 0 0 0 .23 0 0 0 0 .07 0 0 0 .55 -.17'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23g)'/%3E%3C/svg%3E");
+}

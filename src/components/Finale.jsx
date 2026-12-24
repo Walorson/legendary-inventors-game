@@ -1,7 +1,9 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import Fireworks from "./Fireworks";
 import PointsToken from "./PointsToken";
+import WorldMap, { CompassRose, Horse } from "./WorldMap";
 import { POINT_KINDS, rowOf } from "./gameStats";
+import { inkOf } from "../data/playerColors";
 import { portraitOf, quality } from "../images";
 import { SOUNDS, playEffect } from "../sounds";
 import "./Finale.css";
@@ -34,7 +36,7 @@ function CountUp({ value }) {
   return shown;
 }
 
-/* ---------- Podliczenie: wyścig pasków ---------- */
+/* ---------- Podliczenie: wyścig koni, tor za każdym wydłuża się o kolejne punkty ---------- */
 
 // done: ile rodzajów punktów jest już doliczonych
 function Scoring({ players, result, kinds, done, isDrumRoll }) {
@@ -51,7 +53,7 @@ function Scoring({ players, result, kinds, done, isDrumRoll }) {
   const current = kinds[done - 1];
 
   return (
-    <div className={`finale__scoring ${isDrumRoll ? "finale__scoring--drums" : ""}`}>
+    <div className={`finale__scoring map-sheet ${isDrumRoll ? "finale__scoring--drums" : ""}`}>
       <h2 className="finale__title">Koniec gry</h2>
       <p className="finale__kind" key={isDrumRoll ? "drums" : (current?.key ?? "intro")} role="status">
         {isDrumRoll ? "A zwycięża…" : (current?.label ?? "Podliczenie punktów")}
@@ -63,7 +65,7 @@ function Scoring({ players, result, kinds, done, isDrumRoll }) {
             <li
               className="finale__row"
               key={player.id}
-              style={{ "--player": player.color, "--rank": order.indexOf(player) }}
+              style={{ "--player": inkOf(player.color), "--rank": order.indexOf(player) }}
             >
               <span className="finale__name">{player.name}</span>
               <span className="finale__track">
@@ -78,6 +80,7 @@ function Scoring({ players, result, kinds, done, isDrumRoll }) {
                     }}
                   />
                 ))}
+                <Horse />
                 {current && !isDrumRoll && (
                   <span className="finale__gain" key={current.key}>
                     +{points[current.key]}
@@ -91,17 +94,6 @@ function Scoring({ players, result, kinds, done, isDrumRoll }) {
           );
         })}
       </ol>
-      <ul className="finale__legend">
-        {kinds.map(({ key, label }, i) => (
-          <li
-            key={key}
-            className={i < done ? "finale__legend-done" : undefined}
-            style={{ "--shade": `${i * 17}%` }}
-          >
-            {label}
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }
@@ -112,7 +104,7 @@ function Winner({ winners, result }) {
   const isDraw = winners.length > 1;
   return (
     <div className={`finale__winner ${isDraw ? "finale__winner--draw" : ""}`}>
-      <span className="finale__rays" aria-hidden="true" />
+      <CompassRose className="finale__rose" />
       <p className="finale__crown" role="status">
         <svg viewBox="0 0 120 70" aria-hidden="true">
           <path d="M10 60 4 18l28 20L60 4l28 34 28-20-6 42z" />
@@ -196,6 +188,7 @@ export default function Finale({ players, result, onWinner, onDone }) {
 
   return (
     <div className="finale" data-overlay role="dialog" aria-modal="true" aria-label="Koniec gry">
+      <WorldMap />
       {isWinner && (
         <Fireworks colors={[...winners.map(({ color }) => color), "#ffcf80", "#fff3d6", "#ff9d4d"]} />
       )}

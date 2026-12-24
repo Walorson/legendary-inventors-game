@@ -1,7 +1,7 @@
 /* Zasady gry: zwykłe funkcje bez Reacta.
    Biorą dane i zwracają nowe dane, niczego nie zmieniają w miejscu. */
 
-import { findSequences, sequencePoints } from "./sequences";
+import { findSequence, sequencePoints } from "./sequences";
 
 let nextId = 1;
 const uniqueId = (prefix) => `${prefix}-${nextId++}`;
@@ -75,7 +75,7 @@ const total = (list) => list.reduce((sum, value) => sum + value, 0);
 // ulepszeniem +1 (jak każdy żeton), więc punktów wtedy nie daje.
 export const getItemPoints = (item) => (item.flipped ? 0 : (item.points ?? 0));
 
-/* Sekwencje numerów kategorii (zasady w sequences.js) */
+/* Sekwencja numerów kategorii (zasady w sequences.js) */
 
 // Łańcuch działa sam, dopóki leży przodem do góry
 const activeChains = (player) =>
@@ -83,19 +83,20 @@ const activeChains = (player) =>
 
 export const getCardNumbers = (player) => player.inventions.map(({ category }) => category);
 
-export const getSequences = (player) =>
-  findSequences(getCardNumbers(player), activeChains(player).length);
+// Jedyna sekwencja gracza: [{ number, chain }], pusta, gdy jej nie ma
+export const getSequence = (player) =>
+  findSequence(getCardNumbers(player), activeChains(player).length);
 
 // Co uzupełnia dany łańcuch: { number, steps } albo null.
 // Pierwszy łańcuch w ekwipunku zajmuje najniższą lukę, następny kolejną
 export function getChainFill(player, itemId) {
-  const fills = getSequences(player)
-    .flatMap((steps) => steps.filter((step) => step.chain).map(({ number }) => ({ number, steps })))
-    .sort((a, b) => a.number - b.number);
-  return fills[activeChains(player).findIndex((item) => item.id === itemId)] ?? null;
+  const steps = getSequence(player);
+  const gaps = steps.filter((step) => step.chain);
+  const gap = gaps[activeChains(player).findIndex((item) => item.id === itemId)];
+  return gap ? { number: gap.number, steps } : null;
 }
 
-// Za co gracz ma punkty, od najcenniejszych: karty wynalazków, ich sekwencje, żetony i zadania.
+// Za co gracz ma punkty, od najcenniejszych: karty wynalazków, ich sekwencja, żetony i zadania.
 // Liczone z tego, co gracz ma, więc puli nie trzeba osobno zapisywać.
 //   [{ id, type: "invention" | "sequence" | "token" | "quest", name, points, era?, steps?, item? }]
 export function getPointSources(player) {
@@ -121,14 +122,15 @@ export function getPointSources(player) {
       item,
       points: getItemPoints(item),
     }));
-  const sequences = getSequences(player).map((steps, i) => ({
-    id: `sequence-${i}`,
+  const steps = getSequence(player);
+  const sequence = {
+    id: "sequence",
     type: "sequence",
     name: "Sekwencja",
     steps,
     points: sequencePoints(steps),
-  }));
-  return [...quests, ...sequences, ...inventions, ...tokens].sort((a, b) => b.points - a.points);
+  };
+  return [...quests, ...(steps.length > 0 ? [sequence] : []), ...inventions, ...tokens].sort((a, b) => b.points - a.points);
 }
 
 export function getPoints(player) {
@@ -138,13 +140,13 @@ export function getPoints(player) {
   const inventions = pointsOf("invention");
   const quests = pointsOf("quest");
   const tokens = pointsOf("token");
-  const sequences = pointsOf("sequence");
+  const sequence = pointsOf("sequence");
   return {
     inventions,
-    sequences,
+    sequence,
     tokens,
     quests,
-    total: inventions + sequences + tokens + quests,
+    total: inventions + sequence + tokens + quests,
   };
 }
 

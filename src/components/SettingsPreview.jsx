@@ -4,7 +4,7 @@ import InventionCard from "./InventionCard";
 import InventorCard from "./InventorCard";
 import PatentCard from "./PatentCard";
 import { eraLabel, inventionTitle } from "./gameLogic";
-import { Era, Invention } from "../model/Invention";
+import { INVENTIONS as ALL_INVENTIONS } from "../data/inventions";
 import { TEAMS } from "../data/teams";
 import "./SettingsPreview.css";
 
@@ -17,17 +17,19 @@ const SLIDE_TIME = 4500;
 const STAT_NAMES = ["Elektryczność", "Chemia", "Mechanika", "Matematyka"];
 const STAT_KEYS = ["electricity", "chemistry", "mechanics", "math"];
 
-// Wynalazki z gry (te same wymagania co w puli w Game.jsx); patent "przypisany" do wynalazcy dla przykładu
-const sample = (name, era, requirements, inventedBy) =>
-  Object.assign(new Invention(name, era, requirements), { inventedBy });
+// Wynalazki z gry; patent "przypisany" do wynalazcy dla przykładu
+const sample = (name, inventedBy) => ({
+  ...ALL_INVENTIONS.find((invention) => invention.name === name),
+  inventedBy,
+});
 
 const INVENTIONS = [
-  sample("fire", Era.prehistory, [0, 2, 1, 0], "Archimedes"),
-  sample("glass", Era.anquity, [0, 4, 1, 0], "Hypatia"),
-  sample("writing", Era.anquity, [0, 1, 0, 4], "Ada Lovelace"),
-  sample("bow", Era.prehistory, [0, 0, 3, 0], "James Watt"),
-  sample("millstone", Era.anquity, [0, 0, 4, 1], "Nikola Tesla"),
-  sample("ceramics", Era.prehistory, [0, 3, 1, 0], "Isaac Newton"),
+  sample("fire", "Archimedes"),
+  sample("glass", "Hypatia"),
+  sample("writing", "Ada Lovelace"),
+  sample("bow", "James Watt"),
+  sample("millstone", "Nikola Tesla"),
+  sample("ceramics", "Isaac Newton"),
 ];
 
 // Wynalazcy z drużyn: [drużyna, wynalazca]

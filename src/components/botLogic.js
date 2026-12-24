@@ -2,13 +2,16 @@
    który potem wykonuje Game. W jednej turze bot może wykonać kilka ruchów
    (żetony), a turę kończy dopiero "place", "rest" albo "end".
 
-   Wszystkie boty zbierają punkty zwycięstwa: karty wynalazków i Oświecenie swoich naukowców.
+   Każdy bot gra wyłącznie dla siebie: ruch ocenia po tym, ile sam na nim zyska. Każdy inny
+   gracz, człowiek tak samo jak bot, jest dla niego po prostu konkurentem do nagród. Nikomu
+   nie przeszkadza dla samego przeszkadzania i nikomu nie pomaga.
+   Boty zbierają punkty zwycięstwa: karty wynalazków i Oświecenie swoich naukowców.
    Poziomy trudności:
      "easy" – patrzy tylko na siebie i często się myli: zapomina o żetonach, wysyła
               pierwszego lepszego wynalazcę, bierze przypadkową nagrodę (MISTAKE)
-     "hard" – planuje zadania naukowców, odbiera prowadzenie, blokuje ukończenie
-              wynalazku rywalowi, nie zostawia mu gotowca i przewiduje kilka tur naprzód.
-              Rywalem jest każdy inny gracz, człowiek tak samo jak bot. */
+     "hard" – planuje zadania naukowców, odbiera prowadzenie, broni swojego, nie wkłada
+              klocków tam, gdzie ktoś zaraz zgarnie nagrodę, i przewiduje kilka tur naprzód,
+              licząc nagrody, które sam zdobędzie. */
 
 import {
   BONUS_BLOCKS,
@@ -64,9 +67,9 @@ const best = (list, score) => {
   return top;
 };
 
-/* ---------- Sekwencje ---------- */
+/* ---------- Sekwencja ---------- */
 
-// O ile urosłyby punkty za sekwencje z tą kartą albo z tym żetonem (łańcuchem)
+// O ile urosłyby punkty za sekwencję z tą kartą albo z tym żetonem (łańcuchem)
 // Pierwsze 0 samo nic nie daje, ale otwiera sekwencję, więc też ma dla bota wartość
 const FIRST_ZERO = 0.5;
 
@@ -76,7 +79,7 @@ function sequenceGain(player, { invention, item }) {
     inventions: invention ? [...player.inventions, invention] : player.inventions,
     equipment: item ? [...player.equipment, item] : player.equipment,
   };
-  const gain = getPoints(after).sequences - getPoints(player).sequences;
+  const gain = getPoints(after).sequence - getPoints(player).sequence;
   const opens =
     invention?.category === 0 && player.inventions.every(({ category }) => category !== 0);
   return opens ? Math.max(gain, FIRST_ZERO) : gain;
@@ -142,8 +145,8 @@ function scorePlacement({ invention, inventor, player, rivals, level }) {
   const score = size * 10 - wasted * 4 + (own / total) * 20 + (leads ? 10 : 0);
   if (level !== "hard") return score + Math.random() * 6;
 
-  // Trudny: ukończenie z prowadzeniem to pewna pierwsza nagroda, a kończenie
-  // wynalazku, w którym prowadzi ktoś inny, to prezent dla niego
+  // Trudny: ukończenie z prowadzeniem to pewna pierwsza nagroda. Gdy prowadzi ktoś inny,
+  // zostają tylko dalsze nagrody, a włożone wcześniej klocki przestają pracować
   if (complete) return score + (leads ? 45 : -25) + Math.random();
 
   let plan = score;
@@ -153,9 +156,10 @@ function scorePlacement({ invention, inventor, player, rivals, level }) {
   if (leads && before.rival > 0 && before.own <= before.rival) plan += 10;
   const threatsBefore = rivals.filter((other) => canWinNow(invention, other)).length;
   const threatsAfter = rivals.filter((other) => canWinNow(after, other)).length;
-  // rywal zaraz by to zgarnął, a po tym ruchu już nie może
-  if (threatsBefore > 0 && threatsAfter === 0) plan += 25;
-  // po tym ruchu rywalowi wystarczy jeden wynalazca, żeby zgarnąć nagrodę
+  // ktoś zaraz by to zgarnął, a po tym ruchu nie może i prowadzi bot. Bez prowadzenia
+  // bot nic by z tego nie miał, więc samo blokowanie się nie liczy
+  if (leads && threatsBefore > 0 && threatsAfter === 0) plan += 25;
+  // po tym ruchu komuś wystarczy jeden wynalazca, żeby zgarnąć nagrodę: szkoda klocków
   if (threatsAfter > 0) plan -= 30;
   return plan + Math.random();
 }
@@ -186,10 +190,28 @@ const CANDIDATES = 8; // tyle najlepiej ocenionych ruchów bot sprawdza dokładn
 const PLAYOUTS = 14; // ile razy rozgrywa "w głowie" ciąg dalszy każdego z nich
 const ROUNDS_AHEAD = 3; // na ile kolejek do przodu
 
-// Rozgrywa kilka następnych tur (wszyscy grają zachłannie, bez żetonów) i zwraca wynik bota:
-// jego pierwsze miejsca minus pierwsze miejsca najgroźniejszego rywala
+const TOKEN_WORTH = 0.8; // przeciętna wartość żetonu bez punktów, w punktach zwycięstwa
+
+// Ile warte są nagrody za wynalazek, od najlepszej
+const rewardValues = (invention) =>
+  [
+    inventionPoints(invention) + 1, // karta: punkty i krok do sekwencji
+    ...(invention.rewardItems ?? []).map((item) => item.points ?? TOKEN_WORTH),
+  ].sort((a, b) => b - a);
+
+// Ile z nagród za ukończony wynalazek przypadnie graczowi: wybiera w swojej kolejności,
+// a jedyny uczestnik bierze wszystko
+function rewardShare(invention, pickOrder, playerId) {
+  const values = rewardValues(invention);
+  const place = pickOrder.indexOf(playerId);
+  if (place === -1) return 0;
+  return pickOrder.length === 1 ? sum(values) : (values[place] ?? 0);
+}
+
+// Rozgrywa kilka następnych tur (wszyscy grają zachłannie, bez żetonów) i zwraca wartość
+// nagród, które zdobędzie bot. Co zdobędą inni, nie ma dla niego znaczenia
 function playout(players, board, playerId, first) {
-  const wins = Object.fromEntries(players.map((player) => [player.id, 0]));
+  let gained = 0;
   let turn = players.findIndex((player) => player.id === playerId);
   let move = first;
 
@@ -202,7 +224,9 @@ function playout(players, board, playerId, first) {
       const after = afterPlacing(invention, player.id, inventor.stats);
       players = putToSleep(players, player.id, inventor.id);
       const complete = isInventionComplete(after);
-      if (complete) wins[getPickOrder(after, player.id, players)[0]] += 1;
+      if (complete) {
+        gained += rewardShare(after, getPickOrder(after, player.id, players), playerId);
+      }
       board = board.map((entry) => (entry !== invention ? entry : complete ? null : after));
       // został jeden wynalazek: era się kończy
       if (board.filter(Boolean).length <= 1) break;
@@ -210,14 +234,15 @@ function playout(players, board, playerId, first) {
     turn = (turn + 1) % players.length;
   }
 
-  // niedokończone wynalazki, w których ktoś prowadzi, liczą się częściowo
+  // niedokończone wynalazki, w których bot prowadzi, liczą się częściowo
   for (const invention of board) {
     if (!invention) continue;
     const [leader, second] = getShares(invention);
-    if (leader && leader.count > (second?.count ?? 0)) wins[leader.playerId] += leader.share / 2;
+    if (leader?.playerId === playerId && leader.count > (second?.count ?? 0)) {
+      gained += (leader.share / 2) * rewardValues(invention)[0];
+    }
   }
-  const rivalWins = players.filter(({ id }) => id !== playerId).map(({ id }) => wins[id]);
-  return wins[playerId] - Math.max(...rivalWins);
+  return gained;
 }
 
 function bestPlacement({ player, players, board, level }) {
@@ -358,7 +383,7 @@ function bonusMove({ player, players, board, level }) {
     const complete = isInventionComplete(after);
     const { own, rival } = standing(after, player.id);
     if (own < rival || (own === rival && !complete)) return [];
-    // trudny: nie dokłada, jeśli rywal mógłby to zaraz skończyć i zgarnąć
+    // trudny: nie dokłada, jeśli ktoś mógłby to zaraz skończyć i zgarnąć
     const gift =
       level === "hard" &&
       !complete &&

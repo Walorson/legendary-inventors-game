@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import ItemToken from "./ItemToken";
 import PointsToken from "./PointsToken";
 import { SequenceSteps, SequenceTrack } from "./SequenceSteps";
-import { eraLabel, getCardNumbers, getPointSources, getPoints, getSequences } from "./gameLogic";
+import { eraLabel, getCardNumbers, getPointSources, getPoints, getSequence } from "./gameLogic";
 import "./PointsDialog.css";
 
 // Skąd są punkty: podpis po prawej stronie wiersza
@@ -17,10 +17,10 @@ const kindLabel = ({ type, era }) => {
 export default function PointsDialog({ player, onClose }) {
   const closeRef = useRef(null);
   const sources = getPointSources(player);
-  const { inventions, sequences, tokens, quests, total } = getPoints(player);
+  const { inventions, sequence, tokens, quests, total } = getPoints(player);
   const groups = [
     { label: "Karty", points: inventions },
-    { label: "Sekwencje", points: sequences },
+    { label: "Sekwencja", points: sequence },
     { label: "Żetony", points: tokens },
     { label: "Zadania", points: quests },
   ];
@@ -69,16 +69,17 @@ export default function PointsDialog({ player, onClose }) {
         </dl>
 
         <section className="points-dialog__sequences">
-          <SequenceTrack cards={getCardNumbers(player)} sequences={getSequences(player)} />
+          <SequenceTrack cards={getCardNumbers(player)} sequence={getSequence(player)} />
           <p className="points-dialog__hint">
             Sekwencja numerów z kart wynalazków zaczyna się od 0 i daje tyle punktów, ile
-            wynosi jej ostatni numer.
+            wynosi jej ostatni numer, najwyżej 9. Liczy się tylko raz: powtórzone karty nic do niej
+            nie dodają.
           </p>
         </section>
 
         {sources.length === 0 ? (
           <p className="points-dialog__empty">
-            Jeszcze bez punktów. Dają je karty wynalazków, ich sekwencje, żetony punktów i
+            Jeszcze bez punktów. Dają je karty wynalazków, ich sekwencja, żetony punktów i
             wykonane zadania naukowców.
           </p>
         ) : (

@@ -3,7 +3,7 @@ import { CATEGORY_INFO } from "../data/categoryInfo";
 import { SEQUENCE_NUMBERS } from "./sequences";
 import "./SequenceSteps.css";
 
-// Numery jednej sekwencji po kolei; łańcuch w miejscu brakującego numeru jest wyróżniony.
+// Numery sekwencji po kolei; łańcuch w miejscu brakującego numeru jest wyróżniony.
 // mark: numer, który uzupełnia właśnie oglądany łańcuch
 export function SequenceSteps({ steps, mark }) {
   return (
@@ -29,12 +29,12 @@ export function SequenceSteps({ steps, mark }) {
 }
 
 // Pasek 0–9: które numery gracz ma i ile razy, a które zastępuje łańcuch
-export function SequenceTrack({ cards, sequences }) {
+export function SequenceTrack({ cards, sequence }) {
   const inSequence = new Set(
-    sequences.flat().filter((step) => !step.chain).map((step) => step.number)
+    sequence.filter((step) => !step.chain).map((step) => step.number)
   );
   const chained = new Set(
-    sequences.flat().filter((step) => step.chain).map((step) => step.number)
+    sequence.filter((step) => step.chain).map((step) => step.number)
   );
 
   return (

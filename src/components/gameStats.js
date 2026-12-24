@@ -44,7 +44,7 @@ export const gainedIn = (rounds, index, playerId, key) =>
 // Za co są punkty, w kolejności podliczania w finale
 export const POINT_KINDS = [
   { key: "inventions", label: "Karty wynalazków", short: "Karty" },
-  { key: "sequences", label: "Sekwencje", short: "Sekwencje" },
+  { key: "sequence", label: "Sekwencja", short: "Sekwencja" },
   { key: "tokens", label: "Żetony punktów", short: "Żetony" },
   { key: "quests", label: "Zadania naukowców", short: "Zadania" },
 ];

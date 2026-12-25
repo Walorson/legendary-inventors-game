@@ -1,9 +1,10 @@
 import { useEffect, useRef } from "react";
 import PointsToken from "./PointsToken";
 import InventorTile from "./InventorTile";
+import QuestGauge from "./QuestGauge";
 import { getQuest, isEnlightened } from "./gameLogic";
 import { STATS } from "../data/stats";
-import { quality } from "../images";
+import { fitWindow } from "./fitWindow";
 import "./InventorPreview.css";
 
 // Podgląd wynalazcy (dowolnego gracza): aktualne statystyki i zadanie do Oświecenia
@@ -29,6 +30,7 @@ export default function InventorPreview({ inventor, player, onClose }) {
     <div
       className="inventor-preview"
       data-overlay
+      ref={fitWindow}
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -56,54 +58,22 @@ export default function InventorPreview({ inventor, player, onClose }) {
             </h2>
           </header>
 
-          <table className="inventor-preview__stats">
-            <thead>
-              <tr>
-                <th scope="col">Umiejętność</th>
-                <th scope="col">Ma</th>
-                <th scope="col">Zadanie</th>
-                <th scope="col">Postęp</th>
-              </tr>
-            </thead>
-            <tbody>
-              {STATS.map(({ name, icon }, i) => {
-                const value = inventor.stats[i];
-                const goal = quest[i];
-                const done = goal > 0 && value >= goal;
-                return (
-                  <tr key={name} className={done ? "is-done" : undefined}>
-                    <th scope="row">
-                      <img src={quality(icon)} alt="" />
-                      {name}
-                    </th>
-                    <td className="inventor-preview__value">{value}</td>
-                    <td className="inventor-preview__value">
-                      {goal > 0 ? goal : <span aria-label="nie wymaga">–</span>}
-                    </td>
-                    <td>
-                      <span className="inventor-preview__pips" aria-hidden="true">
-                        {Array.from({ length: goal }, (_, pip) => (
-                          <span key={pip} className={pip < value ? "is-filled" : undefined} />
-                        ))}
-                        {done && <span className="inventor-preview__check">✓</span>}
-                      </span>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <ul className="quest-gauges" aria-label="Zadanie do Oświecenia">
+            {STATS.map(({ name, icon }, i) => (
+              <QuestGauge key={name} name={name} icon={icon} value={inventor.stats[i]} goal={quest[i]} />
+            ))}
+          </ul>
 
           <p
             className={`inventor-preview__quest ${
               enlightened ? "inventor-preview__quest--done" : ""
             }`}
           >
-            <strong>{enlightened ? "Oświecenie!" : `Do Oświecenia brakuje: ${missing}`}</strong>
+            <strong>{enlightened ? "Oświecenie!" : `Do Oświecenia brakuje ulepszeń: ${missing}`}</strong>
             <span>
               {enlightened
                 ? "Zadanie wykonane."
-                : "Ulepszaj umiejętności, aż każda osiągnie wartość z zadania."}
+                : "Podnieś każdą wskazówkę do kolorowego pola. Ulepszenia idą po kolei: 1, 2, 3, 4."}
             </span>
             <span className="inventor-preview__reward">
               {inventor.questReward === 0 ? (

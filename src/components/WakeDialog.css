@@ -10,8 +10,11 @@
   z-index: 50;
   inset: 0;
   display: grid;
+  /* okno wyższe niż ekran wystaje po równo z obu stron, a fitWindow je zmniejsza */
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
-  padding: 20px;
+  padding: 12px;
+  overflow: hidden;
   background: rgba(8, 10, 20, 0.8);
   animation: rewards-fade 0.2s ease-out;
 }
@@ -68,6 +71,9 @@
 }
 
 .wake-dialog__sleepers {
+  /* dwa wiersze imion */
+  min-height: 2.8em;
+  line-height: 1.4;
   margin: 6px 0 0;
   color: var(--text-muted);
   font-size: calc(15px * var(--font-scale, 1));

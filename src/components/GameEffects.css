@@ -23,10 +23,11 @@
   position: absolute;
   inset: -20%;
   background: radial-gradient(
-    circle at 50% 50%,
+    /* do najbliższego brzegu, żeby nie było widać krawędzi prostokąta */
+    circle closest-side at 50% 50%,
     rgba(255, 236, 170, 0.75),
-    color-mix(in srgb, var(--player) 35%, transparent) 35%,
-    transparent 65%
+    color-mix(in srgb, var(--player) 35%, transparent) 50%,
+    transparent 95%
   );
   opacity: 0;
   mix-blend-mode: screen;
@@ -641,13 +642,17 @@
 /* złota poświata za nagrodą, kiedy pokazuje się na środku */
 .fx-loot__glow {
   position: absolute;
-  inset: -45%;
+  /* zawsze kwadrat, także za podłużną kartą: promienie gasną równo dookoła */
+  top: 50%;
+  left: 50%;
   z-index: -1;
+  width: 200%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
   background:
     repeating-conic-gradient(rgba(255, 214, 120, 0.4) 0deg 10deg, transparent 10deg 30deg),
-    radial-gradient(circle, rgba(255, 230, 160, 0.7), transparent 60%);
-  border-radius: 50%;
-  mask-image: radial-gradient(circle, #000 25%, transparent 70%);
+    radial-gradient(circle closest-side, rgba(255, 230, 160, 0.7), transparent 85%);
+  mask-image: radial-gradient(circle closest-side, #000 35%, transparent 98%);
   animation: fx-loot-spin 3s linear infinite;
 }
 

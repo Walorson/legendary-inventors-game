@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import ItemToken from "./ItemToken";
+import { fitWindow } from "./fitWindow";
 import "./WakeDialog.css";
 
 // Pobudka śpiących wynalazców, w swojej turze:
@@ -23,6 +24,7 @@ export default function WakeDialog({ player, coffee, reason, onCoffee, onRest, o
     <div
       className="wake-dialog"
       data-overlay
+      ref={fitWindow}
       onClick={(event) => {
         if (event.target === event.currentTarget) onCancel();
       }}
@@ -38,13 +40,14 @@ export default function WakeDialog({ player, coffee, reason, onCoffee, onRest, o
         <header className="wake-dialog__header">
           <span className="wake-dialog__moon" aria-hidden="true" />
           <div>
-            {reason === "stuck" && (
-              <p className="wake-dialog__kicker">
-                {sleeping.length === player.inventors.length
+            {/* w każdym przypadku jakiś napis, żeby okno miało stały rozmiar */}
+            <p className="wake-dialog__kicker">
+              {reason !== "stuck" && "Pobudka w Twojej turze"}
+              {reason === "stuck" &&
+                (sleeping.length === player.inventors.length
                   ? "Wszyscy Twoi naukowcy śpią"
-                  : "Żaden z Twoich wynalazców nic tu nie dołoży"}
-              </p>
-            )}
+                  : "Żaden z Twoich wynalazców nic tu nie dołoży")}
+            </p>
             <h2 className="wake-dialog__title" id="wake-dialog-title">
               Obudzić śpiących naukowców?
             </h2>

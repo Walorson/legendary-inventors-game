@@ -1,11 +1,10 @@
 import { useEffect, useRef } from "react";
 import { ChainStatus } from "./ChainHint";
 import ItemToken from "./ItemToken";
-import { FLIPPED_UPGRADE, getItemAction, getItemLabel, getItemPoints } from "./gameLogic";
+import { FLIPPED_UPGRADE, getItemAction, getItemLabel, getItemPoints, getUpgradeValue } from "./gameLogic";
 
 // Podpowiedź, jak użyć żetonu (wszystkie działają przez przeciągnięcie)
 const HINTS = {
-  upgrade: "Przeciągnij żeton na statystykę swojego wynalazcy (także poza swoją turą).",
   coffee: "W swojej turze przeciągnij kawę na swojego wynalazcę: obudzi wszystkich śpiących.",
   bonus: "W swojej turze przeciągnij żeton na wynalazek i wybierz dwa pola.",
 };
@@ -25,6 +24,10 @@ function itemHint(item, chainFill) {
         </span>
       </>
     );
+  }
+  const value = getUpgradeValue(item);
+  if (value !== null) {
+    return `Przeciągnij żeton na statystykę ${value - 1} swojego wynalazcy, także poza swoją turą. Ulepszenia idą po kolei: 1, 2, 3, 4.`;
   }
   return HINTS[getItemAction(item)];
 }
@@ -83,6 +86,14 @@ export default function ItemMenu({ item, chainFill, anchor, onFlip, onClose }) {
 
   const label = getItemLabel(item);
 
+  // Opisy obu stron leżą w tym samym miejscu, a widać tylko aktualny: okienko ma od razu
+  // wysokość dłuższego, więc przycisk nie ucieka spod kursora po odwróceniu
+  const sides = [false, true].map((flipped) => ({ ...item, flipped }));
+  const sideProps = (side) => {
+    const hidden = side.flipped !== Boolean(item.flipped);
+    return { "aria-hidden": hidden, style: { visibility: hidden ? "hidden" : "visible" } };
+  };
+
   return (
     <div
       className="game-item-menu"
@@ -93,18 +104,28 @@ export default function ItemMenu({ item, chainFill, anchor, onFlip, onClose }) {
     >
       <div className="game-item-menu__head">
         <ItemToken item={item} as="span" />
-        <div>
-          <p className="game-item-menu__name">{label}</p>
-          <p className="game-item-menu__side">
-            {item.flipped ? `Rewers: ${item.name}` : `Rewers: ulepszenie +${FLIPPED_UPGRADE}`}
-          </p>
+        <div className="game-item-menu__sides">
+          {sides.map((side) => (
+            <div key={side.flipped} {...sideProps(side)}>
+              <p className="game-item-menu__name">{getItemLabel(side)}</p>
+              <p className="game-item-menu__side">
+                {side.flipped ? `Rewers: ${side.name}` : `Rewers: ulepszenie ${FLIPPED_UPGRADE}`}
+              </p>
+            </div>
+          ))}
         </div>
       </div>
 
-      <p className="game-item-menu__side">{itemHint(item, chainFill)}</p>
+      <div className="game-item-menu__sides">
+        {sides.map((side) => (
+          <p className="game-item-menu__side" key={side.flipped} {...sideProps(side)}>
+            {itemHint(side, chainFill)}
+          </p>
+        ))}
+      </div>
 
       <button type="button" className="game-item-menu__flip" onClick={onFlip}>
-        {item.flipped ? "Odwróć na przód" : `Odwróć na ulepszenie +${FLIPPED_UPGRADE}`}
+        {item.flipped ? "Odwróć na przód" : `Odwróć na ulepszenie ${FLIPPED_UPGRADE}`}
       </button>
     </div>
   );

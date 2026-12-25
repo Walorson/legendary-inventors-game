@@ -21,7 +21,8 @@
   flex-direction: column;
   gap: 18px;
   width: min(100%, 560px);
-  max-height: calc(100vh - 40px);
+  /* stała wysokość; dłuższa lista przewija się w środku */
+  height: min(760px, calc(100vh - 40px));
   padding: 28px;
   background: var(--panel);
   border-radius: 20px;

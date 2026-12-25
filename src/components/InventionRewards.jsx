@@ -4,6 +4,7 @@ import ItemToken from "./ItemToken";
 import PointsToken from "./PointsToken";
 import InventionCard from "./InventionCard";
 import { inventionPoints, inventionTitle } from "./gameLogic";
+import { fitWindow } from "./fitWindow";
 import "./InventionRewards.css";
 
 function RewardContent({ reward }) {
@@ -57,7 +58,7 @@ export default function InventionRewards({
   }, [currentPickerId]);
 
   return (
-    <div className="rewards" data-overlay>
+    <div className="rewards" data-overlay ref={fitWindow}>
       <div
         className="rewards__dialog"
         role="dialog"

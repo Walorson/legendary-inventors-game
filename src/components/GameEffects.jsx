@@ -217,12 +217,15 @@ function CoffeeFx({ effect, onDone }) {
 
 /* ---------- Zużyty element: mięty jak kartka i wyrzucany do odrzuconych ---------- */
 
-const POINTS = 18;
+const POINTS = 20;
+const SPARE = 24; // o ile % kontur całej kartki jest większy, żeby nie ucinał znaczków przy brzegu
 
 // Kontur kartki: koło (żeton) albo prostokąt (karta), jako punkty w %
 function outline(shape) {
-  return Array.from({ length: Math.round(POINTS * particleFactor()) }, (_, i) => {
-    const t = i / POINTS;
+  // wielokrotność 4, żeby kontur karty trafiał w jej rogi
+  const count = Math.max(8, Math.round((POINTS * particleFactor()) / 4) * 4);
+  return Array.from({ length: count }, (_, i) => {
+    const t = i / count;
     if (shape === "circle") {
       const angle = t * Math.PI * 2;
       return [50 + Math.cos(angle) * 50, 50 + Math.sin(angle) * 50];
@@ -246,6 +249,10 @@ const crumple = (points, strength) =>
     const pull = i % 2 ? random(strength * 0.8, strength) : random(strength * 0.1, strength * 0.45);
     return [x + (50 - x) * pull + random(-4, 4), y + (50 - y) * pull + random(-4, 4)];
   });
+
+// Kontur odsunięty na zewnątrz: niezgnieciona kartka widoczna w całości
+const grow = (points, by) =>
+  points.map(([x, y]) => [x + ((x - 50) / 50) * by, y + ((y - 50) / 50) * by]);
 
 const toPolygon = (points) =>
   `polygon(${points.map(([x, y]) => `${x.toFixed(1)}% ${y.toFixed(1)}%`).join(", ")})`;
@@ -291,12 +298,13 @@ function CrumpleFx({ effect, onDone }) {
     );
 
     const flat = outline(isCard ? "rect" : "circle");
+    const whole = grow(flat, SPARE);
     const crushed = crumple(flat, 0.4);
     const ball = crumple(flat, 0.62);
     paperRef.current.animate(
       [
-        { offset: 0, clipPath: toPolygon(flat) },
-        { offset: 0.3, clipPath: toPolygon(flat) },
+        { offset: 0, clipPath: toPolygon(whole) },
+        { offset: 0.3, clipPath: toPolygon(whole) },
         { offset: 0.45, clipPath: toPolygon(crushed) },
         { offset: 0.6, clipPath: toPolygon(ball) },
         { offset: 1, clipPath: toPolygon(ball) },

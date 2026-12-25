@@ -71,7 +71,7 @@ const best = (list, score) => {
 
 // O ile urosłyby punkty za sekwencję z tą kartą albo z tym żetonem (łańcuchem)
 // Pierwsze 0 samo nic nie daje, ale otwiera sekwencję, więc też ma dla bota wartość
-const FIRST_ZERO = 0.5;
+const FIRST_ZERO = 1;
 
 function sequenceGain(player, { invention, item }) {
   const after = {

@@ -14,6 +14,7 @@ import {
   inventionTitle,
 } from "./gameLogic";
 import { STATS } from "../data/stats";
+import { fitWindow } from "./fitWindow";
 import "./InventionDialog.css";
 
 import { quality } from "../images";
@@ -211,6 +212,7 @@ export default function InventionDialog({ invention, player, players, onConfirm,
         .filter(Boolean)
         .join(" ")}
       data-overlay
+      ref={fitWindow}
       onClick={(event) => {
         if (event.target === event.currentTarget) cancel();
       }}
@@ -221,7 +223,7 @@ export default function InventionDialog({ invention, player, players, onConfirm,
         aria-modal="true"
         aria-labelledby="invention-dialog-title"
         ref={dialogRef}
-        style={{ "--player": player.color }}
+        style={{ "--player": player.color, "--players": players.length }}
       >
         <header className="invention-dialog__header">
           <p className="invention-dialog__turn">

@@ -34,7 +34,6 @@
   box-sizing: border-box;
   width: 100%;
   height: 100vh;
-  min-height: 640px;
   padding: var(--gap);
   overflow: hidden;
 
@@ -215,6 +214,13 @@
   flex: 1;
 }
 
+/* miejsce na przycisk pobudki albo oddania tury, także gdy go nie ma */
+.game-me__action {
+  display: grid;
+  flex: none;
+  min-height: 40px;
+}
+
 .game-me__equipment {
   display: flex;
   flex: 0 0 32%;
@@ -322,10 +328,12 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
   align-content: start;
-  gap: 10px;
+  gap: 14px 12px;
   min-height: 0;
-  margin: 0;
-  padding: 2px 4px 6px 2px;
+  /* przewijana lista ucina wszystko poza sobą: zapas na znaczek "Nowe" i poświatę,
+     a ujemny margines zostawia karty na swoim miejscu */
+  margin: -10px -12px -12px;
+  padding: 14px 16px 16px;
   overflow-y: auto;
   list-style: none;
   scrollbar-width: thin;
@@ -335,8 +343,9 @@
 .game-stash--compact .game-collection {
   grid-template-columns: repeat(auto-fit, minmax(78px, 104px));
   justify-content: center;
-  gap: 6px;
-  max-height: 112px;
+  gap: 10px;
+  margin-top: -8px;
+  max-height: 136px;
 }
 
 .game-collection__card {
@@ -732,11 +741,11 @@
   display: flex;
   flex-wrap: wrap;
   align-content: flex-start;
-  gap: calc(var(--token) * 0.16);
+  gap: max(10px, calc(var(--token) * 0.16));
   min-height: 0;
-  margin: 0;
-  /* miejsce na znaczek wartości, który wystaje poza żeton */
-  padding: 4px calc(var(--token) * 0.1) calc(var(--token) * 0.12) 4px;
+  /* zapas na znaczek wartości, "Nowe" i poświatę (jak w .game-collection) */
+  margin: -10px -12px -12px;
+  padding: 14px 16px 16px;
   overflow-y: auto;
   list-style: none;
   scrollbar-width: thin;
@@ -745,7 +754,8 @@
 
 .game-stash--compact .game-equipment {
   justify-content: center;
-  max-height: calc(var(--token) * 2.6);
+  margin-top: -8px;
+  max-height: calc(var(--token) * 2.6 + 24px);
 }
 
 /* mosiężna moneta z dwiema stronami */
@@ -857,7 +867,7 @@ button.game-token__inner:focus-visible,
   object-fit: contain;
 }
 
-/* wartość przedmiotu, np. +3 */
+/* wartość przedmiotu, np. ×2 */
 .game-token__badge {
   position: absolute;
   right: -4%;
@@ -873,6 +883,13 @@ button.game-token__inner:focus-visible,
   background: var(--text);
   border-radius: 99px;
   box-shadow: 0 0 0 2px var(--badge-ring);
+}
+
+/* numer ulepszenia: większy, bo od niego zależy, gdzie żeton pasuje */
+.game-token__badge--upgrade {
+  min-width: 1.5em;
+  padding: 0.12em 0.3em;
+  font-size: calc(max(13px, calc(var(--token) * 0.34)) * var(--font-scale, 1));
 }
 
 /* ---------- Okienko użycia żetonu ---------- */
@@ -908,6 +925,15 @@ button.game-token__inner:focus-visible,
   display: flex;
   align-items: center;
   gap: 14px;
+}
+
+/* obie strony żetonu jedna na drugiej */
+.game-item-menu__sides {
+  display: grid;
+}
+
+.game-item-menu__sides > * {
+  grid-area: 1 / 1;
 }
 
 .game-item-menu__name {
@@ -996,10 +1022,10 @@ button.game-token__inner:focus-visible,
 }
 
 .game-fit {
+  /* bez overflow: karta i tak jest przeskalowana do pola, a cień i żetony mogą wystawać */
   position: relative;
   width: 100%;
   height: 100%;
-  overflow: hidden;
 }
 
 .game-fit__inner {
@@ -1015,7 +1041,8 @@ button.game-token__inner:focus-visible,
 
 .game-board {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* karta zajmuje dwie kolumny (boardPlaces w Game.jsx) */
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   grid-template-rows: repeat(3, minmax(0, 1fr));
   gap: var(--gap);
   padding: var(--gap);
@@ -1225,7 +1252,15 @@ button.game-board__slot--bot {
 
 /* ---------- Węższe ekrany ---------- */
 
-@media (max-width: 1100px) {
+@media (max-width: 1200px) {
+  .game-me .game-tabs__tab {
+    gap: 4px;
+    padding: 0 4px 0 8px;
+    font-size: calc(14px * var(--font-scale, 1));
+  }
+}
+
+@media (max-width: 900px) {
   .game {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--gap);
@@ -1558,7 +1593,7 @@ body.is-dragging-item * {
   position: absolute;
   inset: -5px;
   border-radius: 50%;
-  box-shadow: 0 0 0 2px var(--lamp), 0 0 18px var(--lamp);
+  box-shadow: 0 0 0 2px var(--lamp), 0 0 10px var(--lamp);
   pointer-events: none;
   animation: game-fresh-ring 1.4s ease-in-out infinite;
 }
@@ -1583,6 +1618,7 @@ body.is-dragging-item * {
   color: var(--ink);
   font-size: calc(10px * var(--font-scale, 1));
   font-weight: 700;
+  line-height: 1.4;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   background: var(--lamp);

@@ -13,6 +13,7 @@ import PatentPreview from "./PatentPreview";
 import InventorPreview from "./InventorPreview";
 import PointsDialog from "./PointsDialog";
 import {
+  boardSize,
   dealBoard,
   startRewardRound,
   getCurrentPicker,
@@ -33,6 +34,7 @@ import {
   createInventors,
   putToSleep,
   getUpgradeValue,
+  upgradeLabel,
   getItemAction,
   isTurnOnlyAction,
   wakeAll,
@@ -88,9 +90,9 @@ import pointsIcon from "../assets/items/points.svg";
 // badge: krótki napis na żetonie
 // points: żeton punktów zwycięstwa (liczy się, dopóki gracz go ma i nie odwróci)
 const ITEMS = [
-  { type: "upgrade-2", name: "Punkt ulepszania +2", icon: upgradeIcon, badge: "+2", value: 2 },
-  { type: "upgrade-3", name: "Punkt ulepszania +3", icon: upgradeIcon, badge: "+3", value: 3 },
-  { type: "upgrade-4", name: "Punkt ulepszania +4", icon: upgradeIcon, badge: "+4", value: 4 },
+  { type: "upgrade-2", name: upgradeLabel(2), icon: upgradeIcon, value: 2 },
+  { type: "upgrade-3", name: upgradeLabel(3), icon: upgradeIcon, value: 3 },
+  { type: "upgrade-4", name: upgradeLabel(4), icon: upgradeIcon, value: 4 },
   { type: "coffee", name: "Kawa", icon: coffeeIcon },
   {
     type: "any-points",
@@ -100,8 +102,8 @@ const ITEMS = [
   },
   { type: "chain", name: "Łańcuch sekwencji", icon: chainIcon },
   { type: "points-1", name: "Żeton: 1 punkt zwycięstwa", icon: pointsIcon, points: 1 },
-  { type: "points-2", name: "Żeton: 2 punkty zwycięstwa", icon: pointsIcon, points: 2 },
   { type: "points-3", name: "Żeton: 3 punkty zwycięstwa", icon: pointsIcon, points: 3 },
+  { type: "points-5", name: "Żeton: 5 punktów zwycięstwa", icon: pointsIcon, points: 5 },
 ];
 
 // Kolejność w tablicy = kolejność tur.
@@ -134,17 +136,26 @@ const LAST_CALL_END = 1800; // ms, żeby ostatnie punkty zdążyły dolecieć pr
 
 const TIME_UP_SHOW = 1800; // ms, jak długo widać napis o końcu czasu
 
-// Na stole leżą tylko wynalazki z bieżącej ery. Gdy jest ich mniej niż pól, reszta pól jest pusta.
-const dealEra = (era) => {
-  const dealt = dealBoard(
+// Na stole leżą tylko wynalazki z bieżącej ery, tyle, ile wynika z liczby graczy (boardSize)
+const dealEra = (era, playerCount) =>
+  dealBoard(
     eraPool(era),
-    BOARD_SIZE,
-    eraTokens(era).map((type) => ITEMS.find((item) => item.type === type))
+    boardSize(playerCount),
+    eraTokens(era, boardSize(playerCount)).map((type) => ITEMS.find((item) => item.type === type))
   );
-  return [...dealt, ...Array(Math.max(0, BOARD_SIZE - dealt.length)).fill(null)];
-};
 
-const BOARD_SIZE = 9;
+// Ile kart leży w kolejnych rzędach stołu, żeby układ był równy przy każdej liczbie graczy
+const BOARD_ROWS = { 6: [2, 2, 2], 7: [2, 3, 2], 8: [3, 2, 3], 9: [3, 3, 3] };
+
+// Miejsce każdej karty na siatce 3 rzędów po 6 kolumn (karta zajmuje dwie):
+// krótszy rząd stoi na środku
+const boardPlaces = (size) =>
+  BOARD_ROWS[size].flatMap((inRow, row) =>
+    Array.from({ length: inRow }, (_, i) => ({
+      gridRow: row + 1,
+      gridColumn: `${4 - inRow + i * 2} / span 2`,
+    }))
+  );
 
 const DISCARD_SLOTS = 5;
 
@@ -166,13 +177,13 @@ const DEAL_STEP = 0.24; // s między kolejnymi kartami
 const DEAL_FALL = 0.6; // s jednego spadania
 // Kolejna era: bez ognia, napis ERA zaraz po wyrzuceniu ostatniego wynalazku
 const NEXT_ERA_AT = 0.2;
-const dealTiming = (entrance) => {
+const dealTiming = (entrance, cards) => {
   const eraAt = entrance ? ERA_AT : NEXT_ERA_AT;
   const dealStart = eraAt + ERA_SHOW;
   return {
     eraAt,
     dealStart,
-    duration: (dealStart + BOARD_SIZE * DEAL_STEP + DEAL_FALL + 1.1) * 1000,
+    duration: (dealStart + cards * DEAL_STEP + DEAL_FALL + 1.1) * 1000,
   };
 };
 // Ile ms po wyrzuceniu ostatniego wynalazku ery zaczyna się następna
@@ -490,12 +501,15 @@ function MyPanel({
         waking={waking}
         onOpen={onOpenInventor}
       />
-      <WakeButton player={player} onWake={onWake} />
-      {onPass && (
-        <button type="button" className="game-wake" onClick={onPass}>
-          Brak ruchu, oddaj turę
-        </button>
-      )}
+      {/* stałe miejsce: przycisk pojawia się i znika, a portrety zostają tam, gdzie były */}
+      <div className="game-me__action">
+        <WakeButton player={player} onWake={onWake} />
+        {onPass && (
+          <button type="button" className="game-wake" onClick={onPass}>
+            Brak ruchu, oddaj turę
+          </button>
+        )}
+      </div>
       <div className="game-me__equipment">
         <EquipmentTabs
           player={player}
@@ -712,7 +726,7 @@ function describeBotMove(move, player, board) {
     case "upgrade":
       return `ulepsza: ${player.inventors.find((i) => i.id === move.inventorId).name}`;
     case "flip":
-      return "odwraca żeton na +1";
+      return "odwraca żeton na ulepszenie 1";
     case "coffee":
       return "parzy kawę dla naukowców";
     case "rest":
@@ -755,7 +769,7 @@ export default function Game({
   const [clock] = useState(createGameClock);
   // Losowanie raz, przy wejściu do gry. Ukończony wynalazek zostawia puste pole (null).
   const [era, setEra] = useState(eras[0]);
-  const [board, setBoard] = useState(() => dealEra(eras[0]));
+  const [board, setBoard] = useState(() => dealEra(eras[0], teams.length));
   // Trwające rozdawanie nagród; dopóki nie jest null, gra stoi.
   // endsTurn: false, gdy wynalazek ukończyły klocki z żetonu (tura trwa dalej)
   const [rewardRound, setRewardRound] = useState(null);
@@ -821,7 +835,9 @@ export default function Game({
   // entrance: początek gry (panele wychodzą z ognia); inaczej nowa era (sam napis i karty)
   const [deal, setDeal] = useState({ key: 0, entrance: true });
   const dealing = deal !== null;
-  const timing = dealTiming(deal?.entrance ?? false);
+  // liczba pól na stole (także już pustych) nie zmienia się przez całą erę
+  const places = boardPlaces(board.length);
+  const timing = dealTiming(deal?.entrance ?? false, board.length);
   useEffect(() => {
     if (showIntro || !deal) return undefined;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -867,15 +883,14 @@ export default function Game({
 
   // Ile ery już za nami (0–1). Ostatni wynalazek nie powstaje, tylko trafia do śmietnika,
   // więc do pełna wystarczą wszystkie oprócz niego.
-  const eraSize = Math.min(BOARD_SIZE, eraPool(era).length);
-  const invented = eraSize - board.filter(Boolean).length;
-  const eraProgress = Math.min(1, invented / Math.max(1, eraSize - 1));
+  const invented = board.length - board.filter(Boolean).length;
+  const eraProgress = Math.min(1, invented / (board.length - 1));
 
   // Następna z wybranych er: nowe wynalazki z jej puli spadają na stół.
   const startNextEra = (next) => {
     setEraEnding(false);
     setEra(next);
-    setBoard(dealEra(next));
+    setBoard(dealEra(next, players.length));
     setDeal({ key: Date.now(), entrance: false });
   };
 
@@ -1261,13 +1276,23 @@ export default function Game({
       return { kind: "coffee", inventorId: inventor.id, ready: !reason, reason };
     }
 
-    const eligible = upgradableStats(inventor, getUpgradeValue(item));
+    const value = getUpgradeValue(item);
+    const eligible = upgradableStats(inventor, value);
     const statIndex = STAT_KEYS.indexOf(element.closest(".stat")?.dataset.stat);
     // nad konkretną statystyką: ta; gdzie indziej na karcie: jedyna pasująca, jeśli jest jedna
     let target = null;
     if (eligible.includes(statIndex)) target = statIndex;
     else if (eligible.length === 1) target = eligible[0];
-    return { kind: "upgrade", inventorId: inventor.id, eligible, target, ready: target !== null };
+    // ulepszenia idą po kolei, więc bez statystyki o jeden niższej żeton tu nie pasuje
+    const reason = eligible.length === 0 ? `Pasuje tylko do statystyki ${value - 1}` : undefined;
+    return {
+      kind: "upgrade",
+      inventorId: inventor.id,
+      eligible,
+      target,
+      ready: target !== null,
+      reason,
+    };
   };
 
   const tileRect = (inventorId) =>
@@ -1672,7 +1697,7 @@ export default function Game({
             invention ? (
               <button
                 type="button"
-                style={{ "--deal-i": i, "--player": activePlayer.color }}
+                style={{ ...places[i], "--deal-i": i, "--player": activePlayer.color }}
                 // w turze bota i gdy era się kończy, stół tylko się ogląda
                 disabled={!isMyTurn || tableClosed}
                 className={[
@@ -1715,6 +1740,7 @@ export default function Game({
             ) : (
               <div
                 className="game-board__slot game-board__slot--empty"
+                style={places[i]}
                 key={`empty-${i}`}
               />
             )

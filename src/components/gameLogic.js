@@ -80,7 +80,7 @@ export const inventionPoints = (invention) => invention.era;
 const total = (list) => list.reduce((sum, value) => sum + value, 0);
 
 // Żeton punktów zwycięstwa liczy się, dopóki leży przodem do góry. Odwrócony jest
-// ulepszeniem +1 (jak każdy żeton), więc punktów wtedy nie daje.
+// ulepszeniem 1 (jak każdy żeton), więc punktów wtedy nie daje.
 export const getItemPoints = (item) => (item.flipped ? 0 : (item.points ?? 0));
 
 /* Sekwencja numerów kategorii (zasady w sequences.js) */
@@ -189,7 +189,7 @@ export const wakeIfAllAsleep = (players, playerId) =>
 //   "upgrade" – na statystykę mojego wynalazcy, w każdej chwili
 //   "coffee"  – na mojego wynalazcę, tylko w mojej turze: budzi wszystkich śpiących
 //   "bonus"   – na wynalazek, tylko w mojej turze: dwa dowolne klocki
-// Odwrócony żeton to zawsze ulepszenie +1. Żetonu punktów i łańcucha się nie używa:
+// Odwrócony żeton to zawsze ulepszenie 1. Żetonu punktów i łańcucha się nie używa:
 // działają same, dopóki się je ma (null).
 export function getItemAction(item) {
   if (getUpgradeValue(item) !== null) return "upgrade";
@@ -212,8 +212,8 @@ export const wakeAll = (players, playerId) =>
 
 export const allAsleep = (player) => player.inventors.every((inventor) => inventor.asleep);
 
-// Na jaką wartość żeton podnosi statystykę: "+2" robi z 1 dwójkę, "+4" z 3 czwórkę.
-// Odwrócony żeton to zawsze +1 (z 0 na 1). Żetony bez ulepszenia zwracają null.
+// Na jaką wartość żeton podnosi statystykę: ulepszenia idą po kolei,
+// więc 2 pasuje tylko do 1, 3 do 2, a 4 do 3. Odwrócony żeton to zawsze 1 (z 0 na 1). Żetony bez ulepszenia zwracają null.
 export function getUpgradeValue(item) {
   if (item.flipped) return FLIPPED_UPGRADE;
   if (item.type?.startsWith("upgrade")) return item.value ?? null;
@@ -239,6 +239,9 @@ export const upgradeInventor = (players, playerId, inventorId, statIndex) =>
         : inventor
     )
   );
+
+// Ile wynalazków leży na stole w każdej erze: przy 2 graczach 6, przy 5 graczach 9
+export const boardSize = (playerCount) => 4 + playerCount;
 
 export const REWARD_ITEMS = 2;
 
@@ -431,8 +434,11 @@ export const removeFromBoard = (board, inventionId) =>
 // Każdy żeton po odwróceniu działa jak punkt ulepszania o tej wartości
 export const FLIPPED_UPGRADE = 1;
 
+// Ulepszenie do `value`; pasuje tylko do statystyki o jeden niższej
+export const upgradeLabel = (value) => `Ulepszenie ${value} (z ${value - 1} na ${value})`;
+
 export const getItemLabel = (item) =>
-  item.flipped ? `Punkt ulepszania +${FLIPPED_UPGRADE}` : item.name;
+  item.flipped ? upgradeLabel(FLIPPED_UPGRADE) : item.name;
 
 const updateEquipment = (players, playerId, update) =>
   players.map((player) =>

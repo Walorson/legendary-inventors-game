@@ -9,6 +9,9 @@ export const Era = {
     future: 6
 }
 
+// Człony nazw pisane w całości wielkimi literami
+const ACRONYMS = new Set(["tv", "vr", "3d"]);
+
 export class Invention {
     constructor(name = "fire", era = Era.prehistory, requirements = [1, 1, 1, 1], category = Category.WEAPON) {
         this.name = name.toLowerCase();
@@ -22,7 +25,7 @@ export class Invention {
 
 String.prototype.toDisplayName = function() 
 {
-    return this.split("-").map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
+    return this.split("-").map(word => ACRONYMS.has(word) ? word.toUpperCase() : word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
 } 
 
 export default Invention;

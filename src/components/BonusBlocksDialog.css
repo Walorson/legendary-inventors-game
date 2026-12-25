@@ -10,9 +10,11 @@
   z-index: 50;
   inset: 0;
   display: grid;
+  /* okno wyższe niż ekran wystaje po równo z obu stron, a fitWindow je zmniejsza */
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
-  padding: 20px;
-  overflow-y: auto;
+  padding: 12px;
+  overflow: hidden;
   background: rgba(10, 12, 13, 0.82);
   animation: rewards-fade 0.2s ease-out;
 }
@@ -179,6 +181,8 @@
 }
 
 .bonus-dialog__button--primary {
+  /* miejsce na najdłuższy napis: przyciski się nie przesuwają */
+  min-width: calc(190px * var(--font-scale, 1));
   color: #1b1408;
   background: var(--lamp);
 }

@@ -8,7 +8,8 @@
 .burst {
   position: fixed;
   z-index: 70;
-  inset: 0;
+  /* większe niż ekran, żeby przy trzęsieniu nie było widać krawędzi */
+  inset: -24px;
   display: grid;
   place-items: center;
   overflow: hidden;
@@ -44,7 +45,8 @@
 }
 
 .burst__stage {
-  width: min(70vw, 760px);
+  /* karta rośnie prawie dwukrotnie, a ma się przy tym zmieścić na ekranie */
+  width: min(46vw, 78vh, 760px);
 }
 
 .burst__frame {
@@ -449,7 +451,7 @@
   align-items: center;
   justify-content: center;
   gap: clamp(8px, 1.6vh, 18px);
-  padding: 24px;
+  padding: 48px;
   color: #f1ece2;
   text-align: center;
   background: radial-gradient(ellipse at center, rgba(10, 8, 6, 0.55), rgba(6, 8, 9, 0.85) 70%);

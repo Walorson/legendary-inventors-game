@@ -3,6 +3,7 @@ import FitBox from "./FitBox";
 import InventionCard from "./InventionCard";
 import ItemToken from "./ItemToken";
 import { BONUS_BLOCKS, emptySlots, inventionTitle } from "./gameLogic";
+import { fitWindow } from "./fitWindow";
 import "./BonusBlocksDialog.css";
 import { SOUNDS, playEffect } from "../sounds";
 
@@ -50,6 +51,7 @@ export default function BonusBlocksDialog({ invention, item, player, players, on
     <div
       className="bonus-dialog"
       data-overlay
+      ref={fitWindow}
       onClick={(event) => {
         if (event.target === event.currentTarget) onCancel();
       }}
@@ -97,9 +99,13 @@ export default function BonusBlocksDialog({ invention, item, player, players, on
           </span>
         </div>
 
-        {chosen === 1 && (
-          <p className="bonus-dialog__warning">Drugi klocek przepadnie, jeśli go nie dołożysz.</p>
-        )}
+        {/* zawsze zajmuje miejsce, żeby okno nie skakało pod kursorem */}
+        <p
+          className="bonus-dialog__warning"
+          style={{ visibility: chosen === 1 ? "visible" : "hidden" }}
+        >
+          Drugi klocek przepadnie, jeśli go nie dołożysz.
+        </p>
 
         <footer className="bonus-dialog__footer">
           <button type="button" className="bonus-dialog__button" onClick={onCancel}>

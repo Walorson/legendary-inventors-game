@@ -1,7 +1,8 @@
 import upgradeIcon from "../assets/items/upgrade.svg";
 import { FLIPPED_UPGRADE, getItemLabel } from "./gameLogic";
 
-// Okrągły mosiężny żeton z dwiema stronami: przód to przedmiot, rewers to ulepszenie +1.
+// Okrągły mosiężny żeton z dwiema stronami: przód to przedmiot, rewers to ulepszenie 1.
+// Ulepszenie ma na sobie numer: do ilu podnosi statystykę.
 // Z `onClick` staje się przyciskiem. Style (.game-token) są w Game.css.
 // onDragStart (opcjonalnie): żeton da się przeciągnąć (np. na statystykę wynalazcy)
 // isDragging: żeton jest właśnie przeciągany; na swoim miejscu zostaje jego cień
@@ -36,11 +37,14 @@ export default function ItemToken({
         <img className="game-token__icon" src={item.icon} alt="" draggable={false} />
         {/* żeton punktów: liczba wewnątrz wieńca */}
         {item.points && <span className="game-token__points">{item.points}</span>}
+        {item.value && (
+          <span className="game-token__badge game-token__badge--upgrade">{item.value}</span>
+        )}
         {item.badge && <span className="game-token__badge">{item.badge}</span>}
       </span>
       <span className="game-token__face game-token__face--back" aria-hidden="true">
         <img className="game-token__icon" src={upgradeIcon} alt="" draggable={false} />
-        <span className="game-token__badge">+{FLIPPED_UPGRADE}</span>
+        <span className="game-token__badge game-token__badge--upgrade">{FLIPPED_UPGRADE}</span>
       </span>
     </>
   );

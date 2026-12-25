@@ -232,8 +232,13 @@ export default function LocalGameSetup({ disabled, onStart, onBack }) {
                 Kto tak zaczyna:
               </p>
               <div role="group" aria-labelledby="setup-enlightened">
-                {active.map((_, seat) => (
-                  <label className="setup__era" key={seat}>
+                {/* zawsze pięć wierszy, wolne miejsca są niewidoczne: panel nie skacze */}
+                {TEAMS.map((_, seat) => (
+                  <label
+                    className="setup__era"
+                    key={seat}
+                    style={{ visibility: seat < count ? "visible" : "hidden" }}
+                  >
                     <input
                       type="checkbox"
                       checked={enlightened[seat]}

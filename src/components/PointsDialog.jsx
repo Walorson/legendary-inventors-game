@@ -71,8 +71,8 @@ export default function PointsDialog({ player, onClose }) {
         <section className="points-dialog__sequences">
           <SequenceTrack cards={getCardNumbers(player)} sequence={getSequence(player)} />
           <p className="points-dialog__hint">
-            Sekwencja numerów z kart wynalazków zaczyna się od 0 i daje tyle punktów, ile
-            wynosi jej ostatni numer, najwyżej 9. Liczy się tylko raz: powtórzone karty nic do niej
+            Sekwencja numerów z kart wynalazków zaczyna się od 0 i daje dwa razy tyle
+            punktów, ile wynosi jej ostatni numer, najwyżej 18. Liczy się tylko raz: powtórzone karty nic do niej
             nie dodają.
           </p>
         </section>

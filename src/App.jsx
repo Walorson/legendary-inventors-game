@@ -3,9 +3,11 @@ import "./App.css";
 import MainMenu from "./components/MainMenu";
 import SplashScreen from "./components/SplashScreen";
 import Game from "./components/Game";
+import InventionCard from "./components/InventionCard";
+import Invention from "./model/Invention";
 
 function App() {
-
+    /*
     // "splash" (kliknij, aby wejść: odblokowuje dźwięk) → "menu" → "game"
     const [screen, setScreen] = useState("splash");
     // ustawienia rozgrywki z panelu tworzenia gry: { teams, bots, eras, botLevel, turnTime, enlightened, questCounts }
@@ -32,7 +34,9 @@ function App() {
             />
         );
     }
-    return <MainMenu onPlay={startGame} />;
+    return <MainMenu onPlay={startGame} />;*/
+
+    return <InventionCard invention={new Invention("vr", 6)} />
 
 }
 

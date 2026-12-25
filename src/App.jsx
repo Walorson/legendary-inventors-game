@@ -7,7 +7,6 @@ import InventionCard from "./components/InventionCard";
 import Invention from "./model/Invention";
 
 function App() {
-    /*
     // "splash" (kliknij, aby wejść: odblokowuje dźwięk) → "menu" → "game"
     const [screen, setScreen] = useState("splash");
     // ustawienia rozgrywki z panelu tworzenia gry: { teams, bots, eras, botLevel, turnTime, enlightened, questCounts }
@@ -34,10 +33,7 @@ function App() {
             />
         );
     }
-    return <MainMenu onPlay={startGame} />;*/
-
-    return <InventionCard invention={new Invention("vr", 6)} />
-
+    return <MainMenu onPlay={startGame} />;
 }
 
 export default App;

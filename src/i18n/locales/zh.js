@@ -495,7 +495,8 @@ export default {
   "Stwórz pokój": "创建房间",
   "gra trwa": "游戏中",
   "pełny": "已满",
-  "Łączę z serwerem gry…": "正在连接游戏服务器…",
+  "Łączę z serwerem gry… Gdy dawno nikt nie grał, serwer budzi się do minuty.":
+    "正在连接游戏服务器……如果很久没人玩，服务器最多需要一分钟才能唤醒。",
   "Nie ma jeszcze żadnego pokoju. Załóż pierwszy!": "还没有房间，来创建第一个吧！",
   "Pokój z hasłem": "有密码的房间",
   "Menu gry": "游戏菜单",

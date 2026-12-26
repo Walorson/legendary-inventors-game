@@ -1,6 +1,5 @@
 import { subscribeSettings, volumeFactor } from "./settings";
 import { shuffled } from "./sounds";
-import introAmbient from "./assets/music/Ambient.mp3";
 
 /* Muzyka w trakcie gry. Playlista to wszystkie nagrania z assets/music/: żeby dodać utwór,
    wystarczy wrzucić tam plik .mp3. Nazwa na gramofonie bierze się z nazwy pliku. */
@@ -9,11 +8,9 @@ const FILES = import.meta.glob("./assets/music/*.mp3", { eager: true, import: "d
 
 // Głośność względem suwaka Muzyka. Nagrania są nierówno głośne, więc niektóre mają własną
 const DEFAULT_LEVEL = 0.6;
-const LEVELS = { CavemanInventedFireAndRock: 0.364, SessionOfThinking: 0.42, Ambient: 1, Ambient2: 1 };
-const INTRO_LEVEL = 0.5; // ambient przy rozkładaniu kart
-const INTRO_FADE = 1500; // ms, jak długo cichnie, gdy wchodzi playlista
+const LEVELS = { CavemanInventedFireAndRock: 0.364, SessionOfThinking: 0.42 };
 
-// "SessionOfThinking" -> "Session of Thinking", "Ambient2" -> "Ambient 2"
+// "SessionOfThinking" -> "Session of Thinking"
 const titleOf = (name) =>
   name
     .replace(/[-_]+/g, " ")
@@ -22,66 +19,46 @@ const titleOf = (name) =>
 
 const TRACKS = Object.entries(FILES).map(([path, url]) => {
   const name = path.split("/").pop().replace(/\.mp3$/, "");
-  return { url, title: titleOf(name), level: LEVELS[name] ?? DEFAULT_LEVEL, ambient: /^ambient/i.test(name) };
+  return { url, title: titleOf(name), level: LEVELS[name] ?? DEFAULT_LEVEL };
 });
 
-// Losowa kolejność, ale zaraz po rozłożeniu kart gra utwór, a nie znowu ambient
-const makePlaylist = () => {
-  const list = shuffled(TRACKS);
-  const first = Math.max(0, list.findIndex((track) => !track.ambient));
-  return [...list.splice(first, 1), ...list];
-};
-
 // Odtwarzacz jednej gry. Kolejność utworów losuje się raz, przy tworzeniu.
-//   start(): ambient na czas rozkładania kart, openPlaylist(): utwory, fadeOut(), stop(): cisza
+//   start(): gotowy, ale jeszcze cisza (rozkładanie kart), openPlaylist(): gra, fadeOut(), stop(): cisza
 //   subscribe / getState: stan dla gramofonu { title, open }.
 // Głośność to suwak Muzyka z ustawień (na zerze utwór się zatrzymuje)
 export function createMusicPlayer() {
-  const playlist = makePlaylist();
+  const playlist = shuffled(TRACKS);
   const listeners = new Set();
   let index = 0;
   let open = false;
-  let intro = null;
   let audio = null;
-  let introGain = 1;
-  let fadeTimer = null;
   let unsubscribe = null;
   let outGain = 1; // przyciszanie na koniec gry (fadeOut)
   let outTimer = null;
 
   const isSilent = () => volumeFactor() === 0;
   const snapshot = () => ({
-    title: open ? playlist[index].title : "Ambient",
+    title: open ? playlist[index].title : "…",
     open,
   });
   let state = snapshot();
 
   // głośność i pauza według suwaka Muzyka
   const sync = () => {
-    const update = (element, level) => {
-      if (!element) return;
-      element.volume = Math.min(1, level * outGain * volumeFactor());
-      if (isSilent()) element.pause();
-      else if (element.paused) element.play().catch(() => {});
-    };
-    update(intro, INTRO_LEVEL * introGain);
-    if (open) update(audio, playlist[index].level);
+    if (open && audio) {
+      audio.volume = Math.min(1, playlist[index].level * outGain * volumeFactor());
+      if (isSilent()) audio.pause();
+      else if (audio.paused) audio.play().catch(() => {});
+    }
     const next = snapshot();
     if (next.title === state.title && next.open === state.open) return;
     state = next;
     listeners.forEach((listener) => listener());
   };
 
-  const dropIntro = () => {
-    clearInterval(fadeTimer);
-    intro?.pause();
-    intro = null;
-  };
-
   const go = (step) => {
     if (!open) return;
     index = (index + step + playlist.length) % playlist.length;
-    dropIntro();
     audio.src = playlist[index].url;
     sync();
   };
@@ -89,9 +66,6 @@ export function createMusicPlayer() {
   return {
     playlist,
     start() {
-      introGain = 1;
-      intro = new Audio(introAmbient);
-      intro.loop = true;
       audio = new Audio();
       audio.preload = "auto";
       audio.src = playlist[index].url;
@@ -102,12 +76,6 @@ export function createMusicPlayer() {
     openPlaylist() {
       if (open || !audio) return;
       open = true;
-      const from = performance.now();
-      fadeTimer = setInterval(() => {
-        introGain = Math.max(0, 1 - (performance.now() - from) / INTRO_FADE);
-        if (introGain === 0) dropIntro();
-        else sync();
-      }, 50);
       sync();
     },
     // cichnie przez `ms`, a potem staje
@@ -123,7 +91,6 @@ export function createMusicPlayer() {
     stop() {
       clearInterval(outTimer);
       outGain = 1;
-      dropIntro();
       unsubscribe?.();
       unsubscribe = null;
       audio?.pause();

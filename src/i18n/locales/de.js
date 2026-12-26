@@ -521,7 +521,8 @@ export default {
   "Stwórz pokój": "Raum erstellen",
   "gra trwa": "läuft",
   "pełny": "voll",
-  "Łączę z serwerem gry…": "Verbinde mit dem Spielserver…",
+  "Łączę z serwerem gry… Gdy dawno nikt nie grał, serwer budzi się do minuty.":
+    "Verbinde mit dem Spielserver… Wenn lange niemand gespielt hat, braucht er bis zu einer Minute zum Aufwachen.",
   "Nie ma jeszcze żadnego pokoju. Załóż pierwszy!": "Es gibt noch keine Räume. Erstelle den ersten!",
   "Pokój z hasłem": "Raum mit Passwort",
   "Menu gry": "Spielmenü",

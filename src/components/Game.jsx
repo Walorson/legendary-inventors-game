@@ -1056,7 +1056,7 @@ export default function Game({
     return () => clearTimeout(timer);
   }, [eraOver]);
 
-  // Muzyka: ambient, dopóki pierwsze karty nie leżą na stole, potem playlista tej gry.
+  // Muzyka: cisza, dopóki pierwsze karty nie leżą na stole, potem playlista tej gry.
   // Kolejne ery już jej nie przerywają.
   const [music] = useState(createMusicPlayer);
   useEffect(() => {
@@ -1068,12 +1068,13 @@ export default function Game({
     if (!showIntro && !dealing) music.openPlaylist();
   }, [showIntro, dealing, music]);
 
-  // Fanfary grają same, a na ekranie końcowym wraca spokojny ambient
+  // Fanfary grają same, a na ekranie końcowym wraca playlista
   const quietMusic = useCallback(() => music.fadeOut(), [music]);
   const showEndScreen = useCallback(() => {
     setFinale("end");
     music.stop();
     music.start();
+    music.openPlaylist();
   }, [music]);
 
   // Dźwięk klikania przycisków w trakcie gry (po prezentacji drużyn).

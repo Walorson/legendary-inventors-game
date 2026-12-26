@@ -517,7 +517,8 @@ export default {
   "Stwórz pokój": "Створити",
   "gra trwa": "гра триває",
   "pełny": "повна",
-  "Łączę z serwerem gry…": "З’єднуюся із сервером гри…",
+  "Łączę z serwerem gry… Gdy dawno nikt nie grał, serwer budzi się do minuty.":
+    "З'єднуюся із сервером гри… Якщо давно ніхто не грав, він прокидається до хвилини.",
   "Nie ma jeszcze żadnego pokoju. Załóż pierwszy!": "Ще немає жодної кімнати. Створи першу!",
   "Pokój z hasłem": "Кімната з паролем",
   "Menu gry": "Меню гри",

@@ -518,7 +518,8 @@ export default {
   "Stwórz pokój": "Create room",
   "gra trwa": "in game",
   "pełny": "full",
-  "Łączę z serwerem gry…": "Connecting to the game server…",
+  "Łączę z serwerem gry… Gdy dawno nikt nie grał, serwer budzi się do minuty.":
+    "Connecting to the game server… If nobody has played for a while, it can take up to a minute to wake up.",
   "Nie ma jeszcze żadnego pokoju. Załóż pierwszy!": "There are no rooms yet. Create the first one!",
   "Pokój z hasłem": "Password-protected room",
   "Menu gry": "Game menu",

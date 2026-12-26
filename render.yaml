@@ -1,0 +1,21 @@
+# Serwer gry sieciowej na Renderze (New → Blueprint i to repozytorium).
+# Stronę publikuje GitHub Pages (.github/workflows/pages.yml).
+services:
+  - type: web
+    name: legendarni-wynalazcy
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci --omit=dev
+    startCommand: npm run server
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: 22.14.0
+    # nowa wersja kasuje trwające gry, więc tylko gdy zmienił się serwer
+    buildFilter:
+      paths:
+        - server/**
+        - package.json
+        - package-lock.json
+        - render.yaml

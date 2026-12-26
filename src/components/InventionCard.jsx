@@ -13,7 +13,7 @@ import toRoman from "../utilities/toRoman";
 import { t, textWidth } from "../i18n";
 
 const images = import.meta.glob(
-    "../assets/inventions/**/*.png",
+    "../assets/inventions/**/*.{jpg,png}",
     { eager: true, import: "default" }
 );
 
@@ -40,9 +40,8 @@ function InventionCard({ invention, slots, onSlotClick }) {
         return "filled";
     };
 
-    const image = images[
-        `../assets/inventions/${invention.era}/${invention.name}.png`
-    ];
+    const path = `../assets/inventions/${invention.era}/${invention.name}`;
+    const image = images[`${path}.jpg`] ?? images[`${path}.png`];
 
     const title = inventionTitle(invention);
     // długa nazwa maleje tak, żeby nie zasłaniała pól na klocki w pierwszym rzędzie

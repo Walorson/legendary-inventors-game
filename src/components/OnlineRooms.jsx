@@ -158,7 +158,7 @@ export default function RoomList({ rooms, connected, busy, penaltyUntil, kicked,
   };
 
   let empty = null;
-  if (!connected) empty = t("Łączę z serwerem gry…");
+  if (!connected) empty = t("Łączę z serwerem gry… Gdy dawno nikt nie grał, serwer budzi się do minuty.");
   else if (rooms?.length === 0) empty = t("Nie ma jeszcze żadnego pokoju. Załóż pierwszy!");
 
   return (

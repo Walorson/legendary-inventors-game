@@ -520,7 +520,8 @@ export default {
   "Stwórz pokój": "Crear sala",
   "gra trwa": "en juego",
   "pełny": "llena",
-  "Łączę z serwerem gry…": "Conectando con el servidor…",
+  "Łączę z serwerem gry… Gdy dawno nikt nie grał, serwer budzi się do minuty.":
+    "Conectando con el servidor… Si hace tiempo que nadie juega, puede tardar hasta un minuto en despertar.",
   "Nie ma jeszcze żadnego pokoju. Załóż pierwszy!": "Todavía no hay salas. ¡Crea la primera!",
   "Pokój z hasłem": "Sala con contraseña",
   "Menu gry": "Menú de la partida",

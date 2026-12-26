@@ -501,7 +501,8 @@ export default {
   "Stwórz pokój": "방 만들기",
   "gra trwa": "게임 중",
   "pełny": "가득 참",
-  "Łączę z serwerem gry…": "게임 서버에 연결 중…",
+  "Łączę z serwerem gry… Gdy dawno nikt nie grał, serwer budzi się do minuty.":
+    "게임 서버에 연결 중… 오랫동안 아무도 플레이하지 않았다면 서버가 깨어나는 데 최대 1분이 걸릴 수 있습니다.",
   "Nie ma jeszcze żadnego pokoju. Załóż pierwszy!": "아직 방이 없습니다. 첫 번째 방을 만들어 보세요!",
   "Pokój z hasłem": "비밀번호가 있는 방",
   "Menu gry": "게임 메뉴",

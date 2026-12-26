@@ -2,32 +2,35 @@ import { useEffect, useRef } from "react";
 import { ChainStatus } from "./ChainHint";
 import ItemToken from "./ItemToken";
 import { FLIPPED_UPGRADE, getItemAction, getItemLabel, getItemPoints, getUpgradeValue } from "./gameLogic";
+import { t } from "../i18n";
 
 // Podpowiedź, jak użyć żetonu (wszystkie działają przez przeciągnięcie)
 const HINTS = {
-  coffee: "W swojej turze przeciągnij kawę na swojego wynalazcę: obudzi wszystkich śpiących.",
-  bonus: "W swojej turze przeciągnij żeton na wynalazek i wybierz dwa pola.",
+  get coffee() { return t("W swojej turze przeciągnij kawę na swojego wynalazcę: obudzi wszystkich śpiących."); },
+  get bonus() { return t("W swojej turze przeciągnij żeton na wynalazek i wybierz dwa pola."); },
 };
-
-const POINTS_HINT =
-  "Punkty liczą się same, dopóki masz ten żeton. Odwrócony na ulepszenie przestaje je dawać.";
 
 // Opis działania żetonu
 function itemHint(item, chainFill) {
-  if (getItemPoints(item) > 0) return POINTS_HINT;
+  if (getItemPoints(item) > 0) {
+    return t("Punkty liczą się same, dopóki masz ten żeton. Odwrócony na ulepszenie przestaje je dawać.");
+  }
   if (item.type === "chain" && !item.flipped) {
     return (
       <>
         <ChainStatus fill={chainFill} />
         <span className="game-item-menu__note">
-          Działa sam. Odwrócony na ulepszenie wypada z sekwencji.
+          {t("Działa sam. Odwrócony na ulepszenie wypada z sekwencji.")}
         </span>
       </>
     );
   }
   const value = getUpgradeValue(item);
   if (value !== null) {
-    return `Przeciągnij żeton na statystykę ${value - 1} swojego wynalazcy, także poza swoją turą. Ulepszenia idą po kolei: 1, 2, 3, 4.`;
+    return t(
+      "Przeciągnij żeton na statystykę {value} swojego wynalazcy, także poza swoją turą. Ulepszenia idą po kolei: 1, 2, 3, 4.",
+      { value: value - 1 }
+    );
   }
   return HINTS[getItemAction(item)];
 }
@@ -98,7 +101,7 @@ export default function ItemMenu({ item, chainFill, anchor, onFlip, onClose }) {
     <div
       className="game-item-menu"
       role="dialog"
-      aria-label={`Żeton: ${label}`}
+      aria-label={t("Żeton: {name}", { name: label })}
       ref={menuRef}
       style={style}
     >
@@ -109,7 +112,7 @@ export default function ItemMenu({ item, chainFill, anchor, onFlip, onClose }) {
             <div key={side.flipped} {...sideProps(side)}>
               <p className="game-item-menu__name">{getItemLabel(side)}</p>
               <p className="game-item-menu__side">
-                {side.flipped ? `Rewers: ${side.name}` : `Rewers: ulepszenie ${FLIPPED_UPGRADE}`}
+                {side.flipped ? t("Rewers: {name}", { name: side.name }) : t("Rewers: ulepszenie {value}", { value: FLIPPED_UPGRADE })}
               </p>
             </div>
           ))}
@@ -125,7 +128,7 @@ export default function ItemMenu({ item, chainFill, anchor, onFlip, onClose }) {
       </div>
 
       <button type="button" className="game-item-menu__flip" onClick={onFlip}>
-        {item.flipped ? "Odwróć na przód" : `Odwróć na ulepszenie ${FLIPPED_UPGRADE}`}
+        {item.flipped ? t("Odwróć na przód") : t("Odwróć na ulepszenie {value}", { value: FLIPPED_UPGRADE })}
       </button>
     </div>
   );

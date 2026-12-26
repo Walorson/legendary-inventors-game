@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { EMOTES, emoteOf, isEmoteKey } from "../data/emotes";
 import { quality } from "../images";
+import { t } from "../i18n";
 import "./Emotes.css";
 
 /* Emotki: koło zębate do wyboru, przycisk w panelu gracza i emotka pokazana przy graczu. */
@@ -35,8 +36,8 @@ export function EmoteButton({ onOpen }) {
     <button
       type="button"
       className="emote-button"
-      aria-label="Emotki (klawisz E)"
-      title="Emotki (E)"
+      aria-label={t("Emotki (klawisz E)")}
+      title={t("Emotki (E)")}
       aria-haspopup="dialog"
       onClick={onOpen}
     >
@@ -73,7 +74,7 @@ export function EmoteWheel({ color, onPick, onClose }) {
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div className="emote-wheel__gear" role="dialog" aria-modal="true" aria-label="Wybierz emotkę">
+      <div className="emote-wheel__gear" role="dialog" aria-modal="true" aria-label={t("Wybierz emotkę")}>
         <svg className="emote-wheel__drawing" viewBox="-210 -210 420 420" aria-hidden="true">
           <defs>
             <radialGradient id="emote-brass" cx="38%" cy="30%" r="80%">
@@ -114,8 +115,8 @@ export function EmoteWheel({ color, onPick, onClose }) {
         <button
           type="button"
           className="emote-wheel__close"
-          aria-label="Zamknij"
-          title="Zamknij"
+          aria-label={t("Zamknij")}
+          title={t("Zamknij")}
           ref={closeRef}
           onClick={onClose}
         >

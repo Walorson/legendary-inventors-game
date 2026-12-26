@@ -62,7 +62,7 @@
 
 .inventor-card__name {
     margin: 0;
-    font-family: "Cinzel", Georgia, serif;
+    font-family: "Cinzel", var(--lang-display), Georgia, serif;
     font-size: calc(24px * var(--font-scale, 1));
     font-weight: 700;
     letter-spacing: 1.5px;

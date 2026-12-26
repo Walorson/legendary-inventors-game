@@ -1,32 +1,38 @@
 import { useSyncExternalStore } from "react";
+import { LANGUAGES, setLanguage, t } from "./i18n";
+import { NICKNAME_LENGTH } from "./nickname";
 
-/* Ustawienia gry zapisane na komputerze (localStorage przeglądarki, zostają po zamknięciu): głośność, rozmiar czcionki, jakość grafiki.
+/* Ustawienia gry zapisane na komputerze (localStorage przeglądarki, zostają po zamknięciu): głośność, rozmiar czcionki, jakość grafiki, język, pseudonim.
    Czcionka i grafika trafiają na <html> (zmienna --font-scale i atrybut data-graphics),
    więc style całej gry mogą od nich zależeć. Komponenty czytają je przez useSettings(). */
 
 // Rozmiary czcionki: skala mnoży każdy font-size w grze. Zakres jest wąski,
 // żeby duże napisy dalej mieściły się w panelach i kartach.
 export const FONT_SIZES = [
-  { value: "small", label: "Mała", scale: 0.9 },
-  { value: "medium", label: "Średnia", scale: 1 },
-  { value: "large", label: "Duża", scale: 1.1 },
-  { value: "xlarge", label: "Wielka", scale: 1.2 },
+  { value: "small", get label() { return t("Mała"); }, scale: 0.9 },
+  { value: "medium", get label() { return t("Średnia"); }, scale: 1 },
+  { value: "large", get label() { return t("Duża"); }, scale: 1.1 },
+  { value: "xlarge", get label() { return t("Wielka"); }, scale: 1.2 },
 ];
 
 // Niskie: pomniejszone obrazki, mniej cząstek, bez rozmyć i animowanego tła.
 // Wysokie: pełna jakość z cieniami i połyskiem.
 export const GRAPHICS = [
-  { value: "low", label: "Niskie" },
-  { value: "high", label: "Wysokie" },
+  { value: "low", get label() { return t("Niskie"); } },
+  { value: "high", get label() { return t("Wysokie"); } },
 ];
 
 // volume: muzyka, effectsVolume: dźwięki w grze (np. budzenie wynalazców)
 export const DEFAULT_SETTINGS = { volume: 80, effectsVolume: 40, fontSize: "medium", graphics: "high" };
+// Język i pseudonim są osobno, bo „Przywróć domyślne” ich nie zmienia
+const DEFAULT_LANGUAGE = "pl";
 const KEYS = {
   volume: "game-volume",
   effectsVolume: "game-effects-volume",
   fontSize: "game-font-size",
   graphics: "game-graphics",
+  language: "game-language",
+  nickname: "game-nickname",
 };
 
 function read(key, fallback, valid) {
@@ -59,6 +65,8 @@ let settings = {
   effectsVolume: read("effectsVolume", DEFAULT_SETTINGS.effectsVolume, isPercent),
   fontSize: read("fontSize", DEFAULT_SETTINGS.fontSize, (v) => FONT_SIZES.some((f) => f.value === v)),
   graphics: read("graphics", DEFAULT_SETTINGS.graphics, (v) => GRAPHICS.some((g) => g.value === v)),
+  language: read("language", DEFAULT_LANGUAGE, (v) => LANGUAGES.some((l) => l.value === v)),
+  nickname: read("nickname", "", (v) => v.length <= NICKNAME_LENGTH),
 };
 
 const listeners = new Set();
@@ -68,6 +76,7 @@ function apply() {
   const font = FONT_SIZES.find((f) => f.value === settings.fontSize) ?? FONT_SIZES[1];
   root.style.setProperty("--font-scale", font.scale);
   root.dataset.graphics = settings.graphics;
+  setLanguage(settings.language);
 }
 apply();
 

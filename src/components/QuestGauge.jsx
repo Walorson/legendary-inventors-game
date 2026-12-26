@@ -1,4 +1,5 @@
 import { quality } from "../images";
+import { t } from "../i18n";
 import "./QuestGauge.css";
 
 /* Manometr jednej umiejętności: wskazówka pokazuje, ile wynalazca ma, a świecące pole
@@ -22,8 +23,8 @@ const LEVELS = Array.from({ length: MAX + 1 }, (_, i) => i);
 export default function QuestGauge({ name, icon, value, goal }) {
   const needed = goal > 0;
   const done = needed && value >= goal;
-  let state = "nie jest w zadaniu";
-  if (needed) state = done ? `spełnione, ma ${value} z ${goal}` : `ma ${value} z ${goal}`;
+  let state = t("nie jest w zadaniu");
+  if (needed) state = done ? t("spełnione, ma {value} z {goal}", { value, goal }) : t("ma {value} z {goal}", { value, goal });
 
   return (
     <li

@@ -6,6 +6,7 @@ import { POINT_KINDS, rowOf } from "./gameStats";
 import { inkOf } from "../data/playerColors";
 import { portraitOf, quality } from "../images";
 import { SOUNDS, playEffect } from "../sounds";
+import { inventorName, t } from "../i18n";
 import "./Finale.css";
 
 // Czasy (ms); wydłużanie pasków i zamiana miejsc: transition w Finale.css
@@ -54,9 +55,9 @@ function Scoring({ players, result, kinds, done, isDrumRoll }) {
 
   return (
     <div className={`finale__scoring map-sheet ${isDrumRoll ? "finale__scoring--drums" : ""}`}>
-      <h2 className="finale__title">Koniec gry</h2>
+      <h2 className="finale__title">{t("Koniec gry")}</h2>
       <p className="finale__kind" key={isDrumRoll ? "drums" : (current?.key ?? "intro")} role="status">
-        {isDrumRoll ? "A zwycięża…" : (current?.label ?? "Podliczenie punktów")}
+        {isDrumRoll ? t("A zwycięża…") : (current?.label ?? t("Podliczenie punktów"))}
       </p>
       <ol className="finale__rows" style={{ "--rows": players.length }}>
         {players.map((player) => {
@@ -110,7 +111,7 @@ function Winner({ winners, result }) {
           <path d="M10 60 4 18l28 20L60 4l28 34 28-20-6 42z" />
           <path className="finale__crown-band" d="M10 60h100v8H10z" />
         </svg>
-        {isDraw ? "Remis! Zwyciężają" : "Zwycięża"}
+        {isDraw ? t("Remis! Zwyciężają") : t("Zwycięża")}
       </p>
       <div className="finale__champions">
         {winners.map((player) => (
@@ -120,13 +121,13 @@ function Winner({ winners, result }) {
               {player.inventors.map(({ id, name }, i) => (
                 <figure key={id} style={{ "--i": i }}>
                   <img src={quality(portraitOf(name))} alt="" draggable={false} />
-                  <figcaption>{name}</figcaption>
+                  <figcaption>{inventorName(name)}</figcaption>
                 </figure>
               ))}
             </div>
             <div className="finale__champion-points">
               <PointsToken points={rowOf(result, player.id).points.total} />
-              <span>punktów zwycięstwa</span>
+              <span>{t("punktów zwycięstwa")}</span>
             </div>
           </section>
         ))}
@@ -187,7 +188,7 @@ export default function Finale({ players, result, onWinner, onDone }) {
   };
 
   return (
-    <div className="finale" data-overlay role="dialog" aria-modal="true" aria-label="Koniec gry">
+    <div className="finale" data-overlay role="dialog" aria-modal="true" aria-label={t("Koniec gry")}>
       <WorldMap />
       {isWinner && (
         <Fireworks colors={[...winners.map(({ color }) => color), "#ffcf80", "#fff3d6", "#ff9d4d"]} />
@@ -204,7 +205,7 @@ export default function Finale({ players, result, onWinner, onDone }) {
         />
       )}
       <button type="button" className="finale__next" ref={buttonRef} onClick={skip}>
-        {isWinner ? "Zobacz statystyki" : "Pomiń"}
+        {isWinner ? t("Zobacz statystyki") : t("Pomiń")}
       </button>
     </div>
   );

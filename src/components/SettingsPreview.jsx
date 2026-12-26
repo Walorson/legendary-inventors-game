@@ -3,9 +3,11 @@ import FitBox from "./FitBox";
 import InventionCard from "./InventionCard";
 import InventorCard from "./InventorCard";
 import PatentCard from "./PatentCard";
-import { eraLabel, inventionTitle } from "./gameLogic";
+import { STAT_KEYS, eraLabel, inventionTitle } from "./gameLogic";
 import { INVENTIONS as ALL_INVENTIONS } from "../data/inventions";
-import { TEAMS } from "../data/teams";
+import { STATS } from "../data/stats";
+import { TEAMS, TEAM_LABELS } from "../data/teams";
+import { inventorName, t } from "../i18n";
 import "./SettingsPreview.css";
 
 /* Podgląd w opcjach: kilka prawdziwych elementów gry (karty wynalazków, wynalazców, patenty,
@@ -14,8 +16,6 @@ import "./SettingsPreview.css";
 
 const SLIDE_TIME = 4500;
 
-const STAT_NAMES = ["Elektryczność", "Chemia", "Mechanika", "Matematyka"];
-const STAT_KEYS = ["electricity", "chemistry", "mechanics", "math"];
 
 // Wynalazki z gry; patent "przypisany" do wynalazcy dla przykładu
 const sample = (name, inventedBy) => ({
@@ -37,7 +37,7 @@ const INVENTORS = TEAMS.flatMap((team) => team.inventors.slice(0, 2).map((invent
 
 const requirementText = (invention) =>
   invention.requirements
-    .map((count, i) => (count ? `${STAT_NAMES[i]} ${count}` : null))
+    .map((count, i) => (count ? `${STATS[i].name} ${count}` : null))
     .filter(Boolean)
     .join(" · ");
 
@@ -46,7 +46,7 @@ function InventionDescription({ invention }) {
     <div className="settings-preview__text">
       <span className="settings-preview__eyebrow">{eraLabel(invention.era)}</span>
       <strong className="settings-preview__name">{inventionTitle(invention)}</strong>
-      <span className="settings-preview__body">Potrzeba: {requirementText(invention)}</span>
+      <span className="settings-preview__body">{t("Potrzeba:")} {requirementText(invention)}</span>
     </div>
   );
 }
@@ -54,10 +54,10 @@ function InventionDescription({ invention }) {
 function InventorDescription({ team, inventor }) {
   return (
     <div className="settings-preview__text">
-      <span className="settings-preview__eyebrow">Drużyna {team.name}</span>
-      <strong className="settings-preview__name">{inventor.name}</strong>
+      <span className="settings-preview__eyebrow">{t("Drużyna")}: {TEAM_LABELS[team.name]}</span>
+      <strong className="settings-preview__name">{inventorName(inventor.name)}</strong>
       <span className="settings-preview__body">
-        {STAT_KEYS.map((key, i) => `${STAT_NAMES[i]} ${inventor.stats[key]}`).join(" · ")}
+        {STAT_KEYS.map((key, i) => `${STATS[i].name} ${inventor.stats[key]}`).join(" · ")}
       </span>
     </div>
   );
@@ -71,7 +71,7 @@ function slides(index) {
 
   return [
     {
-      title: "Wynalazek i patent",
+      title: t("Wynalazek i patent"),
       content: (
         <>
           <div className="settings-preview__card">
@@ -89,7 +89,7 @@ function slides(index) {
       ),
     },
     {
-      title: "Wynalazca",
+      title: t("Wynalazca"),
       content: (
         <>
           <div className="settings-preview__row">
@@ -109,7 +109,7 @@ function slides(index) {
       ),
     },
     {
-      title: "Patenty i opisy",
+      title: t("Patenty i opisy"),
       content: (
         <>
           <div className="settings-preview__row">
@@ -142,9 +142,9 @@ export default function SettingsPreview() {
   const slide = all[step % all.length];
 
   return (
-    <aside className="settings-preview" aria-label="Podgląd ustawień">
+    <aside className="settings-preview" aria-label={t("Podgląd ustawień")}>
       <header className="settings-preview__header">
-        <span>Podgląd</span>
+        <span>{t("Podgląd")}</span>
         <span className="settings-preview__title">{slide.title}</span>
       </header>
       <div className="settings-preview__stage" key={step}>

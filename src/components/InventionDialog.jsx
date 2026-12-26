@@ -20,6 +20,7 @@ import "./InventionDialog.css";
 
 import { quality } from "../images";
 import { SOUNDS, playEffect, playVoice } from "../sounds";
+import { t, tx } from "../i18n";
 
 // Czasy animacji wkładania klocków (ms)
 const MIN_SHOW = 1900; // okno zostaje co najmniej tyle po kliknięciu
@@ -31,7 +32,7 @@ const prefersReducedMotion = () =>
 // Co dany wynalazca włoży: same niezerowe statystyki
 function ContributionChips({ contribution }) {
   if (contributionSize(contribution) === 0) {
-    return <span className="invention-dialog__none">Nic tu nie wniesie</span>;
+    return <span className="invention-dialog__none">{t("Nic tu nie wniesie")}</span>;
   }
   return (
     <span className="invention-dialog__chips">
@@ -179,19 +180,19 @@ export default function InventionDialog({ invention, player, players, onConfirm,
       >
         <header className="invention-dialog__header">
           <p className="invention-dialog__turn">
-            Tura: <strong>{player.name}</strong>
+            {tx("Tura: <strong>{name}</strong>", { name: player.name })}
           </p>
           <h2 className="invention-dialog__title" id="invention-dialog-title">
             {title}
           </h2>
           <p className="invention-dialog__left">
-            Wolnych pól: {empty} · Za kartę:{" "}
+            {t("Wolnych pól: {count}", { count: empty })} · {t("Za kartę:")}{" "}
             <PointsToken points={inventionPoints(invention)} />
           </p>
         </header>
 
         <div className="invention-dialog__body">
-          <section className="invention-dialog__invention" aria-label="Wynalazek">
+          <section className="invention-dialog__invention" aria-label={t("Wynalazek")}>
             <div className="invention-dialog__card" ref={cardRef}>
               <FitBox>
                 <InventionCard invention={invention} slots={slots} />
@@ -199,9 +200,9 @@ export default function InventionDialog({ invention, player, players, onConfirm,
             </div>
 
             <div className="invention-dialog__shares">
-              <h3 className="invention-dialog__label">Udziały</h3>
+              <h3 className="invention-dialog__label">{t("Udziały")}</h3>
               {shares.length === 0 ? (
-                <p className="invention-dialog__none">Nikt jeszcze nic nie włożył</p>
+                <p className="invention-dialog__none">{t("Nikt jeszcze nic nie włożył")}</p>
               ) : (
                 <ul className="invention-dialog__share-list">
                   {shares.map(({ playerId, count, share }) => (
@@ -220,8 +221,8 @@ export default function InventionDialog({ invention, player, players, onConfirm,
             </div>
           </section>
 
-          <section className="invention-dialog__inventors" aria-label="Twoi wynalazcy">
-            <h3 className="invention-dialog__label">Wybierz wynalazcę</h3>
+          <section className="invention-dialog__inventors" aria-label={t("Twoi wynalazcy")}>
+            <h3 className="invention-dialog__label">{t("Wybierz wynalazcę")}</h3>
             <div className="invention-dialog__grid">
               {options.map(({ inventor, contribution, size }) => (
                 <button
@@ -242,7 +243,7 @@ export default function InventionDialog({ invention, player, players, onConfirm,
                     <InventorTile inventor={inventor} />
                   </span>
                   {inventor.asleep ? (
-                    <span className="invention-dialog__none">Śpi – obudzi go kawa albo tura odpoczynku</span>
+                    <span className="invention-dialog__none">{t("Śpi – obudzi go kawa albo tura odpoczynku")}</span>
                   ) : (
                     <ContributionChips contribution={contribution} />
                   )}
@@ -259,7 +260,7 @@ export default function InventionDialog({ invention, player, players, onConfirm,
             onClick={cancel}
             disabled={isBusy}
           >
-            Anuluj
+            {t("Anuluj")}
           </button>
           <button
             type="button"
@@ -272,10 +273,10 @@ export default function InventionDialog({ invention, player, players, onConfirm,
             }}
           >
             {isBusy
-              ? "Wkładanie klocków…"
+              ? t("Wkładanie klocków…")
               : selected
-                ? `Włóż klocki (${selected.size}) i zakończ turę`
-                : "Wybierz wynalazcę"}
+                ? t("Włóż klocki ({count}) i zakończ turę", { count: selected.size })
+                : t("Wybierz wynalazcę")}
           </button>
         </footer>
       </div>

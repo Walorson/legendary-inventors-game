@@ -1,4 +1,5 @@
 import { eraLabel, inventionPoints, inventionTitle } from "./gameLogic";
+import { inventorName, t, textWidth } from "../i18n";
 import "./PatentCard.css";
 
 // Numer patentu wyliczony z id, żeby był zawsze ten sam dla danego wynalazku
@@ -8,7 +9,7 @@ const serialOf = (id) =>
 // Tytuł zawija się między członami i nigdy nie jest ucinany. Gdy najdłuższy człon ma więcej
 // znaków, niż mieści się w linii, czcionka lekko maleje (--fit w PatentCard.css)
 const fitText = (text, maxLetters) => {
-  const longest = Math.max(...String(text).split(/\s+/).map((word) => word.length));
+  const longest = Math.max(...String(text).split(/\s+/).map(textWidth));
   return { "--fit": Math.min(1, maxLetters / longest) };
 };
 
@@ -18,29 +19,29 @@ const fitText = (text, maxLetters) => {
 export default function PatentCard({ invention, withBack = false, bodyStyle }) {
   const title = inventionTitle(invention);
   const points = inventionPoints(invention);
-  const inventor = invention.inventedBy ?? invention.patentedBy ?? "?";
+  const inventor = inventorName(invention.inventedBy ?? invention.patentedBy ?? "?");
 
   return (
     <span className="patent">
       <span className="patent__body" style={bodyStyle}>
         <span className="patent__face patent__face--front">
-          <span className="patent__points" role="img" aria-label={`Punkty zwycięstwa: ${points}`}>
+          <span className="patent__points" role="img" aria-label={t("Punkty zwycięstwa: {total}", { total: points })}>
             <span className="patent__points-value" aria-hidden="true">
               {points}
             </span>
           </span>
-          <span className="patent__eyebrow">Patent</span>
+          <span className="patent__eyebrow">{t("Patent")}</span>
           <span className="patent__name" style={fitText(title, 13)}>
             {title}
           </span>
           <span className="patent__rule" />
           <span className="patent__meta">
             <span className="patent__field">
-              <span className="patent__label">Epoka</span>
+              <span className="patent__label">{t("Epoka")}</span>
               <span className="patent__value">{eraLabel(invention.era)}</span>
             </span>
             <span className="patent__field">
-              <span className="patent__label">Wynaleziono przez</span>
+              <span className="patent__label">{t("Wynaleziono przez")}</span>
               <span className="patent__value">{inventor}</span>
             </span>
           </span>

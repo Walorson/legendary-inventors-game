@@ -1,6 +1,7 @@
 import { createPortal } from "react-dom";
 import { SequenceSteps } from "./SequenceSteps";
 import { sequencePoints } from "./sequences";
+import { tx } from "../i18n";
 import "./ChainHint.css";
 
 const WIDTH = 270;
@@ -9,16 +10,16 @@ const MARGIN = 10;
 // Co teraz robi łańcuch. fill: { number, steps } albo null, gdy niczego nie uzupełnia
 export function ChainStatus({ fill }) {
   if (!fill) {
-    return (
-      <>
-        <strong>Na razie niczego nie uzupełnia.</strong> Sam wskoczy w brakujący numer, gdy
-        dalej w sekwencji będzie kolejna karta.
-      </>
+    return tx(
+      "<strong>Na razie niczego nie uzupełnia.</strong> Sam wskoczy w brakujący numer, gdy dalej w sekwencji będzie kolejna karta."
     );
   }
   return (
     <>
-      <strong>Uzupełnia numer {fill.number}</strong> w sekwencji za {sequencePoints(fill.steps)}&nbsp;pkt:
+      {tx("<strong>Uzupełnia numer {number}</strong> w sekwencji za {points} pkt:", {
+        number: fill.number,
+        points: sequencePoints(fill.steps),
+      })}
       <span className="chain-hint__steps">
         <SequenceSteps steps={fill.steps} mark={fill.number} />
       </span>

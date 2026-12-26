@@ -2,11 +2,12 @@ import electricity from "../assets/icons/electricity.png";
 import chemistry from "../assets/icons/chemistry.png";
 import mechanics from "../assets/icons/mechanics.png";
 import math from "../assets/icons/math.png";
+import { t } from "../i18n";
 
 // Nazwy i ikony statystyk, w kolejności STAT_KEYS
 export const STATS = [
-  { name: "Elektryczność", icon: electricity },
-  { name: "Chemia", icon: chemistry },
-  { name: "Mechanika", icon: mechanics },
-  { name: "Matematyka", icon: math },
+  { get name() { return t("Elektryczność"); }, icon: electricity },
+  { get name() { return t("Chemia"); }, icon: chemistry },
+  { get name() { return t("Mechanika"); }, icon: mechanics },
+  { get name() { return t("Matematyka"); }, icon: math },
 ];

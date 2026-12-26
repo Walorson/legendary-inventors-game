@@ -5,6 +5,7 @@ import PointsToken from "./PointsToken";
 import InventionCard from "./InventionCard";
 import { inventionPoints, inventionTitle } from "./gameLogic";
 import { fitWindow } from "./fitWindow";
+import { t, tx } from "../i18n";
 import "./InventionRewards.css";
 
 function RewardContent({ reward }) {
@@ -16,10 +17,10 @@ function RewardContent({ reward }) {
             <InventionCard invention={reward.invention} />
           </FitBox>
           <span className="rewards__points">
-            <PointsToken points={inventionPoints(reward.invention)} label="Punkty za kartę" />
+            <PointsToken points={inventionPoints(reward.invention)} label={t("Punkty za kartę")} />
           </span>
         </span>
-        <span className="rewards__caption">Karta wynalazku</span>
+        <span className="rewards__caption">{t("Karta wynalazku")}</span>
       </>
     );
   }
@@ -68,24 +69,20 @@ export default function InventionRewards({
         style={{ "--picker": pickerColor }}
       >
         <header className="rewards__header">
-          <p className="rewards__eyebrow">Wynalazek ukończony</p>
+          <p className="rewards__eyebrow">{t("Wynalazek ukończony")}</p>
           <h2 className="rewards__title" id="rewards-title">
             {inventionTitle(invention)}
           </h2>
           <p className="rewards__picker" aria-live="polite">
             {isSolo ? (
-              <>
-                <strong>{picker}</strong> zabiera wszystkie nagrody
-              </>
+              tx("<strong>{name}</strong> zabiera wszystkie nagrody", { name: picker })
             ) : (
-              <>
-                Wybiera: <strong>{picker}</strong>
-              </>
+              tx("Wybiera: <strong>{name}</strong>", { name: picker })
             )}
           </p>
 
           {!isSolo && (
-            <ol className="rewards__queue" aria-label="Kolejność wybierania">
+            <ol className="rewards__queue" aria-label={t("Kolejność wybierania")}>
               {queue.map((entry, index) => (
                 <li
                   key={entry.id}
@@ -99,7 +96,7 @@ export default function InventionRewards({
                   style={{ "--player": entry.color }}
                 >
                   {entry.name} · {Math.round(entry.share * 100)}%
-                  {index >= rewards.length && " · bez nagrody"}
+                  {index >= rewards.length && ` · ${t("bez nagrody")}`}
                 </li>
               ))}
             </ol>
@@ -136,7 +133,7 @@ export default function InventionRewards({
 
         {isSolo && canPick && (
           <button type="button" className="rewards__take-all" onClick={onTakeAll}>
-            Zabierz wszystko
+            {t("Zabierz wszystko")}
           </button>
         )}
       </div>

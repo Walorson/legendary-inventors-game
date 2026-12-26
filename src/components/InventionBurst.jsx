@@ -8,6 +8,7 @@ import { FEMALE_INVENTORS } from "../data/teams";
 import "./InventionBurst.css";
 import { getSettings, particleFactor } from "../settings";
 import { SOUNDS, playEffect, playVoice } from "../sounds";
+import { inventorName, t, tx } from "../i18n";
 
 // Czasy (ms); muszą się zgadzać z animacjami w InventionBurst.css
 const INFLATE = 1700; // pojawienie się + nadymanie
@@ -205,7 +206,7 @@ export default function InventionBurst({ invention, slots, colors, player, inven
       className={`burst burst--${phase}`}
       data-overlay
       role="status"
-      aria-label={`Wynalazek ukończony`}
+      aria-label={t("Wynalazek ukończony")}
     >
       {/* filtr wykrzywiający kartę przy nadymaniu (tylko wysoka grafika) */}
       {warp && (
@@ -315,7 +316,7 @@ export default function InventionBurst({ invention, slots, colors, player, inven
       {/* kto wynalazł: gracz, jego wynalazca i znacznik Leonarda */}
       {revealed && player && (
         <div className="burst__reveal" style={{ "--player": player.color }}>
-          <p className="burst__invented">Wynalazek ukończony</p>
+          <p className="burst__invented">{t("Wynalazek ukończony")}</p>
           <p className="burst__title">{inventionTitle(invention)}</p>
           {shownInventor && (
             <div className="burst__inventor">
@@ -327,17 +328,19 @@ export default function InventionBurst({ invention, slots, colors, player, inven
           <p className="burst__who">
             {inventor ? (
               <>
-                <strong>{inventor.name}</strong>
+                <strong>{inventorName(inventor.name)}</strong>
                 <span className="burst__for">
-                  {female ? "wynalazła" : "wynalazł"} <b className="burst__what">{inventionTitle(invention)}</b> dla:{" "}
-                  <span className="burst__player">{player.name}</span>
+                  {tx(female ? "wynalazła {title} dla: {player}" : "wynalazł {title} dla: {player}", {
+                    title: <b className="burst__what">{inventionTitle(invention)}</b>,
+                    player: <span className="burst__player">{player.name}</span>,
+                  })}
                 </span>
               </>
             ) : (
               <>
                 <strong className="burst__player">{player.name}</strong>
                 <span className="burst__for">
-                  dołożył ostatnie klocki: <b className="burst__what">{inventionTitle(invention)}</b>
+                  {t("dołożył ostatnie klocki:")} <b className="burst__what">{inventionTitle(invention)}</b>
                 </span>
               </>
             )}
@@ -345,8 +348,8 @@ export default function InventionBurst({ invention, slots, colors, player, inven
           <p className="burst__leonardo">
             <LeonardoBadge size={34} />
             <span>
-              Znacznik Leonarda da Vinci → <b>{player.name}</b>
-              <small>wygrywa remisy przy nagrodach</small>
+              {t("Znacznik Leonarda da Vinci")} → <b>{player.name}</b>
+              <small>{t("wygrywa remisy przy nagrodach")}</small>
             </span>
           </p>
         </div>

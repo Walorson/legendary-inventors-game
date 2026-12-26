@@ -91,6 +91,8 @@ import coffeeIcon from "../assets/items/coffee.svg";
 import anyPointsIcon from "../assets/items/any-points.svg";
 import chainIcon from "../assets/items/chain.svg";
 import pointsIcon from "../assets/items/points.svg";
+import { inventorName, t, textWidth, tn } from "../i18n";
+import { getSettings } from "../settings";
 
 /* ---------- Dane tymczasowe (docelowo z backendu / stanu gry) ---------- */
 
@@ -99,20 +101,20 @@ import pointsIcon from "../assets/items/points.svg";
 // badge: krótki napis na żetonie
 // points: żeton punktów zwycięstwa (liczy się, dopóki gracz go ma i nie odwróci)
 const ITEMS = [
-  { type: "upgrade-2", name: upgradeLabel(2), icon: upgradeIcon, value: 2 },
-  { type: "upgrade-3", name: upgradeLabel(3), icon: upgradeIcon, value: 3 },
-  { type: "upgrade-4", name: upgradeLabel(4), icon: upgradeIcon, value: 4 },
-  { type: "coffee", name: "Kawa", icon: coffeeIcon },
+  { type: "upgrade-2", get name() { return upgradeLabel(2); }, icon: upgradeIcon, value: 2 },
+  { type: "upgrade-3", get name() { return upgradeLabel(3); }, icon: upgradeIcon, value: 3 },
+  { type: "upgrade-4", get name() { return upgradeLabel(4); }, icon: upgradeIcon, value: 4 },
+  { type: "coffee", get name() { return t("Kawa"); }, icon: coffeeIcon },
   {
     type: "any-points",
-    name: "Dwa dowolne punkty wynalazku",
+    get name() { return t("Dwa dowolne punkty wynalazku"); },
     icon: anyPointsIcon,
     badge: "×2",
   },
-  { type: "chain", name: "Łańcuch sekwencji", icon: chainIcon },
-  { type: "points-1", name: "Żeton: 1 punkt zwycięstwa", icon: pointsIcon, points: 1 },
-  { type: "points-3", name: "Żeton: 3 punkty zwycięstwa", icon: pointsIcon, points: 3 },
-  { type: "points-5", name: "Żeton: 5 punktów zwycięstwa", icon: pointsIcon, points: 5 },
+  { type: "chain", get name() { return t("Łańcuch sekwencji"); }, icon: chainIcon },
+  { type: "points-1", get name() { return t("Żeton: 1 punkt zwycięstwa"); }, icon: pointsIcon, points: 1 },
+  { type: "points-3", get name() { return t("Żeton: 3 punkty zwycięstwa"); }, icon: pointsIcon, points: 3 },
+  { type: "points-5", get name() { return t("Żeton: 5 punktów zwycięstwa"); }, icon: pointsIcon, points: 5 },
 ];
 
 // Kolejność w tablicy = kolejność tur.
@@ -122,7 +124,7 @@ const ITEMS = [
 const createPlayers = (teams, bots, enlightened, questCounts) =>
   teams.map((team, i) => ({
     id: i + 1,
-    name: seatName(i, bots),
+    name: seatName(i, bots, getSettings().nickname),
     isBot: bots[i],
     color: PLAYER_COLORS[i % PLAYER_COLORS.length],
     team: team.name,
@@ -260,8 +262,8 @@ function PointsPool({ player, onOpen }) {
       type="button"
       className="game-points"
       data-points-pool={player.id}
-      aria-label={`Punkty zwycięstwa: ${total}. Pokaż, za co`}
-      title="Punkty zwycięstwa: pokaż, za co"
+      aria-label={`${t("Punkty zwycięstwa: {total}", { total })}. ${t("Pokaż, za co")}`}
+      title={t("Punkty zwycięstwa: pokaż, za co")}
       onClick={() => onOpen(player.id)}
     >
       <span className="game-points__icon" aria-hidden="true" />
@@ -278,7 +280,12 @@ function PlayerHeader({ player, leonardo = false, onOpenPoints }) {
   return (
     <header className="game-player__header" style={{ "--player": player.color }}>
       <span className="game-player__dot" aria-hidden="true" />
-      <span className="game-player__name">{player.name}</span>
+      <span
+        className={`game-player__name ${textWidth(player.name) > 11 ? "game-player__name--long" : ""}`}
+        title={player.name}
+      >
+        {player.name}
+      </span>
       <PointsPool player={player} onOpen={onOpenPoints} />
       {leonardo && (
         <span className="game-player__leonardo">
@@ -359,7 +366,7 @@ function Equipment({
   const [hint, setHint] = useState(null);
   const items = player.equipment;
   if (items.length === 0) {
-    return <p className="game-equipment__empty">Brak przedmiotów</p>;
+    return <p className="game-equipment__empty">{t("Brak przedmiotów")}</p>;
   }
 
   const isChain = (item) => item.type === "chain" && !item.flipped;
@@ -370,7 +377,7 @@ function Equipment({
 
   return (
     <>
-      <ul className="game-equipment" aria-label="Przedmioty">
+      <ul className="game-equipment" aria-label={t("Przedmioty")}>
         {items.map((item) => (
           <ItemToken
             item={item}
@@ -402,11 +409,11 @@ function Equipment({
 // Zebrane patenty; kliknięcie otwiera podgląd
 function PatentCollection({ inventions, onOpen, fresh = [], arriving = [], onSeen }) {
   if (inventions.length === 0) {
-    return <p className="game-equipment__empty">Brak patentów</p>;
+    return <p className="game-equipment__empty">{t("Brak patentów")}</p>;
   }
 
   return (
-    <ul className="game-collection" aria-label="Patenty">
+    <ul className="game-collection" aria-label={t("Patenty")}>
       {inventions.map((invention) => (
         <li key={invention.id}>
           <button
@@ -418,7 +425,7 @@ function PatentCollection({ inventions, onOpen, fresh = [], arriving = [], onSee
             ]
               .filter(Boolean)
               .join(" ")}
-            aria-label={`Pokaż patent: ${inventionTitle(invention)}`}
+            aria-label={t("Pokaż patent: {title}", { title: inventionTitle(invention) })}
             onClick={() => onOpen(invention)}
             onPointerEnter={fresh.includes(invention.id) ? () => onSeen?.(invention.id) : undefined}
           >
@@ -446,13 +453,13 @@ function EquipmentTabs({
   const fresh = loot?.fresh ?? [];
 
   const tabs = [
-    { id: "items", label: "Przedmioty", list: player.equipment },
-    { id: "patents", label: "Patenty", list: player.inventions },
+    { id: "items", label: t("Przedmioty"), list: player.equipment },
+    { id: "patents", label: t("Patenty"), list: player.inventions },
   ];
 
   return (
     <div className={`game-stash ${compact ? "game-stash--compact" : ""}`}>
-      <div className="game-tabs" role="group" aria-label={`Ekwipunek: ${player.name}`}>
+      <div className="game-tabs" role="group" aria-label={t("Ekwipunek: {name}", { name: player.name })}>
         {tabs.map(({ id, label, list }) => {
           // w zakładce są nowe rzeczy: świeci, dopóki się ich nie obejrzy
           const freshCount = list.filter((entry) => fresh.includes(entry.id)).length;
@@ -468,7 +475,7 @@ function EquipmentTabs({
               {label}
               <span className="game-tabs__count">{list.length}</span>
               {freshCount > 0 && (
-                <span className="game-tabs__new" aria-label={`nowe: ${freshCount}`}>
+                <span className="game-tabs__new" aria-label={t("nowe: {count}", { count: freshCount })}>
                   +{freshCount}
                 </span>
               )}
@@ -551,7 +558,7 @@ function MyPanel({
         <WakeButton player={player} onWake={onWake} />
         {onPass && (
           <button type="button" className="game-wake" onClick={onPass}>
-            Brak ruchu, oddaj turę
+            {t("Brak ruchu, oddaj turę")}
           </button>
         )}
       </div>
@@ -598,24 +605,15 @@ function WakeButton({ player, onWake }) {
       className="game-wake"
       disabled={!onWake}
       onClick={onWake ?? undefined}
-      title={onWake ? undefined : "Budzić naukowców można tylko w swojej turze"}
+      title={onWake ? undefined : t("Budzić naukowców można tylko w swojej turze")}
     >
       <span className="game-wake__icon" aria-hidden="true" />
-      Obudź śpiących
+      {t("Obudź śpiących")}
       <span className="game-wake__count">
         {sleeping}/{player.inventors.length}
       </span>
     </button>
   );
-}
-
-// Polska odmiana: 1 patent, 2 patenty, 5 patentów
-function plural(count, one, few, many) {
-  if (count === 1) return one;
-  const lastDigit = count % 10;
-  const lastTwo = count % 100;
-  if (lastDigit >= 2 && lastDigit <= 4 && (lastTwo < 12 || lastTwo > 14)) return few;
-  return many;
 }
 
 // Skrót widoczny przed rozwinięciem gracza: ile ma patentów i przedmiotów
@@ -624,12 +622,12 @@ function PlayerSummary({ player }) {
     {
       id: "patents",
       count: player.inventions.length,
-      label: plural(player.inventions.length, "patent", "patenty", "patentów"),
+      label: tn(player.inventions.length, t("patent|patenty|patentów")),
     },
     {
       id: "items",
       count: player.equipment.length,
-      label: plural(player.equipment.length, "przedmiot", "przedmioty", "przedmiotów"),
+      label: tn(player.equipment.length, t("przedmiot|przedmioty|przedmiotów")),
     },
   ];
 
@@ -702,11 +700,11 @@ function OpponentCard({
           className="game-opponent__toggle"
           aria-expanded={isOpen}
           aria-controls={isOpen ? detailsId : undefined}
-          aria-label={`${isOpen ? "Zwiń" : "Rozwiń"}: ${player.name}`}
+          aria-label={`${isOpen ? t("Zwiń") : t("Rozwiń")}: ${player.name}`}
           onClick={onToggle}
         >
           <span className="game-opponent__toggle-text">
-            {isOpen ? "Zwiń" : "Rozwiń"}
+            {isOpen ? t("Zwiń") : t("Rozwiń")}
           </span>
         </button>
       </div>
@@ -779,7 +777,7 @@ function noticeOf(move, player, board, turn) {
     turn,
     type: move.type,
     item: move.item,
-    inventor: inventor?.name,
+    inventor: inventor && inventorName(inventor.name),
     inventorId: inventor?.id,
     title: invention && inventionTitle(invention),
     contribution:
@@ -1380,13 +1378,13 @@ export default function Game({
       if (!invention) return null;
       const free = emptySlots(invention).reduce((sum, count) => sum + count, 0);
       if (turnBlocked) {
-        return { kind: "bonus", inventionId: invention.id, ready: false, reason: "Tylko w Twojej turze" };
+        return { kind: "bonus", inventionId: invention.id, ready: false, reason: t("Tylko w Twojej turze") };
       }
       return {
         kind: "bonus",
         inventionId: invention.id,
         ready: free > 0,
-        reason: free > 0 ? undefined : "Brak wolnych pól",
+        reason: free > 0 ? undefined : t("Brak wolnych pól"),
       };
     }
 
@@ -1400,8 +1398,8 @@ export default function Game({
 
     if (action === "coffee") {
       let reason;
-      if (turnBlocked) reason = "Tylko w Twojej turze";
-      else if (!someAsleep) reason = "Nikt nie śpi";
+      if (turnBlocked) reason = t("Tylko w Twojej turze");
+      else if (!someAsleep) reason = t("Nikt nie śpi");
       return { kind: "coffee", inventorId: inventor.id, ready: !reason, reason };
     }
 
@@ -1413,7 +1411,7 @@ export default function Game({
     if (eligible.includes(statIndex)) target = statIndex;
     else if (eligible.length === 1) target = eligible[0];
     // ulepszenia idą po kolei, więc bez statystyki o jeden niższej żeton tu nie pasuje
-    const reason = eligible.length === 0 ? `Pasuje tylko do statystyki ${value - 1}` : undefined;
+    const reason = eligible.length === 0 ? t("Pasuje tylko do statystyki {value}", { value: value - 1 }) : undefined;
     return {
       kind: "upgrade",
       inventorId: inventor.id,
@@ -1970,7 +1968,11 @@ export default function Game({
   }
 
   return (
-    <div className={`game ${deal?.entrance ? "game--entering" : ""}`} ref={gameRef}>
+    <div
+      className={`game ${deal?.entrance ? "game--entering" : ""}`}
+      ref={gameRef}
+      style={{ "--label-new": JSON.stringify(t("Nowe")) }}
+    >
       <GameBackdrop />
       {deal?.entrance && <EntranceFire />}
       {dealing && (
@@ -1980,7 +1982,7 @@ export default function Game({
           style={{ "--era-at": `${timing.eraAt}s`, "--era-show": `${ERA_SHOW}s` }}
           role="status"
         >
-          <span className="game-era__label">ERA</span>
+          <span className="game-era__label">{t("ERA")}</span>
           <span className="game-era__rule" />
           <span className="game-era__name">
             {eraLabel(era)}
@@ -1989,7 +1991,7 @@ export default function Game({
         </div>
       )}
       <Opponents
-        label={hotseat ? "Gracze" : "Pozostali gracze"}
+        label={hotseat ? t("Gracze") : t("Pozostali gracze")}
         players={listed}
         activePlayerId={activePlayerId}
         onOpenPatent={setPreview}
@@ -2014,7 +2016,7 @@ export default function Game({
 
         <section
           className={`game-panel game-board ${dealing ? "game-board--dealing" : ""}`}
-          aria-label="Wynalazki"
+          aria-label={t("Wynalazki")}
           aria-busy={dealing}
           style={{
             "--deal-start": `${timing.dealStart}s`,
@@ -2050,9 +2052,11 @@ export default function Game({
                   .join(" ")}
                 key={invention.id}
                 data-drop-invention={invention.id}
-                aria-label={`Wynalazek: ${inventionTitle(invention)}. Nagrody: ${invention.rewardItems
-                  .map((item) => item.name)
-                  .join(", ")}, punkty za kartę: ${inventionPoints(invention)}`}
+                aria-label={t("Wynalazek: {title}. Nagrody: {items}, punkty za kartę: {points}", {
+                  title: inventionTitle(invention),
+                  items: invention.rewardItems.map((item) => item.name).join(", "),
+                  points: inventionPoints(invention),
+                })}
                 data-own-sound
                 onClick={() => {
                   // okno wynalazku rozkłada się jak kartka papieru
@@ -2067,7 +2071,7 @@ export default function Game({
                       {invention.rewardItems.map((item) => (
                         <ItemToken item={item} as="span" key={item.id} />
                       ))}
-                      <PointsToken points={inventionPoints(invention)} label="Punkty za kartę" />
+                      <PointsToken points={inventionPoints(invention)} label={t("Punkty za kartę")} />
                     </span>
                     <InventionCard
                       invention={invention}
@@ -2099,7 +2103,7 @@ export default function Game({
         </section>
 
         <section className="game-panel game-discard">
-          <h2 className="game-discard__title">Ostatnie odrzucone elementy</h2>
+          <h2 className="game-discard__title">{t("Ostatnie odrzucone elementy")}</h2>
           <div className="game-discard__slots">
             {Array.from({ length: DISCARD_SLOTS }, (_, i) => {
               const entry = discard[i];
@@ -2127,13 +2131,13 @@ export default function Game({
         <PocketWatch
           clock={clock}
           limit={lastSeat === null ? turnTime : LAST_CALL}
-          label={lastSeat === null ? undefined : "Do podliczenia"}
+          label={lastSeat === null ? undefined : t("Do podliczenia")}
           color={activePlayer.color}
         />
         <Gramophone music={music} />
       </main>
 
-      <aside className="game__side" aria-label={hotseat ? "Gracz, który ma turę" : "Twój gracz"}>
+      <aside className="game__side" aria-label={hotseat ? t("Gracz, który ma turę") : t("Twój gracz")}>
         {/* key: nowy gracz w panelu zaczyna od czystych zakładek i wsuwa się z boku */}
         <MyPanel
           key={me.id}
@@ -2201,14 +2205,14 @@ export default function Game({
         <TurnCountdown
           clock={clock}
           limit={LAST_CALL}
-          label="Ostatnie ulepszenia"
+          label={t("Ostatnie ulepszenia")}
           color={activePlayer.color}
         />
       )}
       {timeUp && (
         <p className="turn-timeout" style={{ "--player": timeUp.color }} role="status" data-overlay>
-          <strong>Koniec czasu!</strong>
-          {timeUp.name} traci turę
+          <strong>{t("Koniec czasu!")}</strong>
+          {t("{name} traci turę", { name: timeUp.name })}
         </p>
       )}
 

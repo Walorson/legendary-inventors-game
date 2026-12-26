@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { FONT_SIZES, useSettings } from "../settings";
+import { t, textWidth } from "../i18n";
 
 /* Wykresy ekranu końcowego (SVG). Każdy pokazuje graczy na przestrzeni er:
      columns: podpisy kolumn (ery), series: [{ id, name, color, values }].
@@ -46,7 +47,7 @@ function ChartFrame({ label, columns, series, xAt, describe, children }) {
   const isTight = columns.some(
     (column, i) =>
       i > 0 &&
-      ((column.length + columns[i - 1].length) / 2) * letter + 8 > positions[i] - positions[i - 1]
+      ((textWidth(column) + textWidth(columns[i - 1])) / 2) * letter + 8 > positions[i] - positions[i - 1]
   );
   const bottom = height - BOTTOM - (isTight ? TICK_ROW : 0);
 
@@ -68,7 +69,7 @@ function ChartFrame({ label, columns, series, xAt, describe, children }) {
       ref={ref}
       tabIndex={0}
       role="group"
-      aria-label={`${label}. Strzałki w lewo i w prawo zmieniają erę.`}
+      aria-label={`${label}. ${t("Strzałki w lewo i w prawo zmieniają erę.")}`}
       onPointerMove={pointAt}
       onPointerLeave={() => setActive(null)}
       onFocus={(event) => event.target.matches(":focus-visible") && setActive(columns.length - 1)}
@@ -87,7 +88,7 @@ function ChartFrame({ label, columns, series, xAt, describe, children }) {
               className="end-chart__tick"
               key={column}
               // ostatni podpis nie wychodzi na ramkę
-              x={Math.min(positions[i], width + 4 - (column.length * letter) / 2)}
+              x={Math.min(positions[i], width + 4 - (textWidth(column) * letter) / 2)}
               y={bottom + 19 + (isTight && i % 2 ? TICK_ROW : 0)}
               textAnchor="middle"
             >
@@ -121,7 +122,7 @@ function ChartFrame({ label, columns, series, xAt, describe, children }) {
           <caption>{label}</caption>
           <thead>
             <tr>
-              <th>Gracz</th>
+              <th>{t("Gracz")}</th>
               {columns.map((column) => (
                 <th key={column}>{column}</th>
               ))}
@@ -165,7 +166,7 @@ export function PointsChart({ columns, series }) {
   const xAt = (i, width) => spread(LEFT + 8, 44)(i, width, columns.length);
   const ticks = ticksTo(Math.max(1, ...series.flatMap(({ values }) => values)));
   return (
-    <ChartFrame label="Punkty po każdej erze" columns={columns} series={series} xAt={xAt} describe={most}>
+    <ChartFrame label={t("Punkty po każdej erze")} columns={columns} series={series} xAt={xAt} describe={most}>
       {({ width, bottom, active }) => {
         const y = (value) => bottom - (value / ticks.at(-1)) * (bottom - TOP);
         const last = columns.length - 1;
@@ -223,7 +224,7 @@ export function PlacesChart({ columns, series }) {
   const last = columns.length - 1;
   return (
     <ChartFrame
-      label="Miejsce po każdej erze"
+      label={t("Miejsce po każdej erze")}
       columns={columns}
       series={series}
       xAt={xAt}

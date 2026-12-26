@@ -2,13 +2,14 @@ import angry from "../assets/emotes/angry.png";
 import cry from "../assets/emotes/cry.png";
 import laugh from "../assets/emotes/laugh.png";
 import like from "../assets/emotes/like.png";
+import { t } from "../i18n";
 
 // Emotki w kolejności pól na kole: góra, prawo, dół, lewo
 export const EMOTES = [
-  { id: "angry", label: "Złość", image: angry },
-  { id: "cry", label: "Płacz", image: cry },
-  { id: "laugh", label: "Śmiech", image: laugh },
-  { id: "like", label: "Super!", image: like },
+  { id: "angry", get label() { return t("Złość"); }, image: angry },
+  { id: "cry", get label() { return t("Płacz"); }, image: cry },
+  { id: "laugh", get label() { return t("Śmiech"); }, image: laugh },
+  { id: "like", get label() { return t("Super!"); }, image: like },
 ];
 
 export const emoteOf = (id) => EMOTES.find((emote) => emote.id === id);

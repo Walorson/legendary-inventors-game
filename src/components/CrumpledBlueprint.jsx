@@ -1,13 +1,16 @@
 // Ikona pomiętego projektu: odrzucona karta wynalazku w "Ostatnich odrzuconych elementach"
+import { t } from "../i18n";
+
 export default function CrumpledBlueprint({ title }) {
+  const label = t("Odrzucony projekt: {title}", { title });
   return (
     <svg
       className="crumpled-blueprint"
       viewBox="0 0 64 64"
       role="img"
-      aria-label={`Odrzucony projekt: ${title}`}
+      aria-label={label}
     >
-      <title>{`Odrzucony projekt: ${title}`}</title>
+      <title>{label}</title>
       <defs>
         <radialGradient id="blueprint-paper" cx="40%" cy="35%" r="75%">
           <stop offset="0" stopColor="#4f8fd6" />

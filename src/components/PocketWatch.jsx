@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { inkOf } from "../data/playerColors";
 import { formatClock } from "../gameClock";
+import { t, tx } from "../i18n";
 import "./PocketWatch.css";
 
 const LOW_TIME = 5; // s, od kiedy zegarek ostrzega
@@ -66,7 +67,7 @@ function Dial({ x, text, part = 0, ring = false, off = false }) {
 // Prześwituje jak gramofon, pełny jest dopiero pod kursorem.
 // clock: createGameClock (gameClock.js); limit: sekundy na turę albo null; color: kto ma turę
 // label: do czego odlicza lewa tarcza
-export default function PocketWatch({ clock, limit, color, label = "Do końca tury" }) {
+export default function PocketWatch({ clock, limit, color, label = t("Do końca tury") }) {
   const turn = useTurnTime(clock, limit ?? 0);
   const match = useTime(clock.match);
   const turnText = limit ? formatClock(turn.seconds) : "–:––";
@@ -76,7 +77,7 @@ export default function PocketWatch({ clock, limit, color, label = "Do końca tu
     <section
       className={`pocket-watch ${limit && turn.low ? "pocket-watch--low" : ""}`}
       style={{ "--player": color }}
-      aria-label="Zegarek"
+      aria-label={t("Zegarek")}
     >
       <svg className="pocket-watch__picture" viewBox="0 0 300 150" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
         <defs>
@@ -96,11 +97,11 @@ export default function PocketWatch({ clock, limit, color, label = "Do końca tu
       </svg>
       <dl className="pocket-watch__labels">
         <div className={limit ? undefined : "pocket-watch__label--off"}>
-          <dt>{limit ? label : "Tura bez limitu"}</dt>
+          <dt>{limit ? label : t("Tura bez limitu")}</dt>
           {limit && <dd role="timer">{turnText}</dd>}
         </div>
         <div>
-          <dt>Czas meczu</dt>
+          <dt>{t("Czas meczu")}</dt>
           <dd role="timer">{matchText}</dd>
         </div>
       </dl>
@@ -109,7 +110,7 @@ export default function PocketWatch({ clock, limit, color, label = "Do końca tu
 }
 
 // Otwarte okno zasłania zegarek, a tura trwa: czas do jej końca widać u góry ekranu
-export function TurnCountdown({ clock, limit, color, label = "Do końca tury" }) {
+export function TurnCountdown({ clock, limit, color, label = t("Do końca tury") }) {
   const { seconds, low } = useTurnTime(clock, limit);
   return (
     <p
@@ -130,25 +131,25 @@ export function LastCall({ clock, limit, player, onDone }) {
     <section
       className={`last-call ${low && player ? "last-call--low" : ""}`}
       style={{ "--player": player ? inkOf(player.color) : undefined }}
-      aria-label="Ostatnie ulepszenia"
+      aria-label={t("Ostatnie ulepszenia")}
     >
-      <h2 className="last-call__title">Ostatnie ulepszenia</h2>
+      <h2 className="last-call__title">{t("Ostatnie ulepszenia")}</h2>
       {player ? (
         <>
           <p className="last-call__text" role="status">
-            <strong>{player.name}</strong>, użyj żetonów, zanim policzymy punkty
+            {tx("<strong>{name}</strong>, użyj żetonów, zanim policzymy punkty", { name: player.name })}
           </p>
           <p className="last-call__time" role="timer">
             {seconds}
           </p>
           <span className="last-call__bar" style={{ "--left": part }} />
           <button type="button" className="last-call__done" onClick={onDone}>
-            Gotowe
+            {t("Gotowe")}
           </button>
         </>
       ) : (
         <p className="last-call__text" role="status">
-          Za chwilę liczenie punktów
+          {t("Za chwilę liczenie punktów")}
         </p>
       )}
     </section>

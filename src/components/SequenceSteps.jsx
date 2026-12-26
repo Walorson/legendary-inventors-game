@@ -1,6 +1,7 @@
 import chainIcon from "../assets/items/chain.svg";
 import { CATEGORY_INFO } from "../data/categoryInfo";
 import { SEQUENCE_NUMBERS } from "./sequences";
+import { t } from "../i18n";
 import "./SequenceSteps.css";
 
 // Numery sekwencji po kolei; łańcuch w miejscu brakującego numeru jest wyróżniony.
@@ -18,9 +19,9 @@ export function SequenceSteps({ steps, mark }) {
           ]
             .filter(Boolean)
             .join(" ")}
-          title={chain ? `${number}: łańcuch` : `${number}: ${CATEGORY_INFO[number].label}`}
+          title={chain ? `${number}: ${t("łańcuch")}` : `${number}: ${CATEGORY_INFO[number].label}`}
         >
-          {chain && <img src={chainIcon} alt="łańcuch zamiast" draggable={false} />}
+          {chain && <img src={chainIcon} alt={t("łańcuch zamiast")} draggable={false} />}
           {number}
         </span>
       ))}
@@ -38,14 +39,14 @@ export function SequenceTrack({ cards, sequence }) {
   );
 
   return (
-    <ul className="sequence-track" aria-label="Zebrane numery wynalazków">
+    <ul className="sequence-track" aria-label={t("Zebrane numery wynalazków")}>
       {Array.from({ length: SEQUENCE_NUMBERS }, (_, number) => {
         const count = cards.filter((card) => card === number).length;
         const byChain = count === 0 && chained.has(number);
         const { icon, label } = CATEGORY_INFO[number];
-        let state = "brak";
-        if (byChain) state = "łańcuch";
-        else if (count > 0) state = `masz: ${count}`;
+        let state = t("brak");
+        if (byChain) state = t("łańcuch");
+        else if (count > 0) state = t("masz: {count}", { count });
         return (
           <li
             key={number}

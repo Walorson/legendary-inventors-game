@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import Fireworks from "./Fireworks";
 import { markTutorialDone } from "../tutorialProgress";
+import { T, t } from "../i18n";
 import "./Tutorial.css";
 
 /* Przewodnik tutorialu nad grą: przyciemnia ekran, podświetla to, o czym mowa, pokazuje dymek
@@ -160,18 +161,17 @@ export default function Tutorial({ steps, index, game, paused, onStep, onQuit, o
         <section className="tutorial__end" role="dialog" aria-modal="true" aria-labelledby="tutorial-end">
           <span className="tutorial__medal" aria-hidden="true">✓</span>
           <h2 className="tutorial__end-title" id="tutorial-end">
-            Gratulacje!
+            {t("Gratulacje!")}
           </h2>
           <p>
-            Tutorial ukończony. Umiesz już budować wynalazki, dzielić nagrody, ulepszać wynalazców i
-            układać sekwencje. Czas na prawdziwą grę!
+            {t("Tutorial ukończony. Umiesz już budować wynalazki, dzielić nagrody, ulepszać wynalazców i układać sekwencje. Czas na prawdziwą grę!")}
           </p>
           <div className="tutorial__end-actions">
             <button type="button" className="tutorial__next" ref={nextRef} autoFocus onClick={onExit}>
-              Do menu głównego
+              {t("Do menu głównego")}
             </button>
             <button type="button" className="tutorial__quit" onClick={onReplay}>
-              Powtórz tutorial
+              {t("Powtórz tutorial")}
             </button>
           </div>
         </section>
@@ -184,7 +184,7 @@ export default function Tutorial({ steps, index, game, paused, onStep, onQuit, o
   return (
     <div className="tutorial" data-overlay>
       <button type="button" className="tutorial__quit tutorial__quit--corner" onClick={onQuit}>
-        Zakończ tutorial
+        {t("Zakończ tutorial")}
       </button>
       {shown && (
         <>
@@ -220,20 +220,20 @@ export default function Tutorial({ steps, index, game, paused, onStep, onQuit, o
           }}
         >
           <p className="tutorial__chapter">
-            {step.chapter}
-            <span className="tutorial__progress" aria-label={`Część ${chapter + 1} z ${chapters.length}`}>
+            {t(step.chapter)}
+            <span className="tutorial__progress" aria-label={t("Część {count} z {total}", { count: chapter + 1, total: chapters.length })}>
               {chapters.map((name, i) => (
                 <span key={name} data-state={i < chapter ? "done" : i === chapter ? "now" : "next"} />
               ))}
             </span>
           </p>
-          <h2 className="tutorial__title">{step.title}</h2>
-          <div className="tutorial__text">{step.text}</div>
+          <h2 className="tutorial__title">{t(step.title)}</h2>
+          <div className="tutorial__text">{typeof step.text === "string" ? <T text={step.text} /> : step.text}</div>
           {(step.hint || !step.done) && <footer className="tutorial__footer">
-            {step.hint && <span className="tutorial__hint">{step.hint}</span>}
+            {step.hint && <span className="tutorial__hint">{t(step.hint)}</span>}
             {!step.done && (
               <button type="button" className="tutorial__next" ref={nextRef} onClick={() => onStep(index + 1)}>
-                Dalej
+                {t("Dalej")}
               </button>
             )}
           </footer>}

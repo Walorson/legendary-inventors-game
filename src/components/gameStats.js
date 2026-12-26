@@ -1,6 +1,7 @@
 /* Statystyki rozgrywki do podsumowania: zwykłe funkcje bez Reacta. */
 
 import { getPoints } from "./gameLogic";
+import { t } from "../i18n";
 
 // Co liczymy w trakcie gry (punkty i patenty wynikają ze stanu gracza):
 //   items: użyte żetony, blocks: włożone klocki, finished: dokończone wynalazki
@@ -43,8 +44,8 @@ export const gainedIn = (rounds, index, playerId, key) =>
 
 // Za co są punkty, w kolejności podliczania w finale
 export const POINT_KINDS = [
-  { key: "inventions", label: "Karty wynalazków", short: "Karty" },
-  { key: "sequence", label: "Sekwencja", short: "Sekwencja" },
-  { key: "tokens", label: "Żetony punktów", short: "Żetony" },
-  { key: "quests", label: "Zadania naukowców", short: "Zadania" },
+  { key: "inventions", get label() { return t("Karty wynalazków"); }, get short() { return t("Karty"); } },
+  { key: "sequence", get label() { return t("Sekwencja"); }, get short() { return t("Sekwencja"); } },
+  { key: "tokens", get label() { return t("Żetony punktów"); }, get short() { return t("Żetony"); } },
+  { key: "quests", get label() { return t("Zadania naukowców"); }, get short() { return t("Zadania"); } },
 ];

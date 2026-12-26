@@ -236,3 +236,58 @@
     min-height: 0;
   }
 }
+
+/* długi pseudonim nie rozpycha kolumn */
+.setup__who--human:not(.setup__who--toggle) {
+  min-width: 0;
+  line-height: 1.15;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* telefon: przyciski na dole są wąskie */
+@media (max-width: 800px) {
+  .setup__actions .main-menu__button {
+    padding: 0 10px 0 38px;
+    font-size: calc(15px * var(--font-scale, 1));
+    letter-spacing: 0.04em;
+  }
+
+  .setup__actions .main-menu__button::before {
+    left: 12px;
+    width: 18px;
+    height: 18px;
+  }
+}
+
+/* niskie okno i duża czcionka: przyciski zostają na ekranie */
+@media (max-height: 620px) and (min-width: 801px) {
+  .main-menu:has(.main-menu__content--setup) {
+    padding-block: 24px;
+  }
+
+  .main-menu__content--setup {
+    gap: 8px;
+  }
+
+  .setup__actions .main-menu__button {
+    height: 38px;
+  }
+
+  .main-menu__content--setup .main-menu__heading {
+    margin: 0;
+    font-size: calc(26px * var(--font-scale, 1));
+  }
+
+  :lang(uk) .setup__era {
+    font-size: calc(13px * var(--font-scale, 1));
+  }
+
+  .setup__seat {
+    height: 41px;
+  }
+
+  .setup__teams {
+    min-height: calc(5 * 41px + 34px);
+  }
+}

@@ -4,6 +4,7 @@ import { TEAMS, TEAM_LABELS } from "../data/teams";
 import { portraitOf, quality } from "../images";
 import { SOUNDS, playEffect } from "../sounds";
 import { MenuButton } from "./MenuControls";
+import { inventorName, t } from "../i18n";
 import "./Biographies.css";
 
 /* Życiorysy w menu głównym: siatka portretów (po najechaniu nazwa i krótki opis),
@@ -11,7 +12,12 @@ import "./Biographies.css";
 
 // Od starożytności do XX wieku
 const INVENTORS = [...TEAMS].reverse().flatMap((team) =>
-  team.inventors.map(({ name }) => ({ name, era: TEAM_LABELS[team.name] ?? team.name }))
+  team.inventors.map(({ name }) => ({
+    name,
+    get era() {
+      return TEAM_LABELS[team.name] ?? team.name;
+    },
+  }))
 );
 
 function Tile({ inventor, active, onPreview, onOpen }) {
@@ -20,7 +26,7 @@ function Tile({ inventor, active, onPreview, onOpen }) {
     <button
       type="button"
       className={`bios__tile ${active ? "bios__tile--active" : ""}`}
-      aria-label={`${name}, ${era}`}
+      aria-label={`${inventorName(name)}, ${era}`}
       onPointerEnter={(event) => {
         if (event.pointerType !== "mouse") return;
         playEffect(SOUNDS.menuHover);
@@ -31,7 +37,7 @@ function Tile({ inventor, active, onPreview, onOpen }) {
     >
       <img src={quality(portraitOf(name))} alt="" />
       <span className="bios__era">{era}</span>
-      <span className="bios__tile-name">{name}</span>
+      <span className="bios__tile-name">{inventorName(name)}</span>
     </button>
   );
 }
@@ -42,7 +48,7 @@ function Story({ inventor, origin, onClose }) {
   return (
     <article
       className="bios__story"
-      aria-label={`Życiorys: ${name}`}
+      aria-label={t("Życiorys: {name}", { name: inventorName(name) })}
       style={{
         "--from-top": `${origin.top}px`,
         "--from-right": `${origin.right}px`,
@@ -55,16 +61,16 @@ function Story({ inventor, origin, onClose }) {
       </div>
       <div className="bios__text">
         <p className="bios__eyebrow">{era}</p>
-        <h2 className="bios__name">{name}</h2>
+        <h2 className="bios__name">{inventorName(name)}</h2>
         {/* tabIndex: długi tekst da się przewijać też strzałkami */}
-        <div className="bios__scroll" tabIndex={0} role="region" aria-label="Biografia">
+        <div className="bios__scroll" tabIndex={0} role="region" aria-label={t("Biografia")}>
           {biographyOf(name).story.map((paragraph, i) => (
             <p key={i}>{paragraph}</p>
           ))}
         </div>
         <div className="bios__back">
           <MenuButton autoFocus onClick={onClose}>
-            Wróć
+            {t("Wróć")}
           </MenuButton>
         </div>
       </div>
@@ -115,7 +121,7 @@ export default function Biographies({ onBack }) {
   return (
     <main className="bios" ref={rootRef}>
       <div className="bios__browse menu-screen" inert={opened !== null}>
-        <h1 className="menu-screen__heading">Życiorysy</h1>
+        <h1 className="menu-screen__heading">{t("Życiorysy")}</h1>
         <div className="bios__list">
           <div className="bios__grid">
             {INVENTORS.map((inventor) => (
@@ -132,11 +138,11 @@ export default function Biographies({ onBack }) {
         <aside className="bios__info">
           <div className="bios__summary" key={preview.name}>
             <p className="bios__eyebrow">{preview.era}</p>
-            <h2 className="bios__name">{preview.name}</h2>
+            <h2 className="bios__name">{inventorName(preview.name)}</h2>
             <p className="bios__short">{biographyOf(preview.name).short}</p>
-            <p className="bios__hint">Kliknij portret, aby przeczytać życiorys</p>
+            <p className="bios__hint">{t("Kliknij portret, aby przeczytać życiorys")}</p>
           </div>
-          <MenuButton onClick={onBack}>Wróć</MenuButton>
+          <MenuButton onClick={onBack}>{t("Wróć")}</MenuButton>
         </aside>
       </div>
       {opened && (

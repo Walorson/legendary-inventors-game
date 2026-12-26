@@ -5,6 +5,7 @@ import QuestGauge from "./QuestGauge";
 import { getQuest, isEnlightened } from "./gameLogic";
 import { STATS } from "../data/stats";
 import { fitWindow } from "./fitWindow";
+import { inventorName, t } from "../i18n";
 import "./InventorPreview.css";
 
 // Podgląd wynalazcy (dowolnego gracza): aktualne statystyki i zadanie do Oświecenia
@@ -51,14 +52,14 @@ export default function InventorPreview({ inventor, player, onClose }) {
           <header>
             <p className="inventor-preview__owner">
               <strong>{player.name}</strong>
-              {inventor.asleep && " · śpi"}
+              {inventor.asleep && ` · ${t("śpi")}`}
             </p>
             <h2 className="inventor-preview__title" id="inventor-preview-title">
-              {inventor.name}
+              {inventorName(inventor.name)}
             </h2>
           </header>
 
-          <ul className="quest-gauges" aria-label="Zadanie do Oświecenia">
+          <ul className="quest-gauges" aria-label={t("Zadanie do Oświecenia")}>
             {STATS.map(({ name, icon }, i) => (
               <QuestGauge key={name} name={name} icon={icon} value={inventor.stats[i]} goal={quest[i]} />
             ))}
@@ -69,18 +70,18 @@ export default function InventorPreview({ inventor, player, onClose }) {
               enlightened ? "inventor-preview__quest--done" : ""
             }`}
           >
-            <strong>{enlightened ? "Oświecenie!" : `Do Oświecenia brakuje ulepszeń: ${missing}`}</strong>
+            <strong>{enlightened ? t("Oświecenie!") : t("Do Oświecenia brakuje ulepszeń: {missing}", { missing })}</strong>
             <span>
               {enlightened
-                ? "Zadanie wykonane."
-                : "Podnieś każdą wskazówkę do kolorowego pola. Ulepszenia idą po kolei: 1, 2, 3, 4."}
+                ? t("Zadanie wykonane.")
+                : t("Podnieś każdą wskazówkę do kolorowego pola. Ulepszenia idą po kolei: 1, 2, 3, 4.")}
             </span>
             <span className="inventor-preview__reward">
               {inventor.questReward === 0 ? (
-                "Oświecony od początku gry, bez punktów"
+                t("Oświecony od początku gry, bez punktów")
               ) : (
                 <>
-                  {enlightened ? "Zdobyta nagroda:" : "Nagroda:"}
+                  {enlightened ? t("Zdobyta nagroda:") : t("Nagroda:")}
                   <PointsToken points={inventor.questReward} />
                 </>
               )}
@@ -93,7 +94,7 @@ export default function InventorPreview({ inventor, player, onClose }) {
             ref={closeRef}
             onClick={onClose}
           >
-            Zamknij
+            {t("Zamknij")}
           </button>
         </div>
       </div>

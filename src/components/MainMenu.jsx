@@ -12,6 +12,7 @@ import LocalGameSetup from "./LocalGameSetup";
 import Biographies from "./Biographies";
 import { MenuButton } from "./MenuControls";
 import { isTutorialDone } from "../tutorialProgress";
+import { t } from "../i18n";
 
 /* ---------- Do uzupełnienia ---------- */
 
@@ -235,7 +236,7 @@ function randomTimestamp() {
   const [from, to] = YEAR_RANGES[randomInt(0, YEAR_RANGES.length - 1)];
   const year = randomInt(from, to) || 1;
   const date = `${pad(randomInt(1, 28))}.${pad(randomInt(1, 12))}.${
-    year < 0 ? `${-year} P.N.E.` : pad(year, 4)
+    year < 0 ? `${-year} ${t("P.N.E.")}` : pad(year, 4)
   }`;
   const time = `${pad(randomInt(0, 23))}:${pad(randomInt(0, 59))}:${pad(randomInt(0, 59))}`;
   return `${date} ${time}`;
@@ -254,7 +255,7 @@ function scrambled(target, revealed) {
     .join("");
 }
 
-// Napisy jak na obrazie z kamery. Data i godzina co chwilę przeskakują
+// Data jak na obrazie z kamery. Razem z godziną co chwilę przeskakują
 // na losowe (od prehistorii po daleką przyszłość), także przy każdym glitchu.
 function CameraOverlay({ glitch }) {
   const [stamp, setStamp] = useState(randomTimestamp);
@@ -309,8 +310,6 @@ function CameraOverlay({ glitch }) {
 
   return (
     <div className="main-menu__osd" aria-hidden="true">
-      <span className="main-menu__osd-rec">REC</span>
-      <span className="main-menu__osd-cam">CAM 03 · LABORATORIUM</span>
       <span
         className={`main-menu__osd-time ${isScrambling ? "main-menu__osd-time--jump" : ""}`}
       >
@@ -436,34 +435,34 @@ export default function MainMenu({ onPlay }) {
 
         <main className="main-menu__panel">
           {view === "main" && (
-            <nav className="main-menu__view" aria-label="Menu główne">
+            <nav className="main-menu__view" aria-label={t("Menu główne")}>
               <MenuButton primary onClick={() => setView("create")}>
-                Stwórz grę
+                {t("Stwórz grę")}
               </MenuButton>
               <MenuButton disabled={isLeaving} onClick={() => setSetup({ tutorial: true })}>
-                Tutorial
+                {t("Tutorial")}
                 {isTutorialDone() && (
-                  <span className="main-menu__done" title="Tutorial ukończony, możesz go powtórzyć">
-                    ukończony
+                  <span className="main-menu__done" title={t("Tutorial ukończony, możesz go powtórzyć")}>
+                    {t("ukończony")}
                   </span>
                 )}
               </MenuButton>
-              <MenuButton onClick={() => setView("bios")}>Życiorysy</MenuButton>
-              <MenuButton onClick={() => setView("options")}>Opcje</MenuButton>
-              <MenuButton onClick={() => setView("authors")}>Autorzy</MenuButton>
+              <MenuButton onClick={() => setView("bios")}>{t("Życiorysy")}</MenuButton>
+              <MenuButton onClick={() => setView("options")}>{t("Opcje")}</MenuButton>
+              <MenuButton onClick={() => setView("authors")}>{t("Autorzy")}</MenuButton>
             </nav>
           )}
 
           {view === "create" && (
             <section className="main-menu__view">
-              <h2 className="main-menu__heading">Stwórz grę</h2>
+              <h2 className="main-menu__heading">{t("Stwórz grę")}</h2>
               <MenuButton primary autoFocus onClick={() => setView("local")}>
-                Gra lokalna
+                {t("Gra lokalna")}
               </MenuButton>
               <MenuButton disabled>
-                Gra sieciowa <small>wkrótce</small>
+                {t("Gra sieciowa")} <small>{t("wkrótce")}</small>
               </MenuButton>
-              <MenuButton onClick={() => setView("main")}>Wróć</MenuButton>
+              <MenuButton onClick={() => setView("main")}>{t("Wróć")}</MenuButton>
             </section>
           )}
 
@@ -477,14 +476,14 @@ export default function MainMenu({ onPlay }) {
 
           {view === "authors" && (
             <section className="main-menu__view">
-              <h2 className="main-menu__heading">Autorzy</h2>
+              <h2 className="main-menu__heading">{t("Autorzy")}</h2>
               <ul className="main-menu__authors">
                 {AUTHORS.map((author) => (
                   <li key={author}>{author}</li>
                 ))}
               </ul>
               <MenuButton autoFocus onClick={() => setView("main")}>
-                Wróć
+                {t("Wróć")}
               </MenuButton>
             </section>
           )}
@@ -495,8 +494,8 @@ export default function MainMenu({ onPlay }) {
         type="button"
         className="main-menu__sound"
         aria-pressed={musicEnabled}
-        aria-label={musicEnabled ? "Wycisz muzykę" : "Włącz muzykę"}
-        title={musicEnabled ? "Wycisz muzykę" : "Włącz muzykę"}
+        aria-label={musicEnabled ? t("Wycisz muzykę") : t("Włącz muzykę")}
+        title={musicEnabled ? t("Wycisz muzykę") : t("Włącz muzykę")}
         onClick={toggleMusic}
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">

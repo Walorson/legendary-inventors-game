@@ -16,8 +16,8 @@
   --line: rgba(255, 210, 150, 0.08);
 
   /* kroje pisma */
-  --font-display: "Poltawski Nowy", Georgia, serif;
-  --font-body: "Barlow", "Segoe UI", Arial, sans-serif;
+  --font-display: "Poltawski Nowy", var(--lang-display), Georgia, serif;
+  --font-body: "Barlow", var(--lang-body), "Segoe UI", Arial, sans-serif;
 
   /* zębatki */
   --cog: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cpath d='M181 87L199 91L199 109L181 113L177 129L190 142L181 157L164 152L152 164L157 181L142 190L129 177L113 181L109 199L91 199L87 181L71 177L58 190L43 181L48 164L36 152L19 157L10 142L23 129L19 113L1 109L1 91L19 87L23 71L10 58L19 43L36 48L48 36L43 19L58 10L71 23L87 19L91 1L109 1L113 19L129 23L142 10L157 19L152 36L164 48L181 43L190 58L177 71z'/%3E%3C/svg%3E");
@@ -175,6 +175,18 @@
   font-size: calc(var(--name-size, 22px) * var(--font-scale, 1));
   font-weight: 700;
   line-height: 1.25;
+}
+
+/* długi pseudonim: mniejszy i w dwóch wierszach, zamiast ucięty */
+.game-player__name--long {
+  display: -webkit-box;
+  font-size: calc(var(--name-size, 22px) * 0.76 * var(--font-scale, 1));
+  padding-bottom: 0.14em;
+  line-height: 1.08;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 /* kolor gracza: kropka i poświata na nazwie */
@@ -1251,10 +1263,27 @@ button.game-board__slot--bot {
 /* ---------- Węższe ekrany ---------- */
 
 @media (max-width: 1200px) {
+  .game-me {
+    --name-size: 24px;
+  }
+
+  .game-opponent {
+    --name-size: 15px;
+  }
+
+  .game-opponent .game-player__header {
+    gap: 5px;
+  }
+
   .game-me .game-tabs__tab {
-    gap: 4px;
-    padding: 0 4px;
-    font-size: calc(14px * var(--font-scale, 1));
+    gap: 3px;
+    padding: 0 1px;
+    font-size: calc(13px * var(--font-scale, 1));
+  }
+
+  /* same liczby z ikoną, pełny opis w podpowiedzi */
+  .game-opponents .game-summary__label {
+    display: none;
   }
 }
 
@@ -1611,7 +1640,7 @@ body.is-dragging-item * {
 
 .game-token--fresh::before,
 .game-collection__card--fresh::before {
-  content: "Nowe";
+  content: var(--label-new); /* tekst w języku gry, z Game.jsx */
   position: absolute;
   z-index: 2;
   top: -8px;

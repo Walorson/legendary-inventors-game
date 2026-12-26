@@ -1,5 +1,6 @@
 import Team from "../model/Team"
 import Inventor from "../model/Inventor"
+import { t } from "../i18n";
 
 // new Inventor(nazwa, statystyki, zadanie do Oświecenia, punkty za zadanie)
 // Każde potrzebne ulepszenie jest warte 2 punkty (razem 6, 12 albo 18), więc droższe zadanie jest zawsze trudniejsze.
@@ -64,11 +65,11 @@ export const TEAMS = [xxCenturyTeam, modernTeam, earlyModernTeam, medievalTeam, 
 
 // Polskie nazwy drużyn (klucz: Team.name)
 export const TEAM_LABELS = {
-    "XX Century": "XX wiek",
-    "Modern": "Nowożytność",
-    "Early Modern": "Wczesna nowożytność",
-    "Medieval": "Średniowiecze",
-    "Anquity": "Starożytność",
+    get "XX Century"() { return t("XX wiek"); },
+    get "Modern"() { return t("Nowożytność"); },
+    get "Early Modern"() { return t("Wczesna nowożytność"); },
+    get "Medieval"() { return t("Średniowiecze"); },
+    get "Anquity"() { return t("Starożytność"); },
 }
 
 // Wynalazczynie: przy wyborze i budzeniu słychać damskie "hmm" (pozostali: męskie)

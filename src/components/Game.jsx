@@ -15,6 +15,8 @@ import PointsDialog from "./PointsDialog";
 import {
   boardSize,
   dealBoard,
+  layBoard,
+  newToken,
   startRewardRound,
   getCurrentPicker,
   pickReward,
@@ -75,9 +77,13 @@ import ChainHint from "./ChainHint";
 import Gramophone from "./Gramophone";
 import PocketWatch, { LastCall, TurnCountdown } from "./PocketWatch";
 import GameBackdrop, { EntranceFire } from "./GameBackdrop";
-import GameEffects, { RestBanner } from "./GameEffects";
+import GameEffects from "./GameEffects";
+import TurnNotice from "./TurnNotice";
+import { SOUL_FLIGHT, SOUL_STAGGER, centerOf, launchSoul } from "./souls";
 import { EmoteButton, EmoteLayer, EmoteWheel } from "./Emotes";
 import { chooseBotEmote } from "./botEmotes";
+import PauseMenu, { PauseButton } from "./PauseMenu";
+import Tutorial from "./Tutorial";
 import "./Game.css";
 
 import upgradeIcon from "../assets/items/upgrade.svg";
@@ -129,14 +135,18 @@ const createPlayers = (teams, bots, enlightened, questCounts) =>
 const SHOW_TEAM_INTRO = false;
 
 // Tempo botów (ms), żeby dało się śledzić ich ruchy
-const BOT_THINK = 700; // zanim bot ogłosi ruch
-const BOT_ACT = 1200; // jak długo widać zapowiedź, zanim go wykona
+const TURN_GAP = 1200; // zanim bot zacznie swoją turę
+const AFTER_BOT = 800; // po klockach bota, zanim ruszy następny gracz
+const BOT_THINK = 700; // zanim bot ogłosi kolejny ruch w tej samej turze
+const BOT_ACT = 1600; // jak długo widać zapowiedź, zanim go wykona
+const BOT_UPGRADE_SHOW = 1800; // jak długo po ulepszeniu widać, kto i co ulepszył
 const BOT_PICK = 1300; // zanim wybierze nagrodę
 
 const BOT_EMOTE_DELAY = 1100; // ms po rozdaniu nagród, żeby emotka nie zlała się z ich lotem
 
 const LAST_CALL = 10; // s, dogrywka po ostatniej erze: czas każdego człowieka na ulepszenia
-const LAST_CALL_BOT = 900; // ms przed każdym ulepszeniem bota w dogrywce
+const LAST_CALL_SHOW = 1000; // ms, jak długo widać ulepszenie bota w dogrywce
+const LAST_CALL_BOT = 1400; // ms przed każdym ulepszeniem bota w dogrywce
 const LAST_CALL_END = 1800; // ms, żeby ostatnie punkty zdążyły dolecieć przed podliczeniem
 
 const TIME_UP_SHOW = 1800; // ms, jak długo widać napis o końcu czasu
@@ -146,7 +156,16 @@ const dealEra = (era, playerCount) =>
   dealBoard(
     eraPool(era),
     boardSize(playerCount),
-    eraTokens(era, boardSize(playerCount)).map((type) => ITEMS.find((item) => item.type === type))
+    eraTokens(era, boardSize(playerCount)).map(itemOf)
+  );
+
+const itemOf = (type) => ITEMS.find((item) => item.type === type);
+
+// Stół w tutorialu jest zawsze taki sam (tutorialSteps.jsx)
+const layTutorialBoard = (rows, era) =>
+  layBoard(
+    rows.map(([name]) => eraPool(era).find((invention) => invention.name === name)),
+    rows.flatMap(([, ...tokens]) => tokens.map(itemOf))
   );
 
 // Ile kart leży w kolejnych rzędach stołu, żeby układ był równy przy każdej liczbie graczy
@@ -282,11 +301,30 @@ function dropFor(hover, inventor) {
 
 // droppable: można tu upuszczać żetony; dropHover: nad którym wynalazcą jest żeton
 // waking: id wynalazców, którzy właśnie się budzą
-function Inventors({ player, droppable = false, dropHover, waking = [], onOpen, leonardo = false }) {
+// upgrade: bot ulepsza { inventorId, statIndex, done }; pozostali szarzeją
+function Inventors({
+  player,
+  droppable = false,
+  dropHover,
+  waking = [],
+  onOpen,
+  leonardo = false,
+  upgrade,
+}) {
+  const slotClass = (inventor) => {
+    if (!upgrade) return "";
+    if (upgrade.inventorId !== inventor.id) return "game-inventors__slot--dimmed";
+    return `game-inventors__slot--upgrading ${upgrade.done ? "game-inventors__slot--upgraded" : ""}`;
+  };
+
   return (
     <div className="game-inventors" data-drop-inventors={droppable ? "" : undefined}>
       {player.inventors.map((inventor) => (
-        <div className="game-inventors__slot" key={inventor.id}>
+        <div
+          className={`game-inventors__slot ${slotClass(inventor)}`}
+          key={inventor.id}
+          data-upgrade={upgrade ? STAT_KEYS[upgrade.statIndex] : undefined}
+        >
           <InventorTile
             inventor={inventor}
             droppable={droppable}
@@ -623,6 +661,7 @@ function OpponentCard({
   onOpenPoints,
   waking,
   leonardo,
+  upgrade,
 }) {
   const detailsId = `player-${player.id}-details`;
 
@@ -638,7 +677,7 @@ function OpponentCard({
         .filter(Boolean)
         .join(" ")}
     >
-      {/* rozwinięta karta: Leonardo przenosi się między portrety, bo w nagłówku nie ma miejsca */}
+      {/* rozwinięta karta: Leonardo przenosi się pod portrety, bo w nagłówku nie ma miejsca */}
       <PlayerHeader
         player={player}
         leonardo={leonardo && !isOpen}
@@ -649,6 +688,7 @@ function OpponentCard({
           <Inventors
             player={player}
             waking={waking}
+            upgrade={upgrade}
             onOpen={onOpenInventor}
             leonardo={leonardo}
           />
@@ -675,6 +715,8 @@ function OpponentCard({
 }
 
 // Lista graczy po lewej: pozostali, a gdy przy ekranie gra kilka osób, wszyscy
+// upgrade: bot właśnie ulepsza { playerId, inventorId, statIndex, done }; jego karta się rozwija,
+// a potem wraca do tego, co wybrał gracz
 function Opponents({
   label,
   players,
@@ -684,23 +726,26 @@ function Opponents({
   onOpenPoints,
   waking,
   leonardoId,
+  upgrade,
 }) {
   // Naraz rozwinięty jest najwyżej jeden gracz
-  const [openId, setOpenId] = useState(null);
+  const [chosenId, setOpenId] = useState(null);
+  const openId = upgrade?.playerId ?? chosenId;
 
-  // Im więcej graczy, tym ciaśniejszy układ
-  let density = "normal";
-  if (players.length <= 3 && openId === null) density = "roomy";
-  if (players.length > 5) density = "tight";
-
-  // Przy wielu graczach pozostałe karty zwijają się do jednego wiersza
-  const isSqueezed = openId !== null && players.length > 3;
+  // Im więcej graczy, tym ciaśniejszy układ; rozwijanie go nie zmienia, więc nic nie skacze
+  let density = "tight";
+  if (players.length <= 3) density = "normal";
+  if (players.length <= 2) density = "roomy";
 
   return (
     <aside
-      className={`game__side game-opponents game-opponents--${density} ${
-        isSqueezed ? "game-opponents--squeezed" : ""
-      }`}
+      className={[
+        "game__side game-opponents",
+        `game-opponents--${density}`,
+        openId !== null && "game-opponents--has-open",
+      ]
+        .filter(Boolean)
+        .join(" ")}
       aria-label={label}
     >
       {players.map((player) => (
@@ -714,6 +759,7 @@ function Opponents({
           onOpenInventor={onOpenInventor}
           onOpenPoints={onOpenPoints}
           waking={waking}
+          upgrade={upgrade?.playerId === player.id ? upgrade : undefined}
           onToggle={() =>
             setOpenId((id) => (id === player.id ? null : player.id))
           }
@@ -723,26 +769,24 @@ function Opponents({
   );
 }
 
-// Zapowiedź ruchu bota, po nazwie gracza
-function describeBotMove(move, player, board) {
+// Co pokazać o ruchu bota w pasku nad stołem (TurnNotice), z danymi z chwili zapowiedzi
+let nextNotice = 1;
+function noticeOf(move, player, board, turn) {
   const invention = board.find((entry) => entry?.id === move.inventionId);
-  const title = invention && inventionTitle(invention);
-  switch (move.type) {
-    case "place":
-      return `wysyła: ${move.inventor.name} → ${title}`;
-    case "bonus":
-      return `dokłada dodatkowe klocki → ${title}`;
-    case "upgrade":
-      return `ulepsza: ${player.inventors.find((i) => i.id === move.inventorId).name}`;
-    case "flip":
-      return "odwraca żeton na ulepszenie 1";
-    case "coffee":
-      return "parzy kawę dla naukowców";
-    case "rest":
-      return "budzi naukowców kosztem tury";
-    default:
-      return "kończy turę";
-  }
+  const inventor = move.inventor ?? player.inventors.find((entry) => entry.id === move.inventorId);
+  return {
+    key: `notice-${nextNotice++}`,
+    turn,
+    type: move.type,
+    item: move.item,
+    inventor: inventor?.name,
+    inventorId: inventor?.id,
+    title: invention && inventionTitle(invention),
+    contribution:
+      move.type === "place" ? getContribution(invention, move.inventor.stats) : move.contribution,
+    statIndex: move.statIndex,
+    from: inventor?.stats[move.statIndex],
+  };
 }
 
 // Kawa gotowa do wypicia (nieodwrócona) albo undefined
@@ -755,7 +799,9 @@ const coffeeOf = (player) => player.equipment.find((item) => getItemAction(item)
 // turnTime: ile sekund ma gracz na turę, null = bez limitu
 // enlightened: kto zaczyna z oświeconymi wynalazcami, questCounts: czy są za to punkty
 // Gdy ludzi jest kilku (hotseat), po lewej są wszyscy, a po prawej ten, kto ma turę.
-// onReplay: jeszcze raz z tymi samymi ustawieniami, onExit: do menu głównego (oba z ekranu końcowego)
+// onReplay: jeszcze raz z tymi samymi ustawieniami (z ekranu końcowego),
+// onExit: do menu głównego (z ekranu końcowego i z menu gry pod Esc)
+// tutorial: scenariusz (tutorialSteps.jsx) albo undefined w zwykłej grze
 export default function Game({
   teams,
   bots,
@@ -764,6 +810,7 @@ export default function Game({
   turnTime,
   enlightened,
   questCounts,
+  tutorial,
   onReplay,
   onExit,
 }) {
@@ -778,7 +825,14 @@ export default function Game({
   const [clock] = useState(createGameClock);
   // Losowanie raz, przy wejściu do gry. Ukończony wynalazek zostawia puste pole (null).
   const [era, setEra] = useState(eras[0]);
-  const [board, setBoard] = useState(() => dealEra(eras[0], teams.length));
+  const [board, setBoard] = useState(() =>
+    tutorial ? layTutorialBoard(tutorial.board, eras[0]) : dealEra(eras[0], teams.length)
+  );
+  // Krok tutorialu; lesson: jego zasady (co wolno, czy gra bot, czy płynie czas)
+  const [tutorialStep, setTutorialStep] = useState(0);
+  const lesson = tutorial?.steps[tutorialStep];
+  // Menu gry (Esc): dopóki jest otwarte, czas i boty stoją
+  const [paused, setPaused] = useState(false);
   // Trwające rozdawanie nagród; dopóki nie jest null, gra stoi.
   // endsTurn: false, gdy wynalazek ukończyły klocki z żetonu (tura trwa dalej)
   const [rewardRound, setRewardRound] = useState(null);
@@ -1091,6 +1145,7 @@ export default function Game({
   // W której turze każdy bot ostatnio pokazał emotkę
   const botEmoteTurns = useRef({});
   const botEmotes = (player, reason, delay = 0) => {
+    if (tutorial) return;
     const emote = chooseBotEmote({
       reason,
       player,
@@ -1165,6 +1220,8 @@ export default function Game({
     setPlayers((current) => putToSleep(current, activePlayerId, inventor.id));
 
     if (isInventionComplete(invention)) completeInvention(invention, activePlayerId, true);
+    // po klockach bota chwila przerwy, żeby było widać, co się zmieniło
+    else if (!isHuman(activePlayerId)) setTurnGap(true);
     else endTurn();
   };
 
@@ -1375,6 +1432,7 @@ export default function Game({
     document.querySelector(`[data-loot-target="player-${player.id}"]`).getBoundingClientRect();
 
   // Podnosi statystykę wynalazcy i zużywa żeton. where: miejsca na ekranie dla efektu
+  // where: gdzie na ekranie pokazać efekt; bez tego (bot) widać tylko zmianę na jego karcie
   const applyUpgrade = (player, item, inventorId, statIndex, where) => {
     setPlayers((current) =>
       spendItem(upgradeInventor(current, player.id, inventorId, statIndex), player.id, item.id)
@@ -1383,7 +1441,7 @@ export default function Game({
     // żeton zostaje zapieczętowany w wynalazcy, a potem pojawia się w odrzuconych
     playEffect(SOUNDS.inventorUpgrade);
     addEffect({
-      type: "upgrade",
+      type: where ? "upgrade" : "spent",
       item,
       color: player.color,
       statKey: STAT_KEYS[statIndex],
@@ -1427,9 +1485,15 @@ export default function Game({
     return false;
   };
 
+  // w tutorialu żeton trafia tylko tam, gdzie prowadzi krok
+  const findAllowedTarget = (item, x, y) => {
+    const hover = findDropTarget(item, x, y);
+    return hover && lesson && !lesson.drop?.(hover) ? null : hover;
+  };
+
   const { drag: dragging, ghostRef, startDrag, cancelDrag } = useItemDrag({
     canDrag: canDragItem,
-    findTarget: findDropTarget,
+    findTarget: findAllowedTarget,
     onDrop: dropItem,
   });
 
@@ -1446,8 +1510,40 @@ export default function Game({
       wakeOffer ||
       emoteWheel ||
       finale ||
+      paused ||
       restingId !== null
   );
+
+  // Escape: zamyka otwarte okno (robi to samo okno), a gdy żadnego nie ma, otwiera menu gry.
+  // Nasłuch w fazie capture, więc widzi stan sprzed zamknięcia okna.
+  const onEscape = useEffectEvent((event) => {
+    if (paused) {
+      event.stopImmediatePropagation();
+      setPaused(false);
+      return;
+    }
+    if (dragging || showIntro || finale || lesson?.end) return;
+    const hasWindow =
+      preview ||
+      previewOwner ||
+      pointsOwner ||
+      openInventionId ||
+      bonus ||
+      wakeOffer ||
+      emoteWheel ||
+      document.querySelector(".game-item-menu, .gramophone__slider");
+    // w tutorialu okna zamyka się tak, jak prowadzi krok, a Escape zawsze daje wyjście
+    if (hasWindow && !tutorial) return;
+    event.stopImmediatePropagation();
+    setPaused(true);
+  });
+  useEffect(() => {
+    const onKey = (event) => {
+      if (event.key === "Escape") onEscape(event);
+    };
+    window.addEventListener("keydown", onKey, { capture: true });
+    return () => window.removeEventListener("keydown", onKey, { capture: true });
+  }, []);
 
   // Na początku mojej tury: jeśli żaden obudzony wynalazca nie może nic nigdzie dołożyć,
   // a ktoś śpi, gra sama proponuje pobudkę (raz na turę; można anulować)
@@ -1455,7 +1551,7 @@ export default function Game({
   const isStuck = cannotPlace && someAsleep;
   // nikt nie śpi, a i tak nic się nie da dołożyć: jedyny raz, gdy turę oddaje się bez ruchu
   const hasNoMove = cannotPlace && !someAsleep;
-  const shouldOffer = isStuck && !isBlocked && !dragging && offeredTurn !== turnNumber;
+  const shouldOffer = !tutorial && isStuck && !isBlocked && !dragging && offeredTurn !== turnNumber;
   const offerWake = useEffectEvent(() => {
     setOfferedTurn(turnNumber);
     setWakeOffer({ reason: "stuck" });
@@ -1469,12 +1565,14 @@ export default function Game({
   useEffect(() => {
     if (!gameRef.current) return;
     for (const element of gameRef.current.children) {
-      element.inert = isBlocked && !element.hasAttribute("data-overlay");
+      element.inert = paused
+        ? !element.hasAttribute("data-pause")
+        : isBlocked && !element.hasAttribute("data-overlay");
     }
-  }, [isBlocked, showIntro]);
+  }, [isBlocked, paused, showIntro]);
 
   // Koło emotek: tylko w mojej turze i gdy nic innego nie jest otwarte. Klawisz E.
-  const canEmote = isMyTurn && !isBlocked && !dragging;
+  const canEmote = isMyTurn && !isBlocked && !dragging && (!lesson || Boolean(lesson.emote));
   useEffect(() => {
     if (!canEmote) return undefined;
     const onKey = (event) => {
@@ -1488,7 +1586,7 @@ export default function Game({
 
   /* ---------- Czas ---------- */
   // Czas meczu: od wejścia do gry do finału
-  const matchOn = !showIntro && finale === null;
+  const matchOn = !showIntro && finale === null && !paused;
   useEffect(() => {
     if (!matchOn) return undefined;
     clock.match.start();
@@ -1497,6 +1595,17 @@ export default function Game({
 
   // Zatwierdzony ruch już się liczy: gdy klocki lecą do wynalazku, czas stoi
   const [placing, setPlacing] = useState(false);
+  // Przerwa po klockach bota, zanim zacznie następny gracz
+  const [turnGap, setTurnGap] = useState(false);
+  const endGap = useEffectEvent(() => {
+    setTurnGap(false);
+    endTurn();
+  });
+  useEffect(() => {
+    if (!turnGap || paused) return undefined;
+    const timer = setTimeout(endGap, AFTER_BOT);
+    return () => clearTimeout(timer);
+  }, [turnGap, paused]);
 
   // Komu właśnie skończył się czas (napis na chwilę): { name, color }
   const [timeUp, setTimeUp] = useState(null);
@@ -1510,8 +1619,10 @@ export default function Game({
   // wybuchu, nagród, pobudki i napisów. Okna, które gracz sam otwiera, go nie zatrzymują.
   const turnRunning =
     matchOn &&
+    (!lesson || lesson.clock !== undefined) &&
     !dealing &&
     !placing &&
+    !turnGap &&
     !burst &&
     !rewardRound &&
     !tableClosed &&
@@ -1551,22 +1662,37 @@ export default function Game({
 
   /* ---------- Boty ---------- */
 
-  // Bot najpierw zapowiada ruch (botMove: podświetlenie i napis nad
-  // stołem), a po chwili go wykonuje. Po żetonie myśli dalej, aż zakończy turę.
+  // Bot najpierw zapowiada ruch (botMove: podświetlenie i powiadomienie nad stołem),
+  // a po chwili go wykonuje. Po żetonie myśli dalej, aż zakończy turę.
   const [botMove, setBotMove] = useState(null);
+  const [botNotice, setBotNotice] = useState(null); // ostatnia zapowiedź, patrz noticeOf
+  const [botFlight, setBotFlight] = useState(null); // ruch, którego klocki właśnie lecą na stół
+  const botWait = useRef(TURN_GAP); // ms do następnej decyzji bota
   const [botStep, setBotStep] = useState(0); // rośnie po każdym ruchu, który nie kończy tury
   const activePlayer = players[currentIndex];
   const botCanMove =
-    !isHuman(activePlayerId) && !showIntro && !isBlocked && !tableClosed && !dragging && !timeUp;
+    (!lesson || Boolean(lesson.bot)) &&
+    !isHuman(activePlayerId) && !showIntro && !isBlocked && !tableClosed && !dragging && !timeUp &&
+    !botFlight && !turnGap;
+  const announce = (move) => {
+    botWait.current = TURN_GAP;
+    setBotMove(move);
+    setBotNotice(noticeOf(move, activePlayer, board, turnNumber));
+  };
 
   // tura, na której początku bot już się zastanowił, czy pokazać emotkę
   const moodTurn = useRef(null);
   const planBotMove = useEffectEvent(() => {
+    if (tutorial) {
+      const [seat, inventionId] = tutorial.botMoves[turnNumber];
+      announce({ type: "place", inventionId, inventor: activePlayer.inventors[seat] });
+      return;
+    }
     if (moodTurn.current !== turnNumber) {
       moodTurn.current = turnNumber;
       botEmotes(activePlayer, "turn");
     }
-    setBotMove(
+    announce(
       decideBotMove({
         player: activePlayer,
         players,
@@ -1575,7 +1701,7 @@ export default function Game({
         level: botLevel,
         // zostało czasu najwyżej na ten ruch i jeszcze jeden
         hurry: Boolean(
-          turnTime && clock.turn.read() > turnTime * 1000 - 2 * (BOT_THINK + BOT_ACT)
+          turnTime && clock.turn.read() > turnTime * 1000 - (2 * BOT_ACT + BOT_UPGRADE_SHOW + TURN_GAP)
         ),
       })
     );
@@ -1583,22 +1709,21 @@ export default function Game({
   const runBotMove = useEffectEvent(() => {
     const move = botMove;
     setBotMove(null);
+    // klocki najpierw lecą na stół, ruch liczy się po ich wylądowaniu (landBotBlocks)
+    if (move.type === "place" || move.type === "bonus") {
+      setPlacing(true);
+      setBotFlight(move);
+      return;
+    }
     setBotStep((step) => step + 1);
+    // następna decyzja w tej samej turze; koniec tury ma swoją przerwę
+    if (move.type === "upgrade") botWait.current = BOT_UPGRADE_SHOW;
+    else if (move.type === "flip" || move.type === "coffee") botWait.current = BOT_THINK;
     const rect = panelRect(activePlayer);
     const center = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
 
-    if (move.type === "place") {
-      playEffect(SOUNDS.puttingBlocks);
-      placeInventor(move.inventionId, move.inventor);
-    } else if (move.type === "bonus") {
-      playEffect(SOUNDS.puttingBlocks);
-      placeBonusBlocks(activePlayer, move.inventionId, move.item, move.contribution);
-    } else if (move.type === "upgrade") {
-      applyUpgrade(activePlayer, move.item, move.inventorId, move.statIndex, {
-        tileRect: rect,
-        statRect: { left: center.x, top: center.y, width: 0, height: 0 },
-        from: center,
-      });
+    if (move.type === "upgrade") {
+      applyUpgrade(activePlayer, move.item, move.inventorId, move.statIndex);
     } else if (move.type === "flip") {
       setPlayers((current) => flipItem(current, activePlayer.id, move.item.id));
     } else if (move.type === "coffee") {
@@ -1612,12 +1737,59 @@ export default function Game({
   });
   useEffect(() => {
     if (!botCanMove) return undefined;
-    const timer = setTimeout(botMove ? runBotMove : planBotMove, botMove ? BOT_ACT : BOT_THINK);
+    const timer = setTimeout(botMove ? runBotMove : planBotMove, botMove ? BOT_ACT : botWait.current);
     return () => clearTimeout(timer);
   }, [botCanMove, botMove, botStep, turnNumber]);
 
+  // Klocki bota lecą z jego karty na pola wynalazku na stole
+  const soulsRef = useRef(null);
+  const launchBotBlocks = useEffectEvent(() => {
+    const slots = document.querySelectorAll(
+      `[data-drop-invention="${botFlight.inventionId}"] [data-state="preview"]`
+    );
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || slots.length === 0) return 300;
+    const card = panelRect(activePlayer);
+    const from = { x: card.left + card.width / 2, y: card.top + Math.min(card.height / 2, 70) };
+    slots.forEach((slot, i) => {
+      slot.classList.add("invention-card__slot--awaiting");
+      launchSoul(soulsRef.current, from, centerOf(slot), activePlayer.color, i * SOUL_STAGGER, () => {
+        slot.classList.remove("invention-card__slot--awaiting");
+        slot.classList.add("invention-card__slot--landed");
+        // klasa jest tylko na błysk: pole zostaje na stole
+        setTimeout(() => slot.classList.remove("invention-card__slot--landed"), 700);
+      });
+    });
+    setTimeout(
+      () => playEffect(SOUNDS.puttingBlocks),
+      Math.max(0, SOUL_FLIGHT - SOUNDS.puttingBlocks.peak * 1000)
+    );
+    return SOUL_FLIGHT + (slots.length - 1) * SOUL_STAGGER + 250;
+  });
+  const landBotBlocks = useEffectEvent(() => {
+    const move = botFlight;
+    setBotFlight(null);
+    setPlacing(false);
+    setBotStep((step) => step + 1);
+    if (move.type === "place") {
+      placeInventor(move.inventionId, move.inventor);
+      return;
+    }
+    botWait.current = BOT_THINK;
+    placeBonusBlocks(activePlayer, move.inventionId, move.item, move.contribution);
+  });
+  useEffect(() => {
+    if (!botFlight) return undefined;
+    const timer = setTimeout(landBotBlocks, launchBotBlocks());
+    return () => clearTimeout(timer);
+  }, [botFlight]);
+
   // Nagrody: gdy wybiera bot, bierze sam (jedyny uczestnik od razu wszystko)
-  const botPicks = !burst && currentPickerId !== null && !isHuman(currentPickerId);
+  const botPicks =
+    !burst &&
+    !paused &&
+    (!lesson || Boolean(lesson.bot)) &&
+    currentPickerId !== null &&
+    !isHuman(currentPickerId);
   const pickForBot = useEffectEvent(() => {
     if (rewardRound.pickOrder.length === 1) {
       updateRound(takeAllRewards(rewardRound, currentPickerId));
@@ -1648,20 +1820,22 @@ export default function Game({
   };
   const lastSeatTimeUp = useEffectEvent(endLastSeat);
   useEffect(() => {
-    if (lastSeat === null) return undefined;
-    clock.turn.reset();
+    if (lastSeat === null || paused) return undefined;
+    // zegar wyzerował openLastCall; po powrocie z menu gry idzie dalej
     clock.turn.start();
-    const timer = setTimeout(lastSeatTimeUp, LAST_CALL * 1000);
+    const timer = setTimeout(lastSeatTimeUp, Math.max(0, LAST_CALL * 1000 - clock.turn.read()));
     return () => {
       clock.turn.stop();
       clearTimeout(timer);
     };
-  }, [lastSeat, clock]);
+  }, [lastSeat, paused, clock]);
 
   // Boty w tym samym czasie po kolei robią swoje ulepszenia
   const lastBot =
     lastCall && players.find((player) => player.isBot && decideLastUpgrade(player, botLevel));
   const lastBotId = lastBot?.id ?? null;
+  // Wykonane ulepszenie zostaje chwilę na widoku, zanim ruszy następne
+  const [lastUpgrade, setLastUpgrade] = useState(null);
   const upgradeLastBot = useEffectEvent(() => {
     const move = decideLastUpgrade(lastBot, botLevel);
     setBotStep((step) => step + 1);
@@ -1669,22 +1843,43 @@ export default function Game({
       setPlayers((current) => flipItem(current, lastBot.id, move.item.id));
       return;
     }
-    const rect = panelRect(lastBot);
-    const center = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-    applyUpgrade(lastBot, move.item, move.inventorId, move.statIndex, {
-      tileRect: rect,
-      statRect: { left: center.x, top: center.y, width: 0, height: 0 },
-      from: center,
-    });
+    applyUpgrade(lastBot, move.item, move.inventorId, move.statIndex);
+    setLastUpgrade({ player: lastBot, notice: noticeOf(move, lastBot, board, turnNumber) });
   });
   useEffect(() => {
-    if (lastBotId === null) return undefined;
+    if (!lastUpgrade || paused) return undefined;
+    const timer = setTimeout(() => setLastUpgrade(null), LAST_CALL_SHOW);
+    return () => clearTimeout(timer);
+  }, [lastUpgrade, paused]);
+  useEffect(() => {
+    if (lastBotId === null || lastUpgrade || paused) return undefined;
     const timer = setTimeout(upgradeLastBot, LAST_CALL_BOT);
     return () => clearTimeout(timer);
-  }, [lastBotId, botStep]);
+  }, [lastBotId, lastUpgrade, botStep, paused]);
+
+  // Powiadomienie nad stołem: ruch bota w tej turze, a w dogrywce jego kolejne ulepszenie
+  const lastMove = lastBot && decideLastUpgrade(lastBot, botLevel);
+  const lastShown =
+    lastUpgrade ??
+    (lastMove && {
+      player: lastBot,
+      notice: { ...noticeOf(lastMove, lastBot, board, turnNumber), key: `last-${botStep}` },
+    });
+  const shown =
+    lastShown ??
+    (botNotice?.turn === turnNumber && !lastCall ? { player: activePlayer, notice: botNotice } : null);
+  const botUpgrade = shown?.notice.type === "upgrade" && {
+    playerId: shown.player.id,
+    inventorId: shown.notice.inventorId,
+    statIndex: shown.notice.statIndex,
+    // już po ruchu: na karcie jest nowa wartość
+    done: lastShown ? Boolean(lastUpgrade) : !botMove,
+  };
+  // Klocki bota na stole: najpierw podgląd, potem lot
+  const incoming = botMove ?? botFlight;
 
   // Wszyscy skończyli: zapis ostatniej ery i podliczenie punktów
-  const lastCallOver = lastCall?.length === 0 && lastBotId === null;
+  const lastCallOver = lastCall?.length === 0 && lastBotId === null && !lastUpgrade && !paused;
   const startFinale = useEffectEvent(() => {
     // otwarte podglądy nie mogą zasłaniać finału
     closeWindows();
@@ -1698,9 +1893,57 @@ export default function Game({
     return () => clearTimeout(timer);
   }, [lastCallOver]);
 
+  /* ---------- Tutorial ---------- */
+
+  // Żetony do nauki: wlatują do ekwipunku jak zdobyte nagrody
+  const giveTokens = (types) => {
+    const items = types.map((type) => newToken(itemOf(type)));
+    setPlayers((current) =>
+      current.map((player) =>
+        player.id === myId ? { ...player, equipment: [...player.equipment, ...items] } : player
+      )
+    );
+    setArriving((current) => [...current, ...items.map((item) => item.id)]);
+    playEffect(SOUNDS.itemGet);
+    items.forEach((item, i) =>
+      addEffect({
+        type: "loot",
+        reward: { type: "item", item },
+        color: me.color,
+        index: i - items.length / 2 + 1, // równo po obu stronach środka
+        delay: i * 150,
+        target: '[data-loot-target="me-items"]',
+        arrivingId: item.id,
+      })
+    );
+  };
+  const goToStep = (index) => {
+    setTutorialStep(index);
+    const next = tutorial.steps[index];
+    if (next.gift) giveTokens(next.gift);
+    if (next.clock !== undefined) clock.turn.set((turnTime - next.clock) * 1000);
+  };
+  // Co widzi przewodnik: z tego kroki wiedzą, czy gracz zrobił swoje
+  const tutorialView = tutorial && {
+    turn: turnNumber,
+    me,
+    dealing,
+    placing,
+    burst,
+    rewardRound,
+    openInventionId,
+    inventorPreviewId,
+    pointsOwnerId,
+    bonusOpen: bonus !== null,
+    emoteWheel,
+    emotes: emotes.length,
+    discard: discard.length,
+    effects: effects.length,
+    timeUp,
+  };
+
   const openInvention = board.find((invention) => invention?.id === openInventionId);
   const bonusInvention = bonus && board.find((invention) => invention?.id === bonus.inventionId);
-  const restingPlayer = players.find((player) => player.id === restingId);
   const boardHover = dragging?.hover?.kind === "bonus" ? dragging.hover : null;
 
   // Kolejka wybierania nagród z udziałami, do pokazania w oknie nagród
@@ -1754,10 +1997,20 @@ export default function Game({
         onOpenPoints={setPointsOwnerId}
         waking={waking}
         leonardoId={leonardoId}
+        upgrade={botUpgrade}
       />
 
       <main className="game__center">
+        <PauseButton onOpen={() => setPaused(true)} />
         <EraTrack eras={eras} era={era} progress={eraProgress} />
+        <TurnNotice
+          player={(shown ?? { player: activePlayer }).player}
+          notice={shown?.notice}
+          resting={resting}
+          mine={!activePlayer.isBot}
+          hotseat={hotseat}
+          hidden={dealing || (tableClosed && !lastShown)}
+        />
 
         <section
           className={`game-panel game-board ${dealing ? "game-board--dealing" : ""}`}
@@ -1779,11 +2032,6 @@ export default function Game({
               key={lastSeat}
             />
           )}
-          {botMove && (
-            <p className="game-bot" role="status" style={{ "--player": activePlayer.color }}>
-              <strong>{activePlayer.name}</strong> {describeBotMove(botMove, activePlayer, board)}
-            </p>
-          )}
           {board.map((invention, i) =>
             invention ? (
               <button
@@ -1793,7 +2041,8 @@ export default function Game({
                 disabled={!isMyTurn || tableClosed}
                 className={[
                   "game-board__slot",
-                  botMove?.inventionId === invention.id && "game-board__slot--bot",
+                  incoming?.inventionId === invention.id &&
+                    "game-board__slot--bot",
                   boardHover?.inventionId === invention.id &&
                     (boardHover.ready ? "game-board__slot--drop" : "game-board__slot--drop-full"),
                 ]
@@ -1822,7 +2071,18 @@ export default function Game({
                     </span>
                     <InventionCard
                       invention={invention}
-                      slots={buildSlots(invention, colorOf)}
+                      slots={buildSlots(
+                        invention,
+                        colorOf,
+                        incoming?.inventionId === invention.id
+                          ? {
+                              contribution:
+                                incoming.contribution ??
+                                getContribution(invention, incoming.inventor.stats),
+                              color: activePlayer.color,
+                            }
+                          : undefined
+                      )}
                     />
                   </span>
                 </FitBox>
@@ -1920,6 +2180,7 @@ export default function Game({
         </div>
       )}
 
+      <div className="souls" ref={soulsRef} data-overlay aria-hidden="true" />
       <GameEffects effects={effects} onDone={finishEffect} />
       <EmoteLayer shown={emotes} onDone={finishEmote} />
       {emoteWheel && (
@@ -1949,10 +2210,6 @@ export default function Game({
           <strong>Koniec czasu!</strong>
           {timeUp.name} traci turę
         </p>
-      )}
-
-      {restingPlayer && (
-        <RestBanner player={restingPlayer} reason={resting.reason} key={restingPlayer.id} />
       )}
 
       {wakeOffer && (
@@ -2044,6 +2301,27 @@ export default function Game({
             setPlacing(false);
             placeInventor(openInvention.id, inventor);
           }}
+        />
+      )}
+
+      {tutorial && (
+        <Tutorial
+          steps={tutorial.steps}
+          index={tutorialStep}
+          game={tutorialView}
+          paused={paused}
+          onStep={goToStep}
+          onQuit={() => setPaused(true)}
+          onReplay={onReplay}
+          onExit={onExit}
+        />
+      )}
+
+      {paused && (
+        <PauseMenu
+          tutorial={Boolean(tutorial)}
+          onResume={() => setPaused(false)}
+          onExit={onExit}
         />
       )}
     </div>

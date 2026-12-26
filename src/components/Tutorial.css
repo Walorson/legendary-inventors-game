@@ -1,0 +1,385 @@
+/* Przewodnik tutorialu (Tutorial.jsx), wewnątrz .game (kolory, czcionki).
+   Leży nad oknami i efektami gry; sama warstwa nie łapie kliknięć. */
+
+.tutorial,
+.tutorial * {
+  box-sizing: border-box;
+}
+
+.tutorial {
+  position: fixed;
+  z-index: 950;
+  inset: 0;
+  pointer-events: none;
+}
+
+.tutorial__shade {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+}
+
+.tutorial__shade path {
+  fill: rgba(6, 4, 2, 0.86);
+}
+
+.tutorial__ring {
+  position: absolute;
+  border: 3px solid var(--lamp);
+  border-radius: 6px;
+  box-shadow: 0 0 22px rgba(255, 190, 100, 0.55);
+  animation: tutorial-pulse 1.4s ease-in-out infinite alternate;
+}
+
+.tutorial__ring--nudge {
+  animation:
+    tutorial-nudge 0.4s ease-out,
+    tutorial-pulse 1.4s ease-in-out 0.4s infinite alternate;
+}
+
+@keyframes tutorial-pulse {
+  to {
+    box-shadow: 0 0 34px 6px rgba(255, 190, 100, 0.8);
+  }
+}
+
+@keyframes tutorial-nudge {
+  50% {
+    border-color: #fff;
+    scale: 1.06;
+  }
+}
+
+/* ---------- Dymek ---------- */
+
+.tutorial__bubble {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(390px, calc(100vw - 24px));
+  padding: 16px 20px 18px;
+  color: var(--text);
+  background: var(--panel);
+  border-radius: 16px;
+  box-shadow: 0 0 0 2px var(--brass), 0 18px 50px rgba(0, 0, 0, 0.7);
+  pointer-events: auto;
+}
+
+.tutorial__chapter {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  color: var(--lamp);
+  font-size: calc(14px * var(--font-scale, 1));
+  font-weight: 600;
+}
+
+.tutorial__progress {
+  display: flex;
+  gap: 5px;
+}
+
+.tutorial__progress span {
+  width: 20px;
+  height: 5px;
+  background: rgba(255, 210, 150, 0.18);
+  border-radius: 9px;
+}
+
+.tutorial__progress [data-state="done"] {
+  background: var(--brass);
+}
+
+.tutorial__progress [data-state="now"] {
+  background: var(--lamp);
+}
+
+.tutorial__title {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: calc(25px * var(--font-scale, 1));
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.tutorial__text {
+  display: grid;
+  gap: 9px;
+  font-size: calc(16px * var(--font-scale, 1));
+  line-height: 1.42;
+}
+
+.tutorial__text p {
+  margin: 0;
+}
+
+.tutorial__footer {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 40px;
+}
+
+.tutorial__hint {
+  color: var(--lamp);
+  font-size: calc(15px * var(--font-scale, 1));
+  font-weight: 600;
+}
+
+.tutorial__next,
+.tutorial__quit {
+  min-height: 40px;
+  font: 600 calc(16px * var(--font-scale, 1)) var(--font-body);
+  border: 0;
+  border-radius: 99px;
+  cursor: pointer;
+}
+
+.tutorial__next {
+  padding: 0 26px;
+  color: var(--ink);
+  background: var(--brass);
+}
+
+.tutorial__next:hover {
+  background: var(--lamp);
+}
+
+.tutorial__quit {
+  padding: 0;
+  color: var(--text-muted);
+  background: none;
+}
+
+.tutorial__quit:hover {
+  color: var(--text);
+}
+
+/* wyjście w lewym dolnym rogu ekranu, widoczne przez cały tutorial */
+.tutorial__quit--corner {
+  position: absolute;
+  z-index: 1;
+  bottom: 14px;
+  left: 14px;
+  padding: 0 20px;
+  background: var(--panel);
+  box-shadow: 0 0 0 1px rgba(255, 210, 150, 0.35), 0 6px 18px rgba(0, 0, 0, 0.6);
+  pointer-events: auto;
+}
+
+.tutorial__next:focus-visible,
+.tutorial__quit:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+}
+
+/* ---------- Rysunki w dymkach ---------- */
+
+.tutorial-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 12px;
+}
+
+.tutorial-stats span {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.tutorial-stats img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+
+.tutorial-list,
+.tutorial-tokens,
+.tutorial-sequence {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tutorial-tokens {
+  --token: 40px;
+  --badge-ring: var(--panel);
+}
+
+.tutorial-tokens li {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: 10px;
+  align-items: center;
+  line-height: 1.3;
+}
+
+.tutorial-sequence {
+  padding: 10px 12px;
+  background: var(--plate);
+  border-radius: 10px;
+}
+
+.tutorial-sequence li {
+  display: grid;
+  grid-template-columns: 96px 1fr auto;
+  gap: 8px;
+  align-items: center;
+  animation: tutorial-row 0.45s ease-out backwards;
+}
+
+.tutorial-sequence li:nth-child(2) {
+  animation-delay: 0.9s;
+}
+
+.tutorial-sequence li:nth-child(3) {
+  animation-delay: 1.8s;
+}
+
+@keyframes tutorial-row {
+  from {
+    opacity: 0;
+    translate: -14px 0;
+  }
+}
+
+.tutorial-sequence__label {
+  color: var(--text-muted);
+  font-size: 0.9em;
+}
+
+.tutorial-sequence__gap {
+  color: var(--text-muted);
+  background: none;
+  border: 2px dashed var(--text-muted);
+}
+
+.tutorial-sequence__idle {
+  opacity: 0.45;
+}
+
+.tutorial-eras {
+  border-collapse: collapse;
+  font-size: 0.92em;
+  line-height: 1.2;
+}
+
+.tutorial-eras :is(th, td) {
+  padding: 3px 6px 3px 0;
+  text-align: left;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.tutorial-eras thead th {
+  color: var(--text-muted);
+  font-size: 0.9em;
+}
+
+.tutorial-eras td:last-child,
+.tutorial-eras thead th:last-child {
+  padding-right: 0;
+  color: var(--lamp);
+  text-align: right;
+}
+
+.tutorial-eras__blocks {
+  display: inline-block;
+  width: calc(var(--blocks) * 10px);
+  height: 9px;
+  margin-right: 8px;
+  background: repeating-linear-gradient(90deg, var(--brass) 0 8px, transparent 8px 10px);
+}
+
+.tutorial-leonardo {
+  display: grid;
+  place-items: center;
+  height: 84px;
+}
+
+/* ---------- Gratulacje ---------- */
+
+.tutorial--end {
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  background: rgba(8, 5, 3, 0.78);
+  pointer-events: auto;
+}
+
+.tutorial--end > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.tutorial__end {
+  position: relative;
+  display: grid;
+  gap: 14px;
+  justify-items: center;
+  width: min(100%, 500px);
+  padding: 30px 34px 32px;
+  color: var(--text);
+  font-size: calc(18px * var(--font-scale, 1));
+  line-height: 1.45;
+  text-align: center;
+  background: var(--panel);
+  border-radius: 22px;
+  box-shadow: 0 0 0 2px var(--brass), 0 0 70px rgba(255, 180, 80, 0.35);
+}
+
+.tutorial__end p {
+  margin: 0;
+}
+
+.tutorial__medal {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  color: var(--ink);
+  font-size: 36px;
+  font-weight: 700;
+  background: var(--lamp);
+  -webkit-mask: var(--cog) center / contain no-repeat;
+  mask: var(--cog) center / contain no-repeat;
+}
+
+.tutorial__end-title {
+  margin: 0;
+  color: var(--lamp);
+  font-family: var(--font-display);
+  font-size: calc(40px * var(--font-scale, 1));
+  line-height: 1.1;
+}
+
+.tutorial__end-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 6px;
+}
+
+/* w tutorialu zegarek jest wyraźny bez najeżdżania */
+.game:has(> .tutorial) .pocket-watch:not(:hover) {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tutorial__ring,
+  .tutorial-sequence li {
+    animation: none;
+  }
+}

@@ -427,30 +427,14 @@ function LootFx({ effect, onDone }) {
 
 /* ---------- Tura odpoczynku ---------- */
 
-// Gracz budzi swoich wynalazców kosztem całej tury.
-// reason: "all" (wszyscy spali, tura przepada sama) albo "voluntary" (gracz tak wybrał)
-export function RestBanner({ player, reason = "all" }) {
-  return (
-    <div className="fx-rest" role="status" style={{ "--player": player.color }}>
-      <span className="fx-rest__sky" aria-hidden="true">
-        <span className="fx-rest__moon" />
-        <span className="fx-rest__sun" />
-      </span>
-      <span className="fx-rest__text">
-        <span>
-          <strong>{player.name}</strong> {reason === "all" ? "odpoczywa" : "budzi naukowców"}
-        </span>
-        <span className="fx-rest__sub">
-          {reason === "all"
-            ? "Wszyscy naukowcy śpią, więc ta tura mija na ich budzeniu"
-            : "Poświęca tę turę, żeby obudzić śpiących naukowców"}
-        </span>
-      </span>
-    </div>
-  );
+// Ulepszenie bota: bez animacji, żeton tylko trafia do odrzuconych
+function SpentFx({ effect, onDone }) {
+  useFinish(600, () => onDone(effect));
+  return null;
 }
 
-const EFFECTS = { upgrade: UpgradeFx, coffee: CoffeeFx, crumple: CrumpleFx, loot: LootFx };
+const EFFECTS = {
+  spent: SpentFx, upgrade: UpgradeFx, coffee: CoffeeFx, crumple: CrumpleFx, loot: LootFx };
 
 export default function GameEffects({ effects, onDone }) {
   return (

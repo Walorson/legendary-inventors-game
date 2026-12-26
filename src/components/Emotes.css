@@ -84,6 +84,8 @@
 
 .emote-wheel__gear > button {
   pointer-events: auto;
+  /* pola i środek mają wspólny środek z kołem, więc obracają się wokół niego */
+  animation: emote-wheel-turn 0.5s cubic-bezier(0.2, 1.2, 0.4, 1);
 }
 
 @keyframes emote-wheel-in {
@@ -102,7 +104,7 @@
   animation: emote-wheel-turn 0.5s cubic-bezier(0.2, 1.2, 0.4, 1);
 }
 
-/* tylko rysunek się obraca, emotki stoją prosto; o ząb, więc kończy w tym samym układzie */
+/* całe koło obraca się o ząb razem z emotkami i środkiem */
 @keyframes emote-wheel-turn {
   from {
     rotate: -72deg;
@@ -141,13 +143,13 @@
 
 .emote-wheel__field[data-side="top"] {
   --x: 50%;
-  --y: 14%;
+  --y: 15%;
 
   clip-path: polygon(50% 50%, 0 0, 100% 0);
 }
 
 .emote-wheel__field[data-side="right"] {
-  --x: 86%;
+  --x: 85%;
   --y: 50%;
 
   clip-path: polygon(50% 50%, 100% 0, 100% 100%);
@@ -155,13 +157,13 @@
 
 .emote-wheel__field[data-side="bottom"] {
   --x: 50%;
-  --y: 86%;
+  --y: 85%;
 
   clip-path: polygon(50% 50%, 100% 100%, 0 100%);
 }
 
 .emote-wheel__field[data-side="left"] {
-  --x: 14%;
+  --x: 15%;
   --y: 50%;
 
   clip-path: polygon(50% 50%, 0 100%, 0 0);
@@ -184,7 +186,8 @@
   top: var(--y);
   display: grid;
   place-items: center;
-  width: 24%;
+  /* także powiększona pod kursorem mieści się między środkiem a brzegiem tarczy */
+  width: 23%;
   aspect-ratio: 1;
   translate: -50% -50%;
   transition: scale 0.18s cubic-bezier(0.3, 1.6, 0.5, 1);
@@ -192,7 +195,12 @@
 
 .emote-wheel__field:hover .emote-wheel__disc,
 .emote-wheel__field:focus-visible .emote-wheel__disc {
-  scale: 1.1;
+  scale: 1.07;
+}
+
+/* przytrzymana wciska się w tarczę */
+.emote-wheel__field:active .emote-wheel__disc {
+  scale: 0.94;
 }
 
 .emote-wheel__disc img {
@@ -358,6 +366,7 @@
 @media (prefers-reduced-motion: reduce) {
   .emote-wheel,
   .emote-wheel__gear,
+  .emote-wheel__gear > button,
   .emote-wheel__drawing,
   .emote-layer__image {
     animation: none;

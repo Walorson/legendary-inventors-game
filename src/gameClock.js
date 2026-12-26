@@ -16,6 +16,11 @@ const createStopwatch = () => {
       total = 0;
       if (since !== null) since = performance.now();
     },
+    // ustawia, ile już minęło (ms)
+    set: (elapsed) => {
+      total = elapsed;
+      if (since !== null) since = performance.now();
+    },
     read: () => total + (since === null ? 0 : performance.now() - since),
   };
 };

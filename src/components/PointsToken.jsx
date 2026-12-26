@@ -1,8 +1,9 @@
 import "./PointsToken.css";
 
-// Kolor żetonu według wartości: 1–5 to wynalazki z kolejnych er, 6 i 9 to nagrody za zadania wynalazców
+// Kolor żetonu według wartości: 1–6 to wynalazki z kolejnych er, 6, 12 i 18 to nagrody za zadania wynalazców
 const METALS = [
-  { from: 9, name: "ruby" },
+  { from: 18, name: "ruby" },
+  { from: 12, name: "turquoise" },
   { from: 6, name: "emerald" },
   { from: 5, name: "amethyst" },
   { from: 4, name: "sapphire" },

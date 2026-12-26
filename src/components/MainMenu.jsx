@@ -11,6 +11,7 @@ import OptionsScreen from "./OptionsScreen";
 import LocalGameSetup from "./LocalGameSetup";
 import Biographies from "./Biographies";
 import { MenuButton } from "./MenuControls";
+import { isTutorialDone } from "../tutorialProgress";
 
 /* ---------- Do uzupełnienia ---------- */
 
@@ -438,6 +439,14 @@ export default function MainMenu({ onPlay }) {
             <nav className="main-menu__view" aria-label="Menu główne">
               <MenuButton primary onClick={() => setView("create")}>
                 Stwórz grę
+              </MenuButton>
+              <MenuButton disabled={isLeaving} onClick={() => setSetup({ tutorial: true })}>
+                Tutorial
+                {isTutorialDone() && (
+                  <span className="main-menu__done" title="Tutorial ukończony, możesz go powtórzyć">
+                    ukończony
+                  </span>
+                )}
               </MenuButton>
               <MenuButton onClick={() => setView("bios")}>Życiorysy</MenuButton>
               <MenuButton onClick={() => setView("options")}>Opcje</MenuButton>

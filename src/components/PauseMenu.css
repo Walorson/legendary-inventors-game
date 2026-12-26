@@ -1,0 +1,106 @@
+/* Menu gry pod Esc (PauseMenu.jsx), wewnątrz .game (kolory, czcionki) */
+
+/* mały przycisk w rogu nad stołem: przygaszony, wyraźny po najechaniu */
+.pause-button {
+  position: absolute;
+  z-index: 4;
+  top: 4px;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  background: var(--panel);
+  border: 1px solid rgba(255, 210, 150, 0.2);
+  border-radius: 10px;
+  cursor: pointer;
+  opacity: 0.55;
+  transition: opacity 0.2s;
+}
+
+.pause-button:hover,
+.pause-button:focus-visible {
+  opacity: 1;
+}
+
+.pause-button:focus-visible {
+  outline: 2px solid var(--lamp);
+}
+
+/* trzy kreski */
+.pause-button span {
+  width: 16px;
+  height: 2px;
+  background: var(--lamp);
+  box-shadow: 0 -5px 0 var(--lamp), 0 5px 0 var(--lamp);
+}
+
+.pause-menu {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  box-sizing: border-box;
+  padding: 12px;
+  overflow: hidden;
+  background: rgba(8, 5, 3, 0.82);
+}
+
+.pause-menu__window {
+  display: grid;
+  gap: 12px;
+  box-sizing: border-box;
+  width: min(100%, 420px);
+  padding: 26px 28px 28px;
+  text-align: center;
+  background: var(--panel);
+  border-radius: 20px;
+  box-shadow: 0 0 0 2px var(--brass), 0 24px 60px rgba(0, 0, 0, 0.6);
+}
+
+.pause-menu__title {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: calc(30px * var(--font-scale, 1));
+  line-height: 1.15;
+}
+
+.pause-menu__text {
+  margin: 0 0 6px;
+  color: var(--text-muted);
+  font-size: calc(16px * var(--font-scale, 1));
+  line-height: 1.4;
+}
+
+.pause-menu__button {
+  min-height: 50px;
+  padding: 0 20px;
+  color: var(--text);
+  font: 600 calc(17px * var(--font-scale, 1)) var(--font-body);
+  background: var(--plate);
+  border: 0;
+  border-radius: 99px;
+  cursor: pointer;
+}
+
+.pause-menu__button:hover {
+  background: #3d2b1c;
+}
+
+.pause-menu__button--primary {
+  color: var(--ink);
+  background: var(--brass);
+}
+
+.pause-menu__button--primary:hover {
+  background: var(--lamp);
+}
+
+.pause-menu__button:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+}

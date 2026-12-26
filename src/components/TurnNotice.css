@@ -1,0 +1,108 @@
+/* Powiadomienie o turze (TurnNotice.jsx), między osią er a stołem. Wewnątrz .game. */
+
+.turn-notice {
+  position: relative;
+  /* nad stołem, bo powiększone karty mogą na niego zachodzić */
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  container: notice / inline-size;
+}
+
+.turn-notice--hidden {
+  visibility: hidden;
+}
+
+.turn-notice__text {
+  --token: 26px;
+  --badge-ring: var(--panel);
+
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  max-width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0 18px;
+  color: var(--text);
+  font-size: calc(min(16px, 2.6cqi) * var(--font-scale, 1));
+  line-height: 1.15;
+  white-space: nowrap;
+  border-radius: 99px;
+}
+
+/* zwykła informacja, czyja tura: spokojna */
+.turn-notice:not(.turn-notice--busy) .turn-notice__text {
+  color: var(--text-muted);
+}
+
+/* ruch: pasek z cienką ramką w kolorze gracza */
+.turn-notice--busy .turn-notice__text {
+  background: var(--panel);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--player) 55%, transparent);
+  animation: turn-notice-in 0.3s ease-out;
+}
+
+@keyframes turn-notice-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.turn-notice__text strong {
+  color: var(--player);
+  font-family: var(--font-display);
+  font-size: 1.12em;
+}
+
+.turn-notice__text b {
+  overflow: hidden;
+  min-width: 0;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.turn-notice__arrow {
+  color: var(--text-muted);
+}
+
+.turn-notice__chip {
+  display: inline-flex;
+  flex: none;
+  gap: 5px;
+  align-items: center;
+  padding: 3px 8px;
+  font-weight: 600;
+  background: var(--socket);
+  border-radius: 99px;
+}
+
+.turn-notice__chip img {
+  width: 1.15em;
+  height: 1.15em;
+  object-fit: contain;
+}
+
+.turn-notice__chip--upgrade {
+  color: var(--lamp);
+}
+
+.turn-notice__more {
+  color: var(--text-muted);
+  font-size: 0.88em;
+}
+
+/* wschód słońca z GameEffects.css, pomniejszony do paska */
+.turn-notice .fx-rest__sky {
+  margin: -18px;
+  scale: 0.42;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .turn-notice__text {
+    animation: none !important;
+  }
+}

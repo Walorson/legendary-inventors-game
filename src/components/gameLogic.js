@@ -263,15 +263,19 @@ function shuffleTokens(tokens) {
 // tokens: żetony tej ery (co najmniej po REWARD_ITEMS na kartę), każdy leży tylko raz
 export function dealBoard(inventions, count, tokens) {
   const shuffled = shuffleTokens(tokens);
-  return drawRandom(inventions, count).map((invention, i) => ({
+  return layBoard(drawRandom(inventions, count), shuffled);
+}
+
+// Żeton gotowy do gry: własne id, przodem do góry
+export const newToken = (token) => ({ ...token, id: uniqueId("item"), flipped: false });
+
+// Kładzie podane wynalazki po kolei, każdy z kolejnymi REWARD_ITEMS żetonami
+export function layBoard(inventions, tokens) {
+  return inventions.map((invention, i) => ({
     ...invention,
     // kto włożył klocki: dla każdej z 4 statystyk lista id graczy, po jednym na pole
     filled: invention.requirements.map(() => []),
-    rewardItems: shuffled.slice(i * REWARD_ITEMS, (i + 1) * REWARD_ITEMS).map((token) => ({
-      ...token,
-      id: uniqueId("item"),
-      flipped: false,
-    })),
+    rewardItems: tokens.slice(i * REWARD_ITEMS, (i + 1) * REWARD_ITEMS).map(newToken),
   }));
 }
 

@@ -1203,6 +1203,7 @@ button.game-board__slot--bot {
   line-height: 1.3;
   letter-spacing: 0;
   text-align: center;
+  /* dupa */
 }
 
 .game-discard__slots {

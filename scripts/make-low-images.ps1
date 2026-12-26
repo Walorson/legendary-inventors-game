@@ -32,6 +32,7 @@ $sizes = @{
   "inventors"  = 200
   "icons"      = 128
   "menu"       = 960
+  "emotes"     = 140
 }
 
 $jpeg = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { $_.MimeType -eq "image/jpeg" }

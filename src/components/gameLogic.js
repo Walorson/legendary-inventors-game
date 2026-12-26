@@ -3,15 +3,13 @@
 
 import { findSequence, sequencePoints } from "./sequences";
 import { inventionName, inventorName, t } from "../i18n";
-
-let nextId = 1;
-const uniqueId = (prefix) => `${prefix}-${nextId++}`;
+import { random, uniqueId } from "../utilities/random";
 
 // Zwraca `count` różnych, losowych elementów listy (tasowanie Fishera-Yatesa)
 export function drawRandom(list, count) {
   const pool = [...list];
   for (let i = pool.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(random() * (i + 1));
     [pool[i], pool[j]] = [pool[j], pool[i]];
   }
   return pool.slice(0, count);

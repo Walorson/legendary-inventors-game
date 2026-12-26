@@ -466,6 +466,10 @@
   box-shadow: 0 0 28px rgba(255, 180, 80, 0.35);
 }
 
+.main-menu__button--primary:disabled {
+  color: #1a1206;
+}
+
 .main-menu__button--primary::before {
   background: #1a1206;
 }
@@ -476,8 +480,7 @@
 }
 
 .main-menu__button:focus-visible,
-.main-menu__switch:focus-visible,
-.main-menu__sound:focus-visible {
+.main-menu__switch:focus-visible {
   outline: 2px solid var(--spark);
   outline-offset: 3px;
 }
@@ -831,34 +834,6 @@
   list-style: none;
 }
 
-/* ---------- Przycisk dźwięku ---------- */
-
-.main-menu__sound {
-  position: absolute;
-  z-index: 3;
-  top: clamp(10px, 2.4vh, 28px);
-  right: clamp(12px, 2.4vw, 36px);
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  color: var(--text);
-  background: rgba(10, 12, 16, 0.6);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 50%;
-  cursor: pointer;
-}
-
-.main-menu__sound svg {
-  width: 22px;
-  height: 22px;
-}
-
-.main-menu__sound[aria-pressed="false"] {
-  color: var(--text-muted);
-}
-
 /* ---------- Glitch ---------- */
 
 /* drobny: obraz szarpie się i rozjeżdża na kanały */
@@ -1060,8 +1035,7 @@
 /* ---------- Przejście do gry ---------- */
 
 .main-menu--leaving .main-menu__content,
-.main-menu--leaving .main-menu__osd,
-.main-menu--leaving .main-menu__sound {
+.main-menu--leaving .main-menu__osd {
   opacity: 0;
   transition: opacity calc(var(--exit-time) * 0.6) ease-in;
 }

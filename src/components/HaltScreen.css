@@ -1,0 +1,125 @@
+/* Pauza w grze sieciowej, gdy ktoś wyszedł, i głosowanie (HaltScreen.jsx), wewnątrz .game */
+
+.halt {
+  position: fixed;
+  z-index: 900;
+  inset: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  box-sizing: border-box;
+  padding: 12px;
+  overflow: hidden;
+  background: rgba(8, 5, 3, 0.82);
+}
+
+.halt__window {
+  display: grid;
+  gap: 12px;
+  box-sizing: border-box;
+  width: min(100%, 520px);
+  padding: 26px 28px;
+  text-align: center;
+  background: var(--panel);
+  border-radius: 20px;
+  box-shadow: 0 0 0 2px var(--brass), 0 24px 60px rgba(0, 0, 0, 0.6);
+}
+
+.halt__title {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: calc(30px * var(--font-scale, 1));
+  line-height: 1.15;
+}
+
+.halt__text,
+.halt__hint {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: calc(17px * var(--font-scale, 1));
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.halt__text strong {
+  color: var(--lamp);
+}
+
+.halt__hint {
+  font-size: calc(14px * var(--font-scale, 1));
+}
+
+.halt__time {
+  margin: 0;
+  color: var(--lamp);
+  font-family: var(--font-display);
+  font-size: calc(54px * var(--font-scale, 1));
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.halt__votes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+}
+
+.halt__vote,
+.halt__exit {
+  color: var(--text);
+  font: 600 calc(16px * var(--font-scale, 1)) var(--font-body);
+  background: var(--plate);
+  border: 2px solid transparent;
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.halt__vote {
+  display: grid;
+  gap: 4px;
+  align-content: center;
+  min-height: 76px;
+  padding: 10px 14px;
+}
+
+.halt__vote:hover {
+  background: #3d2b1c;
+}
+
+.halt__vote[aria-pressed="true"] {
+  border-color: var(--lamp);
+}
+
+.halt__count {
+  color: var(--lamp);
+  font-variant-numeric: tabular-nums;
+}
+
+.halt__exit {
+  justify-self: center;
+  padding: 8px 18px;
+  color: var(--text-muted);
+  font-size: calc(15px * var(--font-scale, 1));
+  background: none;
+}
+
+.halt__exit:hover {
+  color: var(--text);
+}
+
+.halt :focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+}
+
+/* wracający gracz: gra odtwarza się w tle, zanim pokaże się stół */
+.game-return {
+  display: grid;
+  place-items: center;
+  height: 100vh;
+  color: #ffcf80;
+  font-family: "Poltawski Nowy", Georgia, serif;
+  font-size: calc(26px * var(--font-scale, 1));
+  background: #120c08;
+}

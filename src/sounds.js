@@ -88,11 +88,17 @@ export function prepareEffect({ url, start = 0 }) {
   return audio;
 }
 
+// Odtwarzanie rozpoczętej gry po powrocie jest ciche
+let muted = false;
+export const muteEffects = (on) => {
+  muted = on;
+};
+
 // Gra efekt i zwraca jego element Audio (null, gdy efekty są wyciszone). sound: wpis z SOUNDS; options nadpisują jego ustawienia (np. { maxDuration: 1200 })
 export function playEffect(sound, options = {}) {
   const { url, volume = 1, start = 0, maxDuration, fade = 400 } = { ...sound, ...options };
   const level = Math.min(1, volume * effectsVolumeFactor());
-  if (level <= 0) return null;
+  if (muted || level <= 0) return null;
 
   const audio = options.audio ?? new Audio(url);
   audio.volume = level;

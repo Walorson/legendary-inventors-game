@@ -1,14 +1,19 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import "./MainMenu.css";
 
 import background from "../assets/menu/menu-background.jpg";
 import backgroundScary from "../assets/menu/menu-background-scary.jpg";
 import backgroundScary2 from "../assets/menu/menu-background-scary2.jpg";
 import menuMusic from "../assets/menu/menu-music.mp3";
-import { DEFAULT_SETTINGS, setSetting, useSettings, volumeFactor } from "../settings";
+import { useSettings, volumeFactor } from "../settings";
 import { quality } from "../images";
 import OptionsScreen from "./OptionsScreen";
 import LocalGameSetup from "./LocalGameSetup";
+import OnlineLobby from "./OnlineLobby";
+import RoomList, { HostForm } from "./OnlineRooms";
+import PenaltyBar from "./PenaltyBar";
+import ReturnToGame from "./ReturnToGame";
+import { connect, connectIfPlaying, disconnect, useOnline } from "../net/connection";
 import Biographies from "./Biographies";
 import { MenuButton } from "./MenuControls";
 import { isTutorialDone } from "../tutorialProgress";
@@ -340,41 +345,55 @@ function Title({ text }) {
 
 /* ---------- Menu główne ---------- */
 
-export default function MainMenu({ onPlay }) {
-  const [view, setView] = useState("main"); // "main" | "create" | "local" | "bios" | "options" | "authors"
+// startView: widok na początek ("online" po powrocie z gry sieciowej)
+export default function MainMenu({ startView = "main", onPlay }) {
+  // "main" | "create" | "local" | "online" | "bios" | "options" | "authors"
+  const [view, setView] = useState(startView);
+  // gra sieciowa: lista pokoi, panel hostowania albo pokój, w którym jestem
+  const connection = useOnline();
+  const [hosting, setHosting] = useState(false);
+  let onlineView = null;
+  if (view === "online") onlineView = connection.room ? "lobby" : hosting ? "host" : "rooms";
+  const enterOnline = () => {
+    connect();
+    setHosting(false);
+    setView("online");
+  };
+  const leaveOnline = () => {
+    // połączenie zostaje, gdy czeka niedokończona gra (karta w rogu)
+    if (!connection.resume) disconnect();
+    setView("create");
+  };
+  // po odświeżeniu strony: czy czeka na mnie niedokończona gra
+  useEffect(() => {
+    connectIfPlaying();
+  }, []);
   const [glitchEnabled, setGlitchEnabled] = useState(() =>
     readSetting(STORAGE.glitch, !prefersReducedMotion())
   );
   // ustawienia utworzonej gry; gdy już są, menu gaśnie i włącza się gra
-  const [setup, setSetup] = useState(null);
+  const [localSetup, setSetup] = useState(null);
+  // w sieci grę zaczyna serwer
+  const setup = localSetup ?? (connection.game && { network: connection.game });
   const isLeaving = setup !== null;
   // widoki na cały ekran, zamiast tytułu i panelu
   const isFullScreen = view === "bios" || view === "options";
   const settings = useSettings();
-  // wyciszenie = głośność 0; przycisk w rogu przywraca poprzednią głośność
-  const musicEnabled = settings.volume > 0;
-  const [lastVolume, setLastVolume] = useState(settings.volume || DEFAULT_SETTINGS.volume);
 
   const glitch = useGlitch(glitchEnabled && !isLeaving);
-  useMenuMusic(musicEnabled, isLeaving, settings.volume);
+  useMenuMusic(settings.volume > 0, isLeaving, settings.volume);
 
   // Po rozpoczęciu gry obraz i muzyka gasną, a potem włącza się gra
+  const play = useEffectEvent(() => onPlay(setup));
   useEffect(() => {
-    if (!setup) return undefined;
-    const timer = setTimeout(() => onPlay(setup), EXIT_DURATION);
+    if (!isLeaving) return undefined;
+    const timer = setTimeout(play, EXIT_DURATION);
     return () => clearTimeout(timer);
-  }, [setup, onPlay]);
+  }, [isLeaving]);
 
   const changeGlitch = (enabled) => {
     setGlitchEnabled(enabled);
     saveSetting(STORAGE.glitch, enabled);
-  };
-
-  const toggleMusic = () => {
-    if (musicEnabled) {
-      setLastVolume(settings.volume);
-      setSetting("volume", 0);
-    } else setSetting("volume", lastVolume || DEFAULT_SETTINGS.volume);
   };
 
   return (
@@ -426,7 +445,11 @@ export default function MainMenu({ onPlay }) {
         hidden={isFullScreen}
         className={[
           "main-menu__content",
-          view === "local" && "main-menu__content--wide main-menu__content--setup",
+          (view === "local" || onlineView === "lobby") &&
+            "main-menu__content--wide main-menu__content--setup",
+          onlineView === "lobby" && "main-menu__content--lobby",
+          onlineView === "rooms" && "main-menu__content--wide main-menu__content--rooms",
+          onlineView === "host" && "main-menu__content--wide main-menu__content--host",
         ]
           .filter(Boolean)
           .join(" ")}
@@ -459,9 +482,7 @@ export default function MainMenu({ onPlay }) {
               <MenuButton primary autoFocus onClick={() => setView("local")}>
                 {t("Gra lokalna")}
               </MenuButton>
-              <MenuButton disabled>
-                {t("Gra sieciowa")} <small>{t("wkrótce")}</small>
-              </MenuButton>
+              <MenuButton onClick={enterOnline}>{t("Gra sieciowa")}</MenuButton>
               <MenuButton onClick={() => setView("main")}>{t("Wróć")}</MenuButton>
             </section>
           )}
@@ -471,6 +492,27 @@ export default function MainMenu({ onPlay }) {
               disabled={isLeaving}
               onStart={setSetup}
               onBack={() => setView("create")}
+            />
+          )}
+
+          {onlineView === "rooms" && (
+            <RoomList
+              rooms={connection.rooms}
+              connected={connection.status === "on"}
+              busy={connection.resume !== null}
+              penaltyUntil={connection.penaltyUntil}
+              kicked={connection.kicked}
+              onHost={() => setHosting(true)}
+              onBack={leaveOnline}
+            />
+          )}
+          {onlineView === "host" && <HostForm onBack={() => setHosting(false)} />}
+          {onlineView === "lobby" && (
+            <OnlineLobby
+              room={connection.room}
+              chat={connection.chat}
+              disabled={isLeaving}
+              onLeave={() => setHosting(false)}
             />
           )}
 
@@ -490,35 +532,17 @@ export default function MainMenu({ onPlay }) {
         </main>
       </div>
 
-      <button
-        type="button"
-        className="main-menu__sound"
-        aria-pressed={musicEnabled}
-        aria-label={musicEnabled ? t("Wycisz muzykę") : t("Włącz muzykę")}
-        title={musicEnabled ? t("Wycisz muzykę") : t("Włącz muzykę")}
-        onClick={toggleMusic}
-      >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" />
-          {musicEnabled ? (
-            <path
-              d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-            />
-          ) : (
-            <path
-              d="M16 9l5 6M21 9l-5 6"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-            />
-          )}
-        </svg>
-      </button>
+      {connection.penaltyUntil !== null && (
+        <PenaltyBar until={connection.penaltyUntil} total={connection.penaltyTotal} />
+      )}
+
+      {connection.resume && !isLeaving && (
+        <ReturnToGame
+          key={connection.resume.id}
+          game={connection.resume}
+          connected={connection.status === "on"}
+        />
+      )}
     </div>
   );
 }

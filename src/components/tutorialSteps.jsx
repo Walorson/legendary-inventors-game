@@ -462,7 +462,7 @@ const STEPS = [
   {
     chapter: "Czas i emotki",
     title: "Pokaż emocje",
-    text: "W swojej turze możesz wysłać emotkę, którą widzą wszyscy. Naciśnij E albo kliknij uśmiech w rogu panelu.",
+    text: "W każdej chwili możesz wysłać emotkę, którą widzą wszyscy. Naciśnij E albo kliknij uśmiech w rogu panelu.",
     target: ".emote-button",
     allow: ".emote-button",
     emote: true,

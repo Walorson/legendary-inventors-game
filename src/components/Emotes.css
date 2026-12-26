@@ -60,6 +60,39 @@
   stroke-linecap: round;
 }
 
+/* przerwa po emotce: przycisk przygasa, a obręcz się wypełnia */
+.emote-button:disabled {
+  opacity: 0.55;
+  scale: none;
+  cursor: default;
+}
+
+.emote-button:disabled svg {
+  rotate: none;
+}
+
+.emote-button:disabled :is(.emote-button__gear, .emote-button__smile, .emote-button__ink) {
+  filter: grayscale(1);
+}
+
+.emote-button__wait {
+  fill: none;
+  stroke: var(--lamp);
+  stroke-width: 34;
+  stroke-dasharray: 1;
+  rotate: -90deg;
+  animation: emote-wait var(--wait) linear both;
+}
+
+@keyframes emote-wait {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
 /* ---------- Koło emotek ---------- */
 
 .emote-wheel {

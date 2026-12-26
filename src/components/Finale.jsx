@@ -14,7 +14,7 @@ const INTRO = 1700; // sam napis i puste paski
 const KIND = 2500; // jeden rodzaj punktów
 const GROW = 1000; // liczenie punktów w pasku
 const DRUMS = 2700; // werbel przed ogłoszeniem
-const WINNER = 11000; // zwycięzca, potem ekran końcowy
+const WINNER = 8000; // zwycięzca, potem samo przechodzi do podsumowania
 
 const isReduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 

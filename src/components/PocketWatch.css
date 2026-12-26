@@ -6,7 +6,7 @@
 
   position: relative;
   z-index: 2;
-  grid-row: 3;
+  grid-row: 4;
   grid-column: 1;
   align-self: end;
   justify-self: start;
@@ -274,7 +274,7 @@
 /* odrzucone elementy zajmują tu całą szerokość: zegarek schodzi pod gramofon */
 @media (max-width: 700px) {
   .pocket-watch {
-    grid-row: 5;
+    grid-row: 6;
     justify-self: center;
     width: 270px;
     height: 150px;

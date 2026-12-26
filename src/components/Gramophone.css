@@ -5,7 +5,7 @@
   position: relative;
   /* tuba wystaje trochę ponad rząd, na pusty brzeg stołu */
   z-index: 2;
-  grid-row: 3;
+  grid-row: 4;
   grid-column: 1;
   align-self: end;
   justify-self: end;
@@ -350,7 +350,7 @@ html[data-graphics="low"] .gramophone__horn {
 /* odrzucone elementy zajmują tu całą szerokość, więc gramofon schodzi pod nie */
 @media (max-width: 700px) {
   .gramophone {
-    grid-row: 4;
+    grid-row: 5;
     justify-self: center;
     width: 270px;
     height: auto;

@@ -318,46 +318,6 @@
 
 /* ---------- Wkładanie klocków: dusze ---------- */
 
-.invention-dialog__souls {
-  position: fixed;
-  z-index: 2;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-/* świecąca kula w kolorze gracza */
-.invention-dialog__soul {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 26px;
-  height: 26px;
-  background: radial-gradient(
-    circle,
-    #fff 0 18%,
-    color-mix(in srgb, var(--soul) 60%, #fff) 30%,
-    var(--soul) 50%,
-    transparent 72%
-  );
-  border-radius: 50%;
-  box-shadow:
-    0 0 18px 6px color-mix(in srgb, var(--soul) 70%, transparent),
-    0 0 46px 14px color-mix(in srgb, var(--soul) 30%, transparent);
-  mix-blend-mode: screen;
-  will-change: transform, opacity;
-}
-
-/* ogon: coraz mniejsze i bledsze kopie lecące tuż za kulą */
-.invention-dialog__soul--trail {
-  width: calc(26px * var(--trail));
-  height: calc(26px * var(--trail));
-  background: radial-gradient(circle, var(--soul) 0 30%, transparent 70%);
-  box-shadow: 0 0 22px 6px color-mix(in srgb, var(--soul) calc(var(--trail) * 45%), transparent);
-  filter: blur(2px);
-  opacity: var(--trail);
-}
-
 /* w trakcie: wynalazca świeci, pozostali przygasają */
 .invention-dialog--placing .invention-dialog__inventor[aria-pressed="true"] {
   box-shadow:
@@ -369,8 +329,8 @@
   opacity: 0.3;
 }
 
-/* pole czeka na duszę */
-.invention-dialog .invention-card__slot.invention-card__slot--awaiting {
+/* pole czeka na duszę (także na stole, gdy dokłada bot) */
+:is(.invention-dialog, .game-board) .invention-card__slot.invention-card__slot--awaiting {
   animation: invention-dialog-wait 0.35s ease-in-out infinite alternate;
 }
 
@@ -381,7 +341,7 @@
 }
 
 /* dusza doleciała: pole się wypełnia i rozbłyskuje */
-.invention-dialog .invention-card__slot.invention-card__slot--landed {
+:is(.invention-dialog, .game-board) .invention-card__slot.invention-card__slot--landed {
   background: var(--slot-color);
   border-style: solid;
   border-color: var(--slot-color);
@@ -418,8 +378,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .invention-dialog .invention-card__slot.invention-card__slot--awaiting,
-  .invention-dialog .invention-card__slot.invention-card__slot--landed {
+  :is(.invention-dialog, .game-board) .invention-card__slot.invention-card__slot--awaiting,
+  :is(.invention-dialog, .game-board) .invention-card__slot.invention-card__slot--landed {
     animation: none;
   }
 

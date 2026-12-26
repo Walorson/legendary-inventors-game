@@ -5,11 +5,13 @@ import SplashScreen from "./components/SplashScreen";
 import Game from "./components/Game";
 import InventionCard from "./components/InventionCard";
 import Invention from "./model/Invention";
+import { TUTORIAL, TUTORIAL_SETUP } from "./components/tutorialSteps";
 
 function App() {
     // "splash" (kliknij, aby wejść: odblokowuje dźwięk) → "menu" → "game"
     const [screen, setScreen] = useState("splash");
     // ustawienia rozgrywki z panelu tworzenia gry: { teams, bots, eras, botLevel, turnTime, enlightened, questCounts }
+    // albo { tutorial: true }: stały stół i przewodnik krok po kroku
     const [setup, setSetup] = useState(null);
 
     // numer rozgrywki: "Zagraj ponownie" zaczyna nową grę od zera
@@ -27,7 +29,7 @@ function App() {
         return (
             <Game
                 key={gameNumber}
-                {...setup}
+                {...(setup.tutorial ? { ...TUTORIAL_SETUP, tutorial: TUTORIAL } : setup)}
                 onReplay={() => setGameNumber((n) => n + 1)}
                 onExit={() => setScreen("menu")}
             />

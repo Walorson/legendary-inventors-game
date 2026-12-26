@@ -45,6 +45,12 @@
   --dark: #0a4326;
 }
 
+.points-token--turquoise {
+  --light: #c4fbff;
+  --metal: #1fa3b8;
+  --dark: #063a46;
+}
+
 .points-token--ruby {
   --light: #ffc2cf;
   --metal: #d43a5c;

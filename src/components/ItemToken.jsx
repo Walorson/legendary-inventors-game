@@ -65,6 +65,7 @@ export default function ItemToken({
   return (
     <Tag
       className={className}
+      data-item={item.type}
       title={onHover ? undefined : label}
       onPointerEnter={enter}
       onFocus={enter}

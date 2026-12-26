@@ -11,7 +11,7 @@
   --era-grey: #8b8073;
 
   position: relative;
-  min-height: 72px;
+  min-height: 56px;
   overflow: hidden;
   container-type: inline-size;
   /* ery po bokach wyłaniają się z cienia */

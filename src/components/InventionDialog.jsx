@@ -15,66 +15,18 @@ import {
 } from "./gameLogic";
 import { STATS } from "../data/stats";
 import { fitWindow } from "./fitWindow";
+import { SOUL_FLIGHT, SOUL_STAGGER, centerOf, launchSoul } from "./souls";
 import "./InventionDialog.css";
 
 import { quality } from "../images";
 import { SOUNDS, playEffect, playVoice } from "../sounds";
 
 // Czasy animacji wkładania klocków (ms)
-const SOUL_FLIGHT = 950; // lot jednej duszy
-const SOUL_STAGGER = 120; // odstęp między kolejnymi duszami
 const MIN_SHOW = 1900; // okno zostaje co najmniej tyle po kliknięciu
 const FADE_OUT = 800; // tyle samo co transition w .invention-dialog--closing
 
 const prefersReducedMotion = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-// Punkt na krzywej Béziera (start → łuk w górę → cel)
-const bezier = (a, c, b, t) => (1 - t) ** 2 * a + 2 * (1 - t) * t * c + t ** 2 * b;
-const easeInOut = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
-const centerOf = (element) => {
-  const rect = element.getBoundingClientRect();
-  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-};
-
-// Wypuszcza jedną duszę: świecącą kulę z ogonem z kilku blednących kopii
-function launchSoul(layer, from, to, color, delay, onLand) {
-  const control = {
-    x: (from.x + to.x) / 2 + (Math.random() - 0.5) * 160,
-    y: Math.min(from.y, to.y) - 90 - Math.random() * 90,
-  };
-  const steps = 16;
-  const frames = Array.from({ length: steps + 1 }, (_, i) => {
-    const t = easeInOut(i / steps);
-    const x = bezier(from.x, control.x, to.x, t);
-    const y = bezier(from.y, control.y, to.y, t);
-    const scale = 0.5 + Math.sin((i / steps) * Math.PI) * 0.8;
-    return {
-      transform: `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${scale})`,
-      opacity: i === 0 ? 0 : i === steps ? 0.2 : 1,
-    };
-  });
-
-  const TRAIL = 5;
-  for (let k = 0; k < TRAIL; k++) {
-    const soul = document.createElement("span");
-    soul.className = `invention-dialog__soul${k > 0 ? " invention-dialog__soul--trail" : ""}`;
-    soul.style.setProperty("--soul", color);
-    soul.style.setProperty("--trail", String(1 - k / TRAIL));
-    layer.appendChild(soul);
-
-    const animation = soul.animate(frames, {
-      duration: SOUL_FLIGHT,
-      delay: delay + k * 38,
-      easing: "linear",
-      fill: "both",
-    });
-    animation.onfinish = () => {
-      soul.remove();
-      if (k === 0) onLand();
-    };
-  }
-}
 
 // Co dany wynalazca włoży: same niezerowe statystyki
 function ContributionChips({ contribution }) {
@@ -276,6 +228,7 @@ export default function InventionDialog({ invention, player, players, onConfirm,
                   type="button"
                   key={inventor.id}
                   className="invention-dialog__inventor"
+                  data-inventor={inventor.id}
                   aria-pressed={inventor.id === selectedId}
                   disabled={inventor.asleep || size === 0 || isBusy}
                   data-own-sound
@@ -328,7 +281,7 @@ export default function InventionDialog({ invention, player, players, onConfirm,
       </div>
 
       {/* warstwa na lecące dusze, nad całym oknem */}
-      <div className="invention-dialog__souls" ref={layerRef} aria-hidden="true" />
+      <div className="souls" ref={layerRef} aria-hidden="true" />
     </div>
   );
 }

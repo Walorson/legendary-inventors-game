@@ -35,7 +35,7 @@
   width: 100%;
   height: 100vh;
   padding: var(--gap);
-  overflow: hidden;
+  overflow: clip; /* nie hidden: fokus potrafił przewinąć całą grę */
 
   color: var(--text);
   font-family: var(--font-body);
@@ -98,8 +98,9 @@
 .game__center {
   position: relative;
   display: grid;
-  grid-template-rows: 72px minmax(0, 1fr) clamp(112px, 16vh, 140px);
-  gap: var(--gap);
+  /* ery, powiadomienie (TurnNotice), stół, dół */
+  grid-template-rows: 56px 40px minmax(0, 1fr) clamp(112px, 16vh, 140px);
+  gap: calc(var(--gap) * 0.75);
   min-height: 0;
 }
 
@@ -239,18 +240,22 @@
   display: flex;
   flex: none;
   gap: 4px;
-  align-self: flex-start;
   padding: 4px;
   background: var(--panel);
   border-radius: 99px;
 }
 
+/* obie zakładki dzielą cały wiersz po połowie, żeby łatwo było trafić */
 .game-tabs__tab {
-  display: inline-flex;
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  height: 34px;
-  padding: 0 8px 0 16px;
+  min-width: 0;
+  height: 42px;
+  padding: 0 8px;
   color: var(--text-muted);
   font-family: var(--font-body);
   font-size: calc(15px * var(--font-scale, 1));
@@ -303,19 +308,50 @@
   min-height: 0;
 }
 
+/* bot ulepsza: pozostali szarzeją, a ulepszana statystyka dostaje spokojną ramkę */
+.game-opponent .game-inventors__slot {
+  transition: filter 0.3s, opacity 0.3s;
+}
+
+.game-inventors__slot--dimmed {
+  filter: grayscale(1) brightness(0.6);
+  opacity: 0.55;
+}
+
+.game-inventors__slot--upgrading[data-upgrade="electricity"] .stat[data-stat="electricity"],
+.game-inventors__slot--upgrading[data-upgrade="chemistry"] .stat[data-stat="chemistry"],
+.game-inventors__slot--upgrading[data-upgrade="mechanics"] .stat[data-stat="mechanics"],
+.game-inventors__slot--upgrading[data-upgrade="math"] .stat[data-stat="math"] {
+  border-color: #ffe08a;
+  box-shadow: 0 0 0 4px #ffe08a;
+}
+
+/* rozwinięcie karty nie powtarza animacji dawnych ulepszeń */
+.game-opponent .game-inventors__slot :is(.stat__value, .stat__arrow) {
+  animation: none;
+}
+
+/* nowa wartość pojawia się raz, w chwili ulepszenia */
+.game-opponent .game-inventors__slot--upgraded[data-upgrade="electricity"] [data-stat="electricity"] .stat__value,
+.game-opponent .game-inventors__slot--upgraded[data-upgrade="chemistry"] [data-stat="chemistry"] .stat__value,
+.game-opponent .game-inventors__slot--upgraded[data-upgrade="mechanics"] [data-stat="mechanics"] .stat__value,
+.game-opponent .game-inventors__slot--upgraded[data-upgrade="math"] [data-stat="math"] .stat__value {
+  animation: stat-value-pop 0.6s ease-out;
+}
+
+/* wypełnia resztę karty; gdy rzeczy jest więcej, przewija się sama lista */
 .game-stash--compact {
-  flex: none;
   gap: 8px;
 }
 
 .game-stash--compact .game-tabs {
-  align-self: center;
   background: var(--socket);
 }
 
 .game-stash--compact .game-tabs__tab {
-  height: 28px;
-  padding: 0 6px 0 12px;
+  height: 34px;
+  padding: 0 4px;
+  gap: 6px;
   font-size: calc(13px * var(--font-scale, 1));
 }
 
@@ -347,7 +383,6 @@
   justify-content: center;
   gap: 10px;
   margin-top: -8px;
-  max-height: 136px;
 }
 
 .game-collection__card {
@@ -386,12 +421,16 @@
 
 /* ---------- Pozostali gracze (lewa strona) ---------- */
 
+/* --closed-height: najmniej, ile zajmuje zwinięta karta; --open-height: rozwinięta;
+   --head-height: wiersz z nazwą, stały, żeby po rozwinięciu nic się nie przesuwało */
 .game-opponents {
   --name-size: 22px;
   --card-gap: 14px;
-  --card-pad: 14px;
-  --inner-gap: 12px;
-  --toggle-height: 32px;
+  --card-pad: 12px;
+  --inner-gap: 8px;
+  --head-height: 36px;
+  --closed-height: 100px;
+  --open-height: 330px;
   --token: 38px;
 
   display: flex;
@@ -408,18 +447,22 @@
 
 .game-opponents--roomy {
   --name-size: clamp(22px, 1.65vw, 30px);
-  --card-gap: 24px;
-  --card-pad: 22px;
-  --inner-gap: 22px;
-  --toggle-height: 40px;
+  --card-gap: 20px;
+  --card-pad: 18px;
+  --inner-gap: 14px;
+  --head-height: 44px;
+  --closed-height: 160px;
+  --open-height: 336px;
 }
 
 .game-opponents--tight {
-  --name-size: 18px;
-  --card-gap: 8px;
-  --card-pad: 8px 12px;
-  --inner-gap: 6px;
-  --toggle-height: 24px;
+  --name-size: 19px;
+  --card-gap: 10px;
+  --card-pad: 5px 12px;
+  --inner-gap: 4px;
+  --head-height: 32px;
+  --closed-height: 68px;
+  --open-height: 296px;
   --token: 32px;
 }
 
@@ -427,18 +470,27 @@
 .game-opponent {
   container: opponent / inline-size;
   display: flex;
-  flex: 1 1 0;
+  flex: 1 1 var(--closed-height);
   flex-direction: column;
   gap: var(--inner-gap);
-  justify-content: center;
-  min-height: min-content;
-  max-height: 300px;
+  min-height: var(--closed-height);
   padding: var(--card-pad);
+  overflow: hidden;
+  transition: flex-grow 0.35s ease, min-height 0.35s ease;
+}
+
+/* ktoś jest rozwinięty: zabiera wolne miejsce, a reszta płynnie się zwęża.
+   Przy dwóch kartach druga oddaje tylko tyle, ile brakuje do --open-height */
+.game-opponents--has-open:not(.game-opponents--roomy) .game-opponent:not(.game-opponent--open) {
+  flex-grow: 0;
 }
 
 .game-opponent--open {
-  flex-grow: 50;
-  max-height: 480px;
+  min-height: var(--open-height);
+}
+
+.game-opponent .game-player__header {
+  height: var(--head-height);
 }
 
 .game-opponent__details {
@@ -446,68 +498,73 @@
   flex: 1;
   flex-direction: column;
   gap: 10px;
-  min-height: 190px;
+  min-height: 0;
+  animation: game-panel-fade 0.35s ease-out;
 }
 
+/* podgląd: czterej w rzędzie, zawsze tej samej wielkości; resztę karty ma ekwipunek */
 .game-opponent__details > .game-inventors {
-  flex: 1;
-  gap: 8px;
+  flex: none;
+  grid-template: minmax(0, 1fr) / repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  aspect-ratio: 4.1;
+  max-height: 110px;
 }
 
 /* dół karty: podsumowanie i przycisk rozwijania */
 .game-opponent__footer {
-  display: flex;
-  flex: none;
-  /* gdy przycisk nie mieści się obok liczników, schodzi pod nie */
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 8px 10px;
-  min-width: 0;
+  display: contents;
 }
 
-.game-opponent:not(.game-opponent--open) .game-opponent__footer {
-  justify-content: flex-start;
-}
-
-/* ile patentów i przedmiotów ma gracz, jedno pod drugim */
+/* liczniki: dwie płytki wypełniające kartę */
 .game-summary {
   display: flex;
-  flex: none;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
+  flex: 1;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+.game-opponents--roomy .game-summary {
+  flex-direction: column;
+}
+
 .game-summary__stat {
-  display: inline-flex;
+  display: flex;
+  flex: 1 1 0;
+  gap: 8px;
   align-items: center;
-  gap: 6px;
-  height: calc(var(--toggle-height) - 6px);
-  padding: 0 11px 0 9px;
+  min-width: 0;
+  min-height: 0;
+  padding: 0 12px;
   color: var(--text-muted);
-  font-size: calc(13px * var(--font-scale, 1));
+  font-size: calc(14px * var(--font-scale, 1));
   line-height: 1;
-  white-space: nowrap;
   background: var(--socket);
-  border-radius: 99px;
+  border-radius: 12px;
+}
+
+.game-opponents--roomy .game-summary__stat {
+  gap: 12px;
+  padding: 0 18px;
+  font-size: calc(17px * var(--font-scale, 1));
 }
 
 .game-summary__count {
   color: var(--text);
   font-family: var(--font-display);
-  font-size: calc(16px * var(--font-scale, 1));
+  font-size: 1.3em;
   font-weight: 700;
 }
 
 .game-summary__icon {
   flex: none;
+  box-sizing: border-box;
 }
 
-/* miniaturowa złota plakietka */
 .game-summary__stat--patents .game-summary__icon {
   width: 18px;
   height: 12px;
@@ -525,38 +582,63 @@
 }
 
 /* wąska karta albo ciasny układ: same liczby, pełny opis w podpowiedzi */
-.game-opponents--tight .game-summary__label,
-.game-opponents--squeezed .game-summary__label {
+/* obok siebie mieszczą się tylko ikony z liczbą */
+.game-opponents:not(.game-opponents--roomy) .game-summary__label {
   display: none;
 }
 
-@container opponent (max-width: 150px) {
-  .game-summary__label {
-    display: none;
-  }
+/* Rozwiń/Zwiń: cała prawa ćwiartka zwiniętej karty, a w rozwiniętej jej górny róg.
+   Napis stoi zawsze w tym samym miejscu, na wysokości nazwy gracza */
+.game-opponent {
+  padding-right: 14px;
 }
 
+/* odstęp od przycisku, taki sam w zwiniętej i rozwiniętej karcie */
+.game-opponent .game-player__header,
+.game-summary {
+  margin-right: calc(25% + 4px);
+}
 
 .game-opponent__toggle {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  align-self: center;
+  --row: calc(var(--head-height) + var(--row-pad));
+  --row-pad: 24px;
+
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  align-items: flex-start;
   justify-content: center;
-  gap: 10px;
-  min-width: 46%;
-  height: var(--toggle-height);
-  padding: 0 14px;
+  gap: 8px;
+  width: 25%;
+  height: 100%;
+  padding: 0 4px;
   color: var(--text);
   font-family: var(--font-body);
   font-size: calc(14px * var(--font-scale, 1));
   font-weight: 500;
-  line-height: 1;
+  line-height: var(--row);
   background: var(--plate);
   border: 0;
-  border-radius: 99px;
+  border-left: 1px solid var(--line);
+  border-radius: 0 var(--radius) var(--radius) 0;
   cursor: pointer;
   transition: background-color 0.15s;
+}
+
+.game-opponents--roomy .game-opponent__toggle {
+  --row-pad: 36px;
+}
+
+.game-opponents--tight .game-opponent__toggle {
+  --row-pad: 10px;
+}
+
+.game-opponent--open .game-opponent__toggle {
+  /* trochę niższy, żeby nie zachodził na portrety; napis zostaje na miejscu */
+  height: calc(var(--row) - 8px);
+  border-bottom: 1px solid var(--line);
+  border-radius: 0 var(--radius) 0 var(--radius);
 }
 
 .game-opponent__toggle:hover {
@@ -565,63 +647,30 @@
 
 .game-opponent__toggle:focus-visible {
   outline: 2px solid var(--lamp);
-  outline-offset: 2px;
+  outline-offset: -3px;
 }
 
 .game-opponent__toggle::after {
   content: "";
+  flex: none;
   width: 7px;
   height: 7px;
+  margin-top: calc(var(--row) / 2 - 5px);
   border-right: 2px solid var(--brass);
   border-bottom: 2px solid var(--brass);
   transform: translateY(-2px) rotate(45deg);
+  transition: transform 0.25s;
 }
 
 .game-opponent__toggle[aria-expanded="true"]::after {
   transform: translateY(2px) rotate(-135deg);
 }
 
-/* zwinięta karta: przycisk to cała prawa ćwiartka, od góry do dołu, żeby łatwo było trafić */
-.game-opponent:not(.game-opponent--open) {
-  padding-right: calc(25% + 10px);
-}
-
-.game-opponent:not(.game-opponent--open) .game-opponent__toggle {
-  position: absolute;
-  inset: 0 0 0 auto;
-  flex-direction: column;
-  align-self: stretch;
-  width: 25%;
-  min-width: 0;
-  height: auto;
-  padding: 0 4px;
-  border-left: 1px solid var(--line);
-  border-radius: 0 var(--radius) var(--radius) 0;
-}
-
-/* rozwinięta karta: "Zwiń" w prawym górnym rogu, tam gdzie było "Rozwiń" */
-.game-opponent--open .game-opponent__footer {
-  display: contents;
-}
-
-.game-opponent--open .game-player__header {
-  /* do krawędzi przycisku zostaje tyle samo, ile odstępu za nazwą */
-  padding-right: calc(25% + 3px);
-  /* nagłówek sięga pod przycisk, więc wynalazcy zaczynają się dopiero niżej */
-  min-height: 42px;
-}
-
-.game-opponent--open .game-opponent__toggle {
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 25%;
-  min-width: 0;
-  height: 48px;
-  padding: 0 4px;
-  border: solid var(--line);
-  border-width: 0 0 1px 1px;
-  border-radius: 0 var(--radius) 0 var(--radius);
+/* wąska karta: sama strzałka */
+@container opponent (max-width: 235px) {
+  .game-opponent__toggle-text {
+    display: none;
+  }
 }
 
 /* pula punktów zwycięstwa przy prawej krawędzi nagłówka */
@@ -695,32 +744,6 @@
   }
 }
 
-/* ktoś jest rozwinięty, a graczy jest dużo: reszta w dwóch niskich wierszach,
-   liczniki obok siebie */
-.game-opponents--squeezed {
-  --card-gap: 6px;
-  --name-size: 18px;
-}
-
-.game-opponents--squeezed .game-opponent:not(.game-opponent--open) {
-  flex: 1 1 auto;
-  max-height: 116px;
-  gap: 4px;
-  padding: 6px calc(25% + 8px) 6px 14px;
-}
-
-.game-opponents--squeezed .game-summary {
-  flex-direction: row;
-}
-
-.game-opponents--squeezed .game-opponent:not(.game-opponent--open) .game-summary__stat {
-  height: 28px;
-}
-
-.game-opponents--squeezed .game-opponent:not(.game-opponent--open) .game-opponent__toggle-text {
-  display: none;
-}
-
 /* ---------- Wynalazcy ---------- */
 
 .game-inventors {
@@ -757,7 +780,6 @@
 .game-stash--compact .game-equipment {
   justify-content: center;
   margin-top: -8px;
-  max-height: calc(var(--token) * 2.6 + 24px);
 }
 
 /* mosiężna moneta z dwiema stronami */
@@ -1134,35 +1156,9 @@ button.game-board__slot:focus-visible .game-board__rewards {
 button.game-board__slot--bot {
   z-index: 2;
   box-shadow:
-    0 0 0 3px var(--player),
-    0 0 30px color-mix(in srgb, var(--player) 60%, transparent);
-  transform: scale(1.05);
-}
-
-/* zapowiedź ruchu bota, nad stołem */
-.game-bot {
-  position: absolute;
-  z-index: 3;
-  bottom: 10px;
-  left: 50%;
-  width: max-content;
-  max-width: calc(100% - 24px);
-  margin: 0;
-  padding: 9px 20px;
-  color: var(--text);
-  font-size: calc(16px * var(--font-scale, 1));
-  line-height: 1.2;
-  text-align: center;
-  background: rgba(14, 11, 9, 0.92);
-  border: 1px solid var(--player);
-  border-radius: 99px;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.6);
-  translate: -50% 0;
-  pointer-events: none;
-}
-
-.game-bot strong {
-  color: var(--player);
+    0 0 0 2px var(--player),
+    0 0 14px color-mix(in srgb, var(--player) 35%, transparent);
+  transform: scale(1.03);
 }
 
 /* miejsce po ukończonym wynalazku */
@@ -1175,7 +1171,7 @@ button.game-board__slot--bot {
 
 .game-discard {
   /* w tym samym rzędzie po prawej stoi gramofon (Gramophone.css) */
-  grid-row: 3;
+  grid-row: 4;
   grid-column: 1;
   display: flex;
   flex-direction: column;
@@ -1257,7 +1253,7 @@ button.game-board__slot--bot {
 @media (max-width: 1200px) {
   .game-me .game-tabs__tab {
     gap: 4px;
-    padding: 0 4px 0 8px;
+    padding: 0 4px;
     font-size: calc(14px * var(--font-scale, 1));
   }
 }
@@ -1274,7 +1270,7 @@ button.game-board__slot--bot {
   .game__center {
     grid-column: 1 / -1;
     grid-row: 1;
-    grid-template-rows: auto 480px 130px;
+    grid-template-rows: auto 40px 480px 130px;
   }
 
   .game-me {
@@ -1289,7 +1285,7 @@ button.game-board__slot--bot {
 
   .game-opponent__details {
     flex: none;
-    height: 320px;
+    height: 270px;
   }
 }
 
@@ -1568,7 +1564,11 @@ body.is-dragging-item * {
   }
 }
 
+/* na rogu zakładki, żeby nie rozpychać napisu */
 .game-tabs__new {
+  position: absolute;
+  top: -7px;
+  right: 8px;
   padding: 1px 7px;
   color: var(--ink);
   font-size: calc(12px * var(--font-scale, 1));
@@ -2101,23 +2101,31 @@ body.is-dragging-item * {
   bottom: 14px;
 }
 
-/* rozwinięta karta: mały, w przerwie między czterema portretami */
+/* rozwinięta karta: mały, pod rzędem portretów, w przerwie nad zakładkami */
 .game-inventors__leonardo {
   position: absolute;
-  top: 50%;
+  top: 100%;
   left: 50%;
   z-index: 5;
   display: flex;
   pointer-events: none;
   translate: -50% -50%;
-  scale: 0.65;
+  scale: 0.6;
 }
 
-/* ściśnięta karta: mniejszy, żeby nie zasłaniał liczników */
-.game-opponents--squeezed .game-opponent:not(.game-opponent--open) .game-player__leonardo {
+/* niskie karty: mniejszy, żeby nie zasłaniał liczników */
+.game-opponents:not(.game-opponents--roomy) .game-opponent:not(.game-opponent--open) .game-player__leonardo {
   bottom: 4px;
   scale: 0.75;
   transform-origin: bottom right;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-opponent,
+  .game-opponent__details {
+    transition: none;
+    animation: none;
+  }
 }
 
 /* ---------- Kilka osób przy ekranie: panel po prawej zmienia się co turę ---------- */

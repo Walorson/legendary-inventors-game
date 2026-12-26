@@ -471,6 +471,22 @@
   font-size: 0.7em;
 }
 
+/* znaczek przy ukończonym tutorialu */
+.main-menu__done {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-left: auto;
+  color: #9fd67a;
+  font-size: 0.62em;
+  letter-spacing: 0.06em;
+}
+
+.main-menu__done::before {
+  content: "✓" / "";
+  font-size: 1.5em;
+}
+
 /* najważniejszy przycisk: świeci jak żarówka */
 .main-menu__button--primary {
   color: #1a1206;

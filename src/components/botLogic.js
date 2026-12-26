@@ -36,10 +36,11 @@ import {
   upgradableStats,
   wakeAll,
 } from "./gameLogic";
+import { t } from "../i18n";
 
 export const BOT_LEVELS = [
-  { value: "easy", label: "Łatwy" },
-  { value: "hard", label: "Trudny" },
+  { value: "easy", get label() { return t("Łatwy"); } },
+  { value: "hard", get label() { return t("Trudny"); } },
 ];
 
 // Jak często (0–1) łatwy bot popełnia dany błąd

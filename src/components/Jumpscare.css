@@ -246,7 +246,7 @@
   display: block;
   padding: 0 0.25em;
   color: #fff;
-  font-family: "VT323", "Courier New", monospace;
+  font-family: "VT323", var(--lang-mono), "Courier New", monospace;
   font-size: clamp(90px, 17vw, 300px);
   line-height: 0.85;
   letter-spacing: 0.06em;

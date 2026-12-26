@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import PatentCard from "./PatentCard";
 import { eraLabel, inventionTitle } from "./gameLogic";
+import { inventorName, t } from "../i18n";
 import "./PatentPreview.css";
 
 const START = { x: -6, y: -18 };
@@ -87,7 +88,11 @@ export default function PatentPreview({ invention, onClose }) {
         className="patent-preview__dialog"
         role="dialog"
         aria-modal="true"
-        aria-label={`Patent: ${inventionTitle(invention)}, epoka ${eraLabel(invention.era)}, wynaleziono przez ${invention.inventedBy ?? invention.patentedBy}`}
+        aria-label={t("Patent: {title}, epoka {era}, wynaleziono przez {name}", {
+          title: inventionTitle(invention),
+          era: eraLabel(invention.era),
+          name: inventorName(invention.inventedBy ?? invention.patentedBy ?? "?"),
+        })}
       >
         <button
           type="button"
@@ -95,13 +100,13 @@ export default function PatentPreview({ invention, onClose }) {
           ref={closeRef}
           onClick={onClose}
         >
-          Zamknij
+          {t("Zamknij")}
         </button>
 
         <div
           className={`patent-preview__stage ${isDragging ? "is-dragging" : ""}`}
           tabIndex={0}
-          aria-label="Obracanie karty: strzałki obracają, Enter prostuje"
+          aria-label={t("Obracanie karty: strzałki obracają, Enter prostuje")}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
@@ -122,7 +127,7 @@ export default function PatentPreview({ invention, onClose }) {
         </div>
 
         <p className="patent-preview__hint">
-          Przeciągnij, aby obrócić · dwuklik prostuje kartę
+          {t("Przeciągnij, aby obrócić · dwuklik prostuje kartę")}
         </p>
       </div>
     </div>

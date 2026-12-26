@@ -352,3 +352,11 @@
     transition: none;
   }
 }
+
+/* telefon: najdłuższe nazwy epok mieszczą się na portrecie */
+@media (max-width: 480px) {
+  .bios__era {
+    padding: 3px 4px;
+    letter-spacing: 0;
+  }
+}

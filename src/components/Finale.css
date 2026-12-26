@@ -107,13 +107,17 @@
 }
 
 .finale__name {
+  display: -webkit-box;
   overflow: hidden;
   color: var(--player);
   font-family: var(--font-display);
   font-size: calc(24px * var(--font-scale, 1));
   font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.1;
+  /* długi pseudonim w dwóch wierszach */
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .finale__track {
@@ -411,5 +415,25 @@
   .finale * {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* telefon: węższe kolumny i mniejszy koń, żeby nie wjeżdżał na wynik */
+@media (max-width: 600px) {
+  .finale__row {
+    grid-template-columns: 84px minmax(0, 1fr) 40px;
+    gap: 8px;
+  }
+
+  .finale__name {
+    font-size: calc(18px * var(--font-scale, 1));
+  }
+
+  .finale__track {
+    margin-right: 92px;
+  }
+
+  .finale__track .map-horse {
+    width: 52px;
   }
 }

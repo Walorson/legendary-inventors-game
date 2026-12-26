@@ -9,6 +9,8 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
+  /* na wąskim ekranie .game wyrównuje do lewej */
+  align-items: stretch;
   min-height: 0;
   padding: 16px clamp(20px, 2.4vw, 44px);
   overflow-y: auto;
@@ -379,5 +381,31 @@
   .end-chart__line,
   .end-chart__bar {
     animation: none;
+  }
+}
+
+/* wąski ekran: przyciski pod tytułem, a tabela przewija się w bok zamiast się ściskać */
+@media (max-width: 900px) {
+  .end-screen__header {
+    flex-wrap: wrap;
+  }
+
+  .end-screen__actions {
+    flex: 1 1 100%;
+    margin: 0;
+  }
+
+  .end-screen__actions button {
+    flex: 1 1 0;
+    padding: 12px 10px;
+  }
+
+  .end-screen__panel:has(.end-screen__table) {
+    flex: none;
+    overflow-x: auto;
+  }
+
+  .end-screen__table {
+    width: 1000px;
   }
 }

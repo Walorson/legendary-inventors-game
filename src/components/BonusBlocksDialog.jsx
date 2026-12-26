@@ -6,6 +6,7 @@ import { BONUS_BLOCKS, emptySlots, inventionTitle } from "./gameLogic";
 import { fitWindow } from "./fitWindow";
 import "./BonusBlocksDialog.css";
 import { SOUNDS, playEffect } from "../sounds";
+import { t } from "../i18n";
 
 // Żeton "Dwa dowolne punkty wynalazku" upuszczony na wynalazek:
 // gracz klika do dwóch wolnych pól (dowolne statystyki). Tura się nie kończy.
@@ -69,7 +70,7 @@ export default function BonusBlocksDialog({ invention, item, player, players, on
             <ItemToken item={item} as="span" />
           </span>
           <div>
-            <p className="bonus-dialog__kicker">Dwa dowolne punkty wynalazku</p>
+            <p className="bonus-dialog__kicker">{t("Dwa dowolne punkty wynalazku")}</p>
             <h2 className="bonus-dialog__title" id="bonus-dialog-title">
               {inventionTitle(invention)}
             </h2>
@@ -77,8 +78,10 @@ export default function BonusBlocksDialog({ invention, item, player, players, on
         </header>
 
         <p className="bonus-dialog__hint">
-          Kliknij do {BONUS_BLOCKS} świecących pól, w dowolnych statystykach. Kliknięcie
-          wybranego klocka cofa wybór. Tura się nie kończy.
+          {t(
+            "Kliknij do {count} świecących pól, w dowolnych statystykach. Kliknięcie wybranego klocka cofa wybór. Tura się nie kończy.",
+            { count: BONUS_BLOCKS }
+          )}
         </p>
 
         <div className="bonus-dialog__card">
@@ -87,7 +90,7 @@ export default function BonusBlocksDialog({ invention, item, player, players, on
           </FitBox>
         </div>
 
-        <div className="bonus-dialog__blocks" aria-label={`Wybrano ${chosen} z ${BONUS_BLOCKS}`}>
+        <div className="bonus-dialog__blocks" aria-label={t("Wybrano {count} z {total}", { count: chosen, total: BONUS_BLOCKS })}>
           {Array.from({ length: BONUS_BLOCKS }, (_, i) => (
             <span
               key={i}
@@ -104,12 +107,12 @@ export default function BonusBlocksDialog({ invention, item, player, players, on
           className="bonus-dialog__warning"
           style={{ visibility: chosen === 1 ? "visible" : "hidden" }}
         >
-          Drugi klocek przepadnie, jeśli go nie dołożysz.
+          {t("Drugi klocek przepadnie, jeśli go nie dołożysz.")}
         </p>
 
         <footer className="bonus-dialog__footer">
           <button type="button" className="bonus-dialog__button" onClick={onCancel}>
-            Anuluj
+            {t("Anuluj")}
           </button>
           <button
             type="button"
@@ -121,7 +124,7 @@ export default function BonusBlocksDialog({ invention, item, player, players, on
               onConfirm(selected);
             }}
           >
-            {chosen === 0 ? "Wybierz pola" : `Dołóż klocki (${chosen})`}
+            {chosen === 0 ? t("Wybierz pola") : t("Dołóż klocki ({count})", { count: chosen })}
           </button>
         </footer>
       </div>

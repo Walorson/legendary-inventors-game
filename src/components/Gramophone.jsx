@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { setSetting, useSettings } from "../settings";
+import { t } from "../i18n";
 import "./Gramophone.css";
 
 // Tuba od przodu: płatki dookoła środka (cx, cy)
@@ -122,7 +123,7 @@ function Progress({ music }) {
     <div
       className="gramophone__progress"
       role="progressbar"
-      aria-label="Postęp utworu"
+      aria-label={t("Postęp utworu")}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(percent)}
@@ -182,8 +183,8 @@ function Volume() {
   return (
     <div className="gramophone__volume" ref={ref}>
       <Key
-        aria-label="Głośność muzyki"
-        title="Głośność muzyki"
+        aria-label={t("Głośność muzyki")}
+        title={t("Głośność muzyki")}
         aria-expanded={open}
         onClick={() => setOpen((current) => !current)}
       >
@@ -202,7 +203,7 @@ function Volume() {
             max="100"
             value={volume}
             autoFocus
-            aria-label="Głośność muzyki"
+            aria-label={t("Głośność muzyki")}
             style={{ "--level": `${volume}%` }}
             onChange={(event) => setSetting("volume", Number(event.target.value))}
           />
@@ -240,22 +241,22 @@ export default function Gramophone({ music }) {
   };
 
   return (
-    <section className={`gramophone ${volume > 0 ? "gramophone--playing" : ""}`} aria-label="Gramofon">
+    <section className={`gramophone ${volume > 0 ? "gramophone--playing" : ""}`} aria-label={t("Gramofon")}>
       {!hornHidden && <Picture />}
       <div className="gramophone__box">
         <Display title={title} music={music} />
         <div className="gramophone__keys">
-          <Key aria-label="Poprzedni utwór" title="Poprzedni utwór" disabled={!open} onClick={music.previous}>
+          <Key aria-label={t("Poprzedni utwór")} title={t("Poprzedni utwór")} disabled={!open} onClick={music.previous}>
             <path d="M17 5v14L7 12z" />
           </Key>
           <Volume />
-          <Key aria-label="Następny utwór" title="Następny utwór" disabled={!open} onClick={music.next}>
+          <Key aria-label={t("Następny utwór")} title={t("Następny utwór")} disabled={!open} onClick={music.next}>
             <path d="M7 5v14l10-7z" />
           </Key>
           <Key
             className="gramophone__key--horn"
-            aria-label={hornHidden ? "Pokaż gramofon" : "Schowaj gramofon"}
-            title={hornHidden ? "Pokaż gramofon" : "Schowaj gramofon"}
+            aria-label={hornHidden ? t("Pokaż gramofon") : t("Schowaj gramofon")}
+            title={hornHidden ? t("Pokaż gramofon") : t("Schowaj gramofon")}
             onClick={toggleHorn}
           >
             <path className="gramophone__stroke" d={hornHidden ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6"} />

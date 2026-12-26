@@ -3,11 +3,14 @@ import "./App.css";
 import MainMenu from "./components/MainMenu";
 import SplashScreen from "./components/SplashScreen";
 import Game from "./components/Game";
+import { useSettings } from "./settings";
 import InventionCard from "./components/InventionCard";
 import Invention from "./model/Invention";
 import { TUTORIAL, TUTORIAL_SETUP } from "./components/tutorialSteps";
 
 function App() {
+    // zmiana języka w opcjach rysuje od nowa całą aplikację
+    useSettings();
     // "splash" (kliknij, aby wejść: odblokowuje dźwięk) → "menu" → "game"
     const [screen, setScreen] = useState("splash");
     // ustawienia rozgrywki z panelu tworzenia gry: { teams, bots, eras, botLevel, turnTime, enlightened, questCounts }

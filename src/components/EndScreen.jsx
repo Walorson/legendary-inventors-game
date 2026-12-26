@@ -4,14 +4,15 @@ import WorldMap, { CompassRose } from "./WorldMap";
 import { eraLabel } from "./gameLogic";
 import { inkOf } from "../data/playerColors";
 import { POINT_KINDS, gainedIn, rowOf } from "./gameStats";
+import { t } from "../i18n";
 import "./EndScreen.css";
 
 // Kolumny tabeli za punktami: co gracz zrobił w całej grze
 const DEEDS = [
-  { key: "patents", label: "Patenty" },
-  { key: "finished", label: "Dokończone wynalazki" },
-  { key: "blocks", label: "Włożone klocki" },
-  { key: "items", label: "Użyte żetony" },
+  { key: "patents", get label() { return t("Patenty"); } },
+  { key: "finished", get label() { return t("Dokończone wynalazki"); } },
+  { key: "blocks", get label() { return t("Włożone klocki"); } },
+  { key: "items", get label() { return t("Użyte żetony"); } },
 ];
 
 // Ekran końcowy: klasyfikacja ze statystykami i wykresy z kolejnych er.
@@ -32,7 +33,7 @@ export default function EndScreen({ players, rounds, startPoints, onReplay, onEx
     players.map(({ id, name, color }) => ({ id, name, color: inkOf(color), values: valuesOf(id) }));
 
   const columns = [
-    { key: "total", label: "Punkty", strong: true, valueOf: (row) => row.points.total },
+    { key: "total", label: t("Punkty"), strong: true, valueOf: (row) => row.points.total },
     ...POINT_KINDS.map(({ key, short }) => ({ key, label: short, valueOf: (row) => row.points[key] })),
     ...DEEDS.map(({ key, label }) => ({ key, label, valueOf: (row) => row[key] })),
   ];
@@ -44,28 +45,29 @@ export default function EndScreen({ players, rounds, startPoints, onReplay, onEx
       <header className="end-screen__header">
         <CompassRose className="end-screen__rose" />
         <div className="end-screen__heading">
-          <h1 className="end-screen__title">Podsumowanie gry</h1>
+          <h1 className="end-screen__title">{t("Podsumowanie gry")}</h1>
           <p className="end-screen__winner">
-            {winners.length > 1 ? "Remis: " : "Zwycięzca: "}
+            {winners.length > 1 ? t("Remis:") : t("Zwycięzca:")}
+            {" "}
             {winners.map(({ name }) => name).join(", ")}
           </p>
         </div>
         <div className="end-screen__actions">
           <button type="button" onClick={onExit}>
-            Menu główne
+            {t("Menu główne")}
           </button>
           <button type="button" className="end-screen__primary" onClick={onReplay} autoFocus>
-            Zagraj ponownie
+            {t("Zagraj ponownie")}
           </button>
         </div>
       </header>
 
-      <section className="end-screen__panel map-sheet" aria-label="Porównanie graczy">
+      <section className="end-screen__panel map-sheet" aria-label={t("Porównanie graczy")}>
         <table className="end-screen__table">
           <thead>
             <tr>
-              <th scope="col">Miejsce</th>
-              <th scope="col">Gracz</th>
+              <th scope="col">{t("Miejsce")}</th>
+              <th scope="col">{t("Gracz")}</th>
               {columns.map(({ key, label }) => (
                 <th scope="col" key={key}>
                   {label}
@@ -90,7 +92,7 @@ export default function EndScreen({ players, rounds, startPoints, onReplay, onEx
                       className={[strong && "end-screen__total", isBest && "end-screen__best"]
                         .filter(Boolean)
                         .join(" ")}
-                      title={isBest ? "Najlepszy wynik" : undefined}
+                      title={isBest ? t("Najlepszy wynik") : undefined}
                     >
                       {value}
                     </td>
@@ -104,15 +106,15 @@ export default function EndScreen({ players, rounds, startPoints, onReplay, onEx
 
       <div className="end-screen__charts">
         <section className="end-screen__panel map-sheet end-chart">
-          <h2>Punkty po każdej erze</h2>
+          <h2>{t("Punkty po każdej erze")}</h2>
           <PointsChart
-            columns={["Start", ...eras]}
+            columns={[t("Start"), ...eras]}
             series={seriesOf((id) => [startPoints[id], ...rounds.map((round) => rowOf(round, id).points.total)])}
           />
         </section>
 
         <section className="end-screen__panel map-sheet end-chart">
-          <h2>Miejsce po każdej erze</h2>
+          <h2>{t("Miejsce po każdej erze")}</h2>
           <PlacesChart
             columns={eras}
             series={seriesOf((id) => rounds.map((round) => rowOf(round, id).place))}
@@ -121,7 +123,7 @@ export default function EndScreen({ players, rounds, startPoints, onReplay, onEx
 
         <section className="end-screen__panel map-sheet end-chart">
           <h2>
-            <label htmlFor="end-deed">W każdej erze:</label>
+            <label htmlFor="end-deed">{t("W każdej erze:")}</label>
             <select id="end-deed" value={deed} onChange={(event) => setDeed(event.target.value)}>
               {DEEDS.map(({ key, label }) => (
                 <option value={key} key={key}>
@@ -138,7 +140,7 @@ export default function EndScreen({ players, rounds, startPoints, onReplay, onEx
         </section>
       </div>
 
-      <ul className="end-screen__legend map-sheet" aria-label="Kolory graczy na wykresach">
+      <ul className="end-screen__legend map-sheet" aria-label={t("Kolory graczy na wykresach")}>
         {players.map(({ id, name, color }) => (
           <li key={id} style={{ "--player": inkOf(color) }}>
             <span className="end-screen__key" />

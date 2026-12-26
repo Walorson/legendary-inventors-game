@@ -13,11 +13,11 @@
   --text: #f1ece2;
   --text-muted: #9ca3ad;
 
-  --font-display: "Poltawski Nowy", Georgia, serif;
-  --font-body: "Barlow", "Segoe UI", Arial, sans-serif;
+  --font-display: "Poltawski Nowy", var(--lang-display), Georgia, serif;
+  --font-body: "Barlow", var(--lang-body), "Segoe UI", Arial, sans-serif;
   /* kamerowa (tytuł, napisy kamery) i cyfrowa (przyciski) */
-  --font-osd: "VT323", "Courier New", monospace;
-  --font-digital: "Share Tech Mono", "Consolas", monospace;
+  --font-osd: "VT323", var(--lang-mono), "Courier New", monospace;
+  --font-digital: "Share Tech Mono", var(--lang-mono), "Consolas", monospace;
 
   --cog: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cpath d='M181 87L199 91L199 109L181 113L177 129L190 142L181 157L164 152L152 164L157 181L142 190L129 177L113 181L109 199L91 199L87 181L71 177L58 190L43 181L48 164L36 152L19 157L10 142L23 129L19 113L1 109L1 91L19 87L23 71L10 58L19 43L36 48L48 36L43 19L58 10L71 23L87 19L91 1L109 1L113 19L129 23L142 10L157 19L152 36L164 48L181 43L190 58L177 71z'/%3E%3C/svg%3E");
 
@@ -246,35 +246,6 @@
 
 .main-menu__osd > span {
   position: absolute;
-}
-
-.main-menu__osd-rec {
-  top: 0;
-  left: 0;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.main-menu__osd-rec::before {
-  content: "";
-  width: 0.55em;
-  height: 0.55em;
-  background: #ff3b3b;
-  border-radius: 50%;
-  box-shadow: 0 0 10px #ff3b3b;
-  animation: main-menu-blink 1s steps(1) infinite;
-}
-
-@keyframes main-menu-blink {
-  50% {
-    opacity: 0;
-  }
-}
-
-.main-menu__osd-cam {
-  top: 0;
-  right: 64px;
 }
 
 .main-menu__osd-time {
@@ -643,6 +614,76 @@
   outline-offset: 1px;
 }
 
+/* siedem języków: dwa rzędy; krój systemowy, bo każda nazwa jest w swoim alfabecie */
+.main-menu__languages .main-menu__choice-options {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.main-menu__languages .main-menu__choice-options button {
+  padding: 7px 0;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-size: 12.5px;
+}
+
+/* ukraiński krój cyfrowy jest szeroki, wąskie przyciski dostają zwężony */
+:lang(uk) .main-menu__choice-options button {
+  padding: 7px 0;
+  font-family: var(--lang-body), sans-serif;
+}
+
+/* ---------- Pseudonim ---------- */
+
+.main-menu__nickname {
+  display: grid;
+  gap: 6px;
+  padding: 6px 0;
+}
+
+.main-menu__nickname-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+.main-menu__nickname :is(input, button) {
+  box-sizing: border-box;
+  height: 36px;
+  padding: 0 12px;
+  color: var(--text);
+  font-family: var(--font-digital);
+  font-size: calc(15px * var(--font-scale, 1));
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+}
+
+.main-menu__nickname input {
+  width: 100%;
+  min-width: 0;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.main-menu__nickname input::placeholder {
+  color: var(--text-muted);
+}
+
+.main-menu__nickname button {
+  color: var(--amber);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.main-menu__nickname button:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.main-menu__nickname :is(input, button):focus-visible {
+  outline: 2px solid var(--spark);
+  outline-offset: 1px;
+}
+
 /* szerszy panel tworzenia gry */
 .main-menu__content--wide {
   width: min(100%, 640px);
@@ -654,7 +695,7 @@
 
 /* ---------- Okno na cały ekran: opcje i życiorysy ---------- */
 
-/* przyciemnia tło menu; nad i pod treścią zostają napisy kamery */
+/* przyciemnia tło menu; pod treścią zostaje data z kamery */
 .menu-screen {
   position: absolute;
   z-index: 2;
@@ -697,9 +738,10 @@
   flex-direction: column;
   align-self: start;
   gap: 16px;
+  box-sizing: border-box;
   max-height: 100%;
   padding: 18px 24px;
-  overflow-y: auto;
+  overflow: hidden;
   background: var(--panel);
   border: 1px solid rgba(255, 255, 255, 0.07);
   border-radius: 18px;
@@ -725,9 +767,19 @@
   height: 18px;
 }
 
+/* przewijają się tylko opcje, przyciski pod nimi widać zawsze */
 .main-menu__options {
   display: grid;
+  flex: 0 1 auto;
+  grid-auto-rows: max-content;
   gap: clamp(4px, 1.6vh, 18px);
+  min-height: 0;
+  margin-right: -14px;
+  padding: 2px 14px 2px 2px;
+  overflow-y: auto;
+  outline: none;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.3) transparent;
 }
 
 @media (max-width: 800px) {
@@ -752,7 +804,7 @@
     padding: 8px 20px;
   }
 
-  .main-menu__settings-panel :is(.main-menu__slider, .main-menu__choice, .main-menu__switch) {
+  .main-menu__settings-panel :is(.main-menu__slider, .main-menu__choice, .main-menu__switch, .main-menu__nickname) {
     padding: 2px 0;
   }
 
@@ -1033,10 +1085,6 @@
   .main-menu__scene::after {
     background: linear-gradient(0deg, rgba(5, 7, 10, 0.92) 0%, rgba(5, 7, 10, 0.6) 55%, rgba(5, 7, 10, 0.2) 100%);
   }
-
-  .main-menu__osd-cam {
-    display: none;
-  }
 }
 
 @media (max-height: 620px) {
@@ -1073,8 +1121,7 @@
   .main-menu__letter,
   .main-menu__panel,
   .main-menu__tv::before,
-  .main-menu__tv::after,
-  .main-menu__osd-rec::before {
+  .main-menu__tv::after {
     animation: none;
   }
 }
@@ -1082,11 +1129,19 @@
 
 /* menu to nie tekst do kopiowania: kursor nie zaznacza napisów ani nie przeciąga obrazków */
 .main-menu,
-.main-menu * {
+.main-menu :not(input) {
   -webkit-user-select: none;
   user-select: none;
 }
 
 .main-menu img {
   -webkit-user-drag: none;
+}
+
+/* długie nagłówki (np. ukraińskie) na telefonie */
+@media (max-width: 480px) {
+  .menu-screen__heading {
+    font-size: calc(36px * var(--font-scale, 1));
+    letter-spacing: 0;
+  }
 }

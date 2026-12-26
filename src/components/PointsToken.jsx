@@ -1,3 +1,5 @@
+import { t } from "../i18n";
+
 import "./PointsToken.css";
 
 // Kolor żetonu według wartości: 1–6 to wynalazki z kolejnych er, 6, 12 i 18 to nagrody za zadania wynalazców
@@ -16,7 +18,7 @@ const METALS = [
 // Zębaty brzeg odróżnia go od okrągłych żetonów, których się używa.
 // Wielkość: zmienna CSS --points-size.
 // label: za co są te punkty (podpowiedź po najechaniu)
-export default function PointsToken({ points, label = "Punkty zwycięstwa" }) {
+export default function PointsToken({ points, label = t("Punkty zwycięstwa") }) {
   const metal = METALS.find(({ from }) => points >= from)?.name ?? "bronze";
   return (
     <span

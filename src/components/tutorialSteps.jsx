@@ -9,6 +9,7 @@ import coffeeIcon from "../assets/items/coffee.svg";
 import anyPointsIcon from "../assets/items/any-points.svg";
 import chainIcon from "../assets/items/chain.svg";
 import pointsIcon from "../assets/items/points.svg";
+import { T } from "../i18n";
 
 /* Scenariusz tutorialu. Toczy się w prawdziwej grze (Game.jsx), tylko stół, żetony i ruchy
    bota są ustalone, a dymki (Tutorial.jsx) prowadzą gracza krok po kroku.
@@ -60,8 +61,8 @@ const STEPS = [
     title: "Witaj w pracowni!",
     text: (
       <>
-        <p>Budujesz wynalazki i zbierasz za nie punkty. Wygrywa ten, kto na końcu ma ich najwięcej.</p>
-        <p>Zagramy razem kilka tur. Klikaj to, co jest podświetlone.</p>
+        <p><T text="Budujesz wynalazki i zbierasz za nie punkty. Wygrywa ten, kto na końcu ma ich najwięcej." /></p>
+        <p><T text="Zagramy razem kilka tur. Klikaj to, co jest podświetlone." /></p>
       </>
     ),
     ready: (game) => !game.dealing,
@@ -71,9 +72,9 @@ const STEPS = [
     title: "Wynalazki",
     text: (
       <>
-        <p>To wynalazki do zbudowania. Puste pola pokazują, jakich klocków potrzebują:</p>
+        <p><T text="To wynalazki do zbudowania. Puste pola pokazują, jakich klocków potrzebują:" /></p>
         <StatLegend />
-        <p>Pod kartą leżą nagrody za jej ukończenie.</p>
+        <p><T text="Pod kartą leżą nagrody za jej ukończenie." /></p>
       </>
     ),
     target: ".game-board",
@@ -91,8 +92,8 @@ const STEPS = [
     title: "Zadanie wynalazcy",
     text: (
       <>
-        <p>Podnieś statystyki do kolorowych pól, a wynalazca dozna <strong>Oświecenia</strong> i da Ci punkty.</p>
-        <p>Maria potrzebuje trzech ulepszeń i daje 6 punktów. Zadania za 12 i 18 punktów są trudniejsze.</p>
+        <p><T text="Podnieś statystyki do kolorowych pól, a wynalazca dozna <strong>Oświecenia</strong> i da Ci punkty." /></p>
+        <p><T text="Maria potrzebuje trzech ulepszeń i daje 6 punktów. Zadania za 12 i 18 punktów są trudniejsze." /></p>
       </>
     ),
     target: ".inventor-preview .quest-gauges, .inventor-preview__quest",
@@ -106,7 +107,7 @@ const STEPS = [
   {
     chapter: "Ruch",
     title: "Twoja tura",
-    text: "W turze wysyłasz jednego wynalazcę do jednego wynalazku. Zacznijmy od łuku: kliknij kartę „Bow”.",
+    text: "W turze wysyłasz jednego wynalazcę do jednego wynalazku. Zacznijmy od łuku: kliknij kartę „Łuk”.",
     target: card("bow"),
     allow: card("bow"),
     done: (game) => game.openInventionId === "bow",
@@ -116,8 +117,8 @@ const STEPS = [
     title: "Kto dołoży klocki?",
     text: (
       <>
-        <p>Łuk potrzebuje 2 klocków elektryczności i 3 mechaniki.</p>
-        <p>Wynalazca wkłada tyle klocków, ile ma w danej statystyce. Tesla ma mechanikę 2, więc dołoży dwa. Wybierz go.</p>
+        <p><T text="Łuk potrzebuje 2 klocków elektryczności i 3 mechaniki." /></p>
+        <p><T text="Wynalazca wkłada tyle klocków, ile ma w danej statystyce. Tesla ma mechanikę 2, więc dołoży dwa. Wybierz go." /></p>
       </>
     ),
     target: [inWindow(TESLA), ".invention-dialog__card"],
@@ -182,11 +183,8 @@ const STEPS = [
         <span className="tutorial-leonardo">
           <LeonardoBadge size={64} />
         </span>
-        <p>
-          Dostaje go gracz, który położył ostatni klocek, czyli teraz Ty. Gdy udziały są równe,
-          pierwszy wybiera właściciel Leonarda.
-        </p>
-        <p>Lata przy imieniu gracza, dopóki ktoś inny nie ukończy wynalazku.</p>
+        <p><T text="Dostaje go gracz, który położył ostatni klocek, czyli teraz Ty. Gdy udziały są równe, pierwszy wybiera właściciel Leonarda." /></p>
+        <p><T text="Lata przy imieniu gracza, dopóki ktoś inny nie ukończy wynalazku." /></p>
       </>
     ),
     target: ".rewards__queue",
@@ -222,7 +220,7 @@ const STEPS = [
     title: "Zestaw do nauki",
     text: (
       <>
-        <p>Te żetony dostajesz na próbę. W grze zdobywasz je za wynalazki.</p>
+        <p><T text="Te żetony dostajesz na próbę. W grze zdobywasz je za wynalazki." /></p>
         <TokenLegend
           rows={[
             {
@@ -316,8 +314,8 @@ const STEPS = [
     title: "Pora na kawę",
     text: (
       <>
-        <p>Przeciągnij kawę na wynalazców. Obudzą się wszyscy, a tura trwa dalej.</p>
-        <p>Bez kawy użyjesz przycisku „Obudź śpiących”, ale kosztuje to całą turę.</p>
+        <p><T text="Przeciągnij kawę na wynalazców. Obudzą się wszyscy, a tura trwa dalej." /></p>
+        <p><T text="Bez kawy użyjesz przycisku „Obudź śpiących”, ale kosztuje to całą turę." /></p>
       </>
     ),
     target: [token("coffee"), ".game-me .game-inventors"],
@@ -328,7 +326,7 @@ const STEPS = [
   {
     chapter: "Żetony",
     title: "Dwa dowolne klocki",
-    text: "„Smoke Signals” wymaga matematyki, a tej prawie nie masz. Przeciągnij na tę kartę żeton z dwoma klockami.",
+    text: "„Sygnały dymne” wymaga matematyki, a tej prawie nie masz. Przeciągnij na tę kartę żeton z dwoma klockami.",
     target: [token("any-points"), card("smoke-signals")],
     drag: token("any-points"),
     drop: (hover) => hover.inventionId === "smoke-signals",
@@ -402,15 +400,9 @@ const STEPS = [
     title: "Sekwencja i łańcuch",
     text: (
       <>
-        <p>
-          Każda karta ma numer od 0 do 9. Ciąg od 0 w górę daje dwa razy tyle punktów, ile wynosi
-          jego ostatni numer.
-        </p>
+        <p><T text="Każda karta ma numer od 0 do 9. Ciąg od 0 w górę daje dwa razy tyle punktów, ile wynosi jego ostatni numer." /></p>
         <SequenceDemo />
-        <p>
-          Masz 0 i 2. Łańcuch sam wskoczył za brakujące 1. Łączy tylko karty, które masz: nie
-          przedłuży ciągu na końcu.
-        </p>
+        <p><T text="Masz 0 i 2. Łańcuch sam wskoczył za brakujące 1. Łączy tylko karty, które masz: nie przedłuży ciągu na końcu." /></p>
       </>
     ),
     target: ".points-dialog .sequence-track",
@@ -420,10 +412,10 @@ const STEPS = [
     title: "Cztery źródła",
     text: (
       <ul className="tutorial-list">
-        <li><strong>Karty:</strong> tyle punktów, który to numer ery</li>
-        <li><strong>Sekwencja:</strong> ostatni numer razy 2</li>
-        <li><strong>Żetony:</strong> 1, 3 albo 5, jeśli nie są odwrócone</li>
-        <li><strong>Zadania:</strong> 6, 12 albo 18 za Oświecenie</li>
+        <li><T text="<strong>Karty:</strong> tyle punktów, który to numer ery" /></li>
+        <li><T text="<strong>Sekwencja:</strong> ostatni numer razy 2" /></li>
+        <li><T text="<strong>Żetony:</strong> 1, 3 albo 5, jeśli nie są odwrócone" /></li>
+        <li><T text="<strong>Zadania:</strong> 6, 12 albo 18 za Oświecenie" /></li>
       </ul>
     ),
     target: ".points-dialog__groups",
@@ -437,12 +429,9 @@ const STEPS = [
     title: "Ery",
     text: (
       <>
-        <p>
-          Gdy na stole zostaje jeden wynalazek, trafia do odrzuconych i zaczyna się następna era.
-          Im dalej, tym wynalazki są trudniejsze i cenniejsze:
-        </p>
+        <p><T text="Gdy na stole zostaje jeden wynalazek, trafia do odrzuconych i zaczyna się następna era. Im dalej, tym wynalazki są trudniejsze i cenniejsze:" /></p>
         <EraLadder />
-        <p>Po ostatniej erze liczymy punkty.</p>
+        <p><T text="Po ostatniej erze liczymy punkty." /></p>
       </>
     ),
     target: ".era-track",

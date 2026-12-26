@@ -3,6 +3,7 @@ import "./TeamIntro.css";
 import introMusic from "../assets/intro/team-show.mp3";
 import { particleFactor, volumeFactor } from "../settings";
 import { quality } from "../images";
+import { inventorName, t } from "../i18n";
 
 /* Prezentacja drużyn przed grą, w steampunkowej fabryce: w tle kowale kują, koła zębate
    kręcą się i iskrzą, z kominów leci dym. Dla każdego gracza: plansza z nazwą gracza,
@@ -431,7 +432,7 @@ function useSparksOnSlam(forgeRef, elementRef, delay, count = 70, power = 1) {
 function PlayerStep({ player }) {
   return (
     <div className="intro-step intro-player">
-      <span className="intro-player__label">Drużyna</span>
+      <span className="intro-player__label">{t("Drużyna")}</span>
       <HotText text={player.name} className="intro-player__name" />
       <span className="intro-plaque">{player.team}</span>
     </div>
@@ -447,8 +448,8 @@ function InventorStep({ inventor, index, total, forgeRef }) {
       <span className="intro-inventor__count">
         {index + 1} / {total}
       </span>
-      <HotPortrait src={imageOf(inventor.name)} alt={inventor.name} portraitRef={portraitRef} />
-      <HotText text={inventor.name} className="intro-inventor__name" />
+      <HotPortrait src={imageOf(inventor.name)} alt={inventorName(inventor.name)} portraitRef={portraitRef} />
+      <HotText text={inventorName(inventor.name)} className="intro-inventor__name" />
     </div>
   );
 }
@@ -460,12 +461,12 @@ function TeamMember({ inventor, index, forgeRef }) {
     <li style={{ "--i": index }}>
       <HotPortrait
         src={imageOf(inventor.name)}
-        alt={inventor.name}
+        alt={inventorName(inventor.name)}
         portraitRef={portraitRef}
         burning
         style={{ "--i": index }}
       />
-      <span className="intro-team__name">{inventor.name}</span>
+      <span className="intro-team__name">{inventorName(inventor.name)}</span>
     </li>
   );
 }
@@ -519,9 +520,9 @@ function GoStep({ forgeRef }) {
   return (
     <div className="intro-step intro-go">
       <span ref={textRef}>
-        <HotText text="Do dzieła!" className="intro-go__text" />
+        <HotText text={t("Do dzieła!")} className="intro-go__text" />
       </span>
-      <span className="intro-go__sub">Niech wygra najlepszy wynalazca</span>
+      <span className="intro-go__sub">{t("Niech wygra najlepszy wynalazca")}</span>
     </div>
   );
 }
@@ -632,7 +633,7 @@ export default function TeamIntro({ players, onDone }) {
             finish();
           }}
         >
-          Pomiń <kbd>Esc</kbd>
+          {t("Pomiń")} <kbd>Esc</kbd>
         </button>
       </div>
     </div>

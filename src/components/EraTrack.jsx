@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { eraLabel } from "./gameLogic";
 import { ERAS } from "../data/inventions";
 import { useSettings } from "../settings";
+import { t } from "../i18n";
 import "./EraTrack.css";
 
 /* Pasek er nad stołem. Bieżąca era stoi na środku: na początku szara, a z każdym ukończonym
@@ -47,18 +48,18 @@ export default function EraTrack({ eras, era, progress }) {
 
   // Pierwsze pole: era sprzed początku gry (nieruszona, więc szara) albo zakłócenia
   const cells = [
-    { id: "before", era: before, fill: 0, unknown: "Nieznana przeszłość" },
+    { id: "before", era: before, fill: 0, unknown: t("Nieznana przeszłość") },
     ...eras.map((entry, i) => {
       let fill = 0;
       if (i < current) fill = 1;
       else if (i === current) fill = progress;
       return { id: entry, era: entry, fill };
     }),
-    { id: "after", fill: 0, unknown: "Nieznana przyszłość" },
+    { id: "after", fill: 0, unknown: t("Nieznana przyszłość") },
   ];
 
   return (
-    <nav className="game-panel era-track" aria-label="Ery">
+    <nav className="game-panel era-track" aria-label={t("Ery")}>
       {/* +1: przed erami rozgrywki jest jeszcze pole "before" */}
       <ol className="era-track__list" style={{ "--current": current + 1 }}>
         {cells.map((cell, i) => (

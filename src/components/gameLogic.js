@@ -2,6 +2,7 @@
    Biorą dane i zwracają nowe dane, niczego nie zmieniają w miejscu. */
 
 import { findSequence, sequencePoints } from "./sequences";
+import { inventionName, inventorName, t } from "../i18n";
 
 let nextId = 1;
 const uniqueId = (prefix) => `${prefix}-${nextId++}`;
@@ -26,10 +27,12 @@ export function resolveTeams(choices, teams) {
 }
 
 // Nazwa gracza na danym miejscu (od 0). Ludzie i boty mają osobną numerację:
-// "Gracz 1", "Bot 1", "Gracz 2"... bots: czy na danym miejscu gra bot
-export function seatName(seat, bots) {
+// "Gracz 1", "Bot 1", "Gracz 2"... bots: czy na danym miejscu gra bot,
+// nickname: pseudonim z opcji, dostaje go pierwszy człowiek
+export function seatName(seat, bots, nickname = "") {
   const number = bots.slice(0, seat + 1).filter((bot) => bot === bots[seat]).length;
-  return `${bots[seat] ? "Bot" : "Gracz"} ${number}`;
+  if (!bots[seat] && number === 1 && nickname.trim()) return nickname.trim();
+  return `${bots[seat] ? t("Bot") : t("Gracz")} ${number}`;
 }
 
 // Model Inventor trzyma statystyki jako obiekt, a logika gry (wymagania wynalazków,
@@ -120,7 +123,7 @@ export function getPointSources(player) {
     .map((inventor) => ({
     id: `quest-${inventor.id}`,
     type: "quest",
-    name: inventor.name,
+    name: inventorName(inventor.name),
     points: inventor.questReward,
   }));
   const tokens = player.equipment
@@ -136,7 +139,7 @@ export function getPointSources(player) {
   const sequence = {
     id: "sequence",
     type: "sequence",
-    name: "Sekwencja",
+    name: t("Sekwencja"),
     steps,
     points: sequencePoints(steps),
   };
@@ -439,7 +442,8 @@ export const removeFromBoard = (board, inventionId) =>
 export const FLIPPED_UPGRADE = 1;
 
 // Ulepszenie do `value`; pasuje tylko do statystyki o jeden niższej
-export const upgradeLabel = (value) => `Ulepszenie ${value} (z ${value - 1} na ${value})`;
+export const upgradeLabel = (value) => 
+  t("Ulepszenie {value} (z {from} na {value})", { value, from: value - 1 });
 
 export const getItemLabel = (item) =>
   item.flipped ? upgradeLabel(FLIPPED_UPGRADE) : item.name;
@@ -467,20 +471,21 @@ export const spendItem = (players, playerId, itemId) =>
 /* ---------- Wyświetlanie ---------- */
 
 const ERA_NAMES = {
-  1: "Prehistoria",
-  2: "Starożytność",
-  3: "Średniowiecze",
-  4: "Nowożytność",
-  5: "Współczesność",
-  6: "Przyszłość",
+  get 1() { return t("Prehistoria"); },
+  get 2() { return t("Starożytność"); },
+  get 3() { return t("Średniowiecze"); },
+  get 4() { return t("Nowożytność"); },
+  get 5() { return t("Współczesność"); },
+  get 6() { return t("Przyszłość"); },
 };
 
 export const eraLabel = (era) => ERA_NAMES[era] ?? String(era);
 
-// Nazwa dla graczy: `displayName` z klasy Invention,
-// a gdyby go nie było, nazwa pliku, np. "smoke_signals" → "Smoke signals"
+// Nazwa dla graczy w ich języku (i18n/names.js), a gdyby jej nie było, `displayName` z klasy
+// Invention albo nazwa pliku, np. "smoke_signals" → "Smoke signals"
 export function inventionTitle(invention) {
-  if (invention.displayName) return invention.displayName;
+  const name = inventionName(invention.name) ?? invention.displayName;
+  if (name) return name;
   const text = String(invention.name ?? "").replace(/[_-]+/g, " ");
   return text.charAt(0).toUpperCase() + text.slice(1);
 }

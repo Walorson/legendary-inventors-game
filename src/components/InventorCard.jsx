@@ -9,6 +9,7 @@ import chemistry from "../assets/icons/chemistry.png";
 import math from "../assets/icons/math.png";
 import { quality } from "../images";
 import { useSettings } from "../settings";
+import { inventorName, t } from "../i18n";
 
 const images = import.meta.glob(
   "../assets/inventors/**/*.jpg",
@@ -38,7 +39,7 @@ function InventorCard({ inventor = new Inventor(), team = "anquity", upgrades = 
       <div className="inventor-card__screw inventor-card__screw--bottom-right" />
 
       <div className="inventor-card__header">
-        <h2 className="inventor-card__name">{inventor.name}</h2>
+        <h2 className="inventor-card__name">{inventorName(inventor.name)}</h2>
       </div>
 
       <div className="inventor-card__body">
@@ -46,7 +47,7 @@ function InventorCard({ inventor = new Inventor(), team = "anquity", upgrades = 
           <Stat
             icon={electricity}
             value={inventor.stats.electricity}
-            alt="Electricity"
+            alt={t("Elektryczność")}
             type="electricity"
             upgrades={upgrades.electricity}
             drop={drop.electricity}
@@ -54,7 +55,7 @@ function InventorCard({ inventor = new Inventor(), team = "anquity", upgrades = 
           <Stat
             icon={chemistry}
             value={inventor.stats.chemistry}
-            alt="Chemistry"
+            alt={t("Chemia")}
             type="chemistry"
             upgrades={upgrades.chemistry}
             drop={drop.chemistry}
@@ -62,7 +63,7 @@ function InventorCard({ inventor = new Inventor(), team = "anquity", upgrades = 
           <Stat
             icon={mechanics}
             value={inventor.stats.mechanics}
-            alt="Mechanics"
+            alt={t("Mechanika")}
             type="mechanics"
             upgrades={upgrades.mechanics}
             drop={drop.mechanics}
@@ -70,7 +71,7 @@ function InventorCard({ inventor = new Inventor(), team = "anquity", upgrades = 
           <Stat
             icon={math}
             value={inventor.stats.math}
-            alt="Mathematics"
+            alt={t("Matematyka")}
             type="math"
             upgrades={upgrades.math}
             drop={drop.math}
@@ -81,7 +82,7 @@ function InventorCard({ inventor = new Inventor(), team = "anquity", upgrades = 
           <div className="inventor-card__image-frame">
             <img
               src={quality(image)}
-              alt={inventor.name}
+              alt={inventorName(inventor.name)}
               className="inventor-card__image"
             />
             <div className="inventor-card__image-overlay" />

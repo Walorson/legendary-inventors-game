@@ -97,7 +97,7 @@
 .stat__value {
     display: inline-block;
 
-    font-family: "Cinzel", Georgia, serif;
+    font-family: "Cinzel", var(--lang-display), Georgia, serif;
     font-size: calc(32px * var(--font-scale, 1));
     font-weight: 700;
     line-height: 1;
@@ -237,7 +237,7 @@
     right: 4px;
 
     color: #ffe08a;
-    font: 700 13px/1 "Cinzel", Georgia, serif;
+    font: 700 13px/1 "Cinzel", var(--lang-display), Georgia, serif;
 
     text-shadow: 0 0 6px #000;
 

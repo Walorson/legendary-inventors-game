@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import ItemToken from "./ItemToken";
 import { fitWindow } from "./fitWindow";
+import { inventorName, t } from "../i18n";
 import "./WakeDialog.css";
 
 // Pobudka śpiących wynalazców, w swojej turze:
@@ -42,18 +43,18 @@ export default function WakeDialog({ player, coffee, reason, onCoffee, onRest, o
           <div>
             {/* w każdym przypadku jakiś napis, żeby okno miało stały rozmiar */}
             <p className="wake-dialog__kicker">
-              {reason !== "stuck" && "Pobudka w Twojej turze"}
+              {reason !== "stuck" && t("Pobudka w Twojej turze")}
               {reason === "stuck" &&
                 (sleeping.length === player.inventors.length
-                  ? "Wszyscy Twoi naukowcy śpią"
-                  : "Żaden z Twoich wynalazców nic tu nie dołoży")}
+                  ? t("Wszyscy Twoi naukowcy śpią")
+                  : t("Żaden z Twoich wynalazców nic tu nie dołoży"))}
             </p>
             <h2 className="wake-dialog__title" id="wake-dialog-title">
-              Obudzić śpiących naukowców?
+              {t("Obudzić śpiących naukowców?")}
             </h2>
             <p className="wake-dialog__sleepers">
-              Śpi {sleeping.length} z {player.inventors.length}:{" "}
-              {sleeping.map((inventor) => inventor.name).join(", ")}
+              {t("Śpi {count} z {total}:", { count: sleeping.length, total: player.inventors.length })}{" "}
+              {sleeping.map((inventor) => inventorName(inventor.name)).join(", ")}
             </p>
           </div>
         </header>
@@ -73,11 +74,11 @@ export default function WakeDialog({ player, coffee, reason, onCoffee, onRest, o
               )}
             </span>
             <span className="wake-dialog__option-text">
-              <strong>Wypij kawę</strong>
+              <strong>{t("Wypij kawę")}</strong>
               <span>
                 {coffee
-                  ? "Wszyscy się budzą, a tura trwa dalej. Kawa zostaje zużyta."
-                  : "Nie masz kawy w ekwipunku."}
+                  ? t("Wszyscy się budzą, a tura trwa dalej. Kawa zostaje zużyta.")
+                  : t("Nie masz kawy w ekwipunku.")}
               </span>
             </span>
           </button>
@@ -91,15 +92,15 @@ export default function WakeDialog({ player, coffee, reason, onCoffee, onRest, o
               <span className="wake-dialog__sun" aria-hidden="true" />
             </span>
             <span className="wake-dialog__option-text">
-              <strong>Poświęć turę</strong>
-              <span>Wszyscy się budzą, ale Twoja tura od razu się kończy.</span>
+              <strong>{t("Poświęć turę")}</strong>
+              <span>{t("Wszyscy się budzą, ale Twoja tura od razu się kończy.")}</span>
             </span>
           </button>
         </div>
 
         <footer className="wake-dialog__footer">
           <button type="button" className="wake-dialog__cancel" onClick={onCancel}>
-            Anuluj
+            {t("Anuluj")}
           </button>
         </footer>
       </div>

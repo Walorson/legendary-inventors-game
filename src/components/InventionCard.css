@@ -34,7 +34,7 @@
         0 0 0 3px #20150d,
         0 8px 20px #0006;
 
-    font-family: Georgia, "Times New Roman", serif;
+    font-family: Georgia, var(--lang-display), "Times New Roman", serif;
 }
 
 /* Wewnętrzne złote obramowanie */
@@ -170,8 +170,8 @@
 
     color: #ffe2a0;
 
-    font-family: "Cinzel", Georgia, serif;
-    font-size: calc(32px * var(--font-scale, 1));
+    font-family: "Cinzel", var(--lang-display), Georgia, serif;
+    font-size: calc(32px * var(--name-fit, 1) * var(--font-scale, 1));
     font-weight: 900;
     line-height: 1.1;
     letter-spacing: 1px;

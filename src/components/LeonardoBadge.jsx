@@ -1,5 +1,6 @@
 import { quality } from "../images";
 import { useSettings } from "../settings";
+import { inventorName, t } from "../i18n";
 import "./LeonardoBadge.css";
 
 /* Znacznik Leonarda da Vinci: mały portret-aniołek ze skrzydełkami i aureolą,
@@ -57,7 +58,7 @@ function DrawnPortrait() {
 }
 
 // size: średnica portretu w px; still: bez animacji lotu
-export default function LeonardoBadge({ size = 34, still = false, title = LEONARDO_NAME }) {
+export default function LeonardoBadge({ size = 34, still = false, title = inventorName(LEONARDO_NAME) }) {
   useSettings(); // zmiana jakości grafiki przełącza zdjęcie od razu
 
   return (
@@ -65,8 +66,8 @@ export default function LeonardoBadge({ size = 34, still = false, title = LEONAR
       className={`leonardo ${still ? "leonardo--still" : ""}`}
       style={{ "--leo-size": `${size}px` }}
       role="img"
-      aria-label={`Znacznik: ${title}`}
-      title={`${title}: wygrywa remisy przy nagrodach`}
+      aria-label={t("Znacznik: {name}", { name: title })}
+      title={`${title}: ${t("wygrywa remisy przy nagrodach")}`}
     >
       <span className="leonardo__flight">
         <span className="leonardo__halo" aria-hidden="true" />

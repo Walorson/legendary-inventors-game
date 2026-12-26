@@ -3,6 +3,7 @@ import background from "../assets/menu/menu-background.jpg";
 import { quality } from "../images";
 import { SCREAMS, playEffect, prepareEffect } from "../sounds";
 import Jumpscare from "./Jumpscare";
+import { t } from "../i18n";
 import "./SplashScreen.css";
 
 /* Ekran przed menu głównym: przyciemniony obraz z menu, tytuł i "Kliknij, aby wejść do gry".
@@ -84,7 +85,7 @@ export default function SplashScreen({ title, onEnter }) {
       onClick={enter}
       role="button"
       tabIndex={0}
-      aria-label={`${title}. Kliknij, aby wejść do gry`}
+      aria-label={`${title}. ${t("Kliknij, aby wejść do gry")}`}
     >
       <div className="splash__content">
         <h1 className="splash__title" aria-label={title}>
@@ -95,7 +96,7 @@ export default function SplashScreen({ title, onEnter }) {
             </span>
           ))}
         </h1>
-        <p className="splash__hint">Kliknij, aby wejść do gry</p>
+        <p className="splash__hint">{t("Kliknij, aby wejść do gry")}</p>
       </div>
       {scary && <Jumpscare playing={leaving === "scare"} duration={SCARE} />}
     </div>

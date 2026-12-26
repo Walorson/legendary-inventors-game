@@ -3,14 +3,15 @@ import ItemToken from "./ItemToken";
 import PointsToken from "./PointsToken";
 import { SequenceSteps, SequenceTrack } from "./SequenceSteps";
 import { eraLabel, getCardNumbers, getPointSources, getPoints, getSequence } from "./gameLogic";
+import { t } from "../i18n";
 import "./PointsDialog.css";
 
 // Skąd są punkty: podpis po prawej stronie wiersza
 const kindLabel = ({ type, era }) => {
-  if (type === "quest") return "Oświecenie";
-  if (type === "token") return "Żeton";
-  if (type === "sequence") return "Sekwencja";
-  return `Karta · ${eraLabel(era)}`;
+  if (type === "quest") return t("Oświecenie");
+  if (type === "token") return t("Żeton");
+  if (type === "sequence") return t("Sekwencja");
+  return `${t("Karta")} · ${eraLabel(era)}`;
 };
 
 // Lista: za co gracz ma punkty zwycięstwa, od najcenniejszych
@@ -19,10 +20,10 @@ export default function PointsDialog({ player, onClose }) {
   const sources = getPointSources(player);
   const { inventions, sequence, tokens, quests, total } = getPoints(player);
   const groups = [
-    { label: "Karty", points: inventions },
-    { label: "Sekwencja", points: sequence },
-    { label: "Żetony", points: tokens },
-    { label: "Zadania", points: quests },
+    { label: t("Karty"), points: inventions },
+    { label: t("Sekwencja"), points: sequence },
+    { label: t("Żetony"), points: tokens },
+    { label: t("Zadania"), points: quests },
   ];
 
   useEffect(() => {
@@ -52,7 +53,7 @@ export default function PointsDialog({ player, onClose }) {
         <header className="points-dialog__header">
           <h2 className="points-dialog__title" id="points-dialog-title">
             <span className="points-dialog__owner">{player.name}</span>
-            Punkty zwycięstwa: {total}
+            {t("Punkty zwycięstwa: {total}", { total })}
           </h2>
         </header>
 
@@ -71,19 +72,16 @@ export default function PointsDialog({ player, onClose }) {
         <section className="points-dialog__sequences">
           <SequenceTrack cards={getCardNumbers(player)} sequence={getSequence(player)} />
           <p className="points-dialog__hint">
-            Sekwencja numerów z kart wynalazków zaczyna się od 0 i daje dwa razy tyle
-            punktów, ile wynosi jej ostatni numer, najwyżej 18. Liczy się tylko raz: powtórzone karty nic do niej
-            nie dodają.
+            {t("Sekwencja numerów z kart wynalazków zaczyna się od 0 i daje dwa razy tyle punktów, ile wynosi jej ostatni numer, najwyżej 18. Liczy się tylko raz: powtórzone karty nic do niej nie dodają.")}
           </p>
         </section>
 
         {sources.length === 0 ? (
           <p className="points-dialog__empty">
-            Jeszcze bez punktów. Dają je karty wynalazków, ich sekwencja, żetony punktów i
-            wykonane zadania naukowców.
+            {t("Jeszcze bez punktów. Dają je karty wynalazków, ich sekwencja, żetony punktów i wykonane zadania naukowców.")}
           </p>
         ) : (
-          <ul className="points-dialog__list" tabIndex={0} aria-label="Za co są punkty">
+          <ul className="points-dialog__list" tabIndex={0} aria-label={t("Za co są punkty")}>
             {sources.map((source) => (
               <li key={source.id}>
                 {source.type === "token" ? (
@@ -101,7 +99,7 @@ export default function PointsDialog({ player, onClose }) {
         )}
 
         <button type="button" className="points-dialog__close" ref={closeRef} onClick={onClose}>
-          Zamknij
+          {t("Zamknij")}
         </button>
       </div>
     </div>

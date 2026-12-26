@@ -1,6 +1,7 @@
 import { STATS } from "../data/stats";
 import { quality } from "../images";
 import ItemToken from "./ItemToken";
+import { t, tx } from "../i18n";
 import "./TurnNotice.css";
 
 /* Pasek między osią er a stołem: kto ma turę i co właśnie robi bot albo kto budzi naukowców.
@@ -40,7 +41,7 @@ function Move({ notice }) {
       return (
         <>
           {item && <ItemToken item={item} as="span" />}
-          dokłada klocki
+          {t("dokłada klocki")}
           <Arrow />
           <b>{title}</b>
           <Blocks contribution={contribution} />
@@ -49,7 +50,7 @@ function Move({ notice }) {
     case "upgrade":
       return (
         <>
-          ulepsza: <b>{inventor}</b>
+          {tx("ulepsza: <b>{name}</b>", { name: inventor })}
           <span className="turn-notice__chip turn-notice__chip--upgrade">
             <img src={quality(STATS[statIndex].icon)} alt="" />
             {STATS[statIndex].name} {from}
@@ -62,20 +63,20 @@ function Move({ notice }) {
       return (
         <>
           <ItemToken item={item} as="span" />
-          odwraca żeton na ulepszenie 1
+          {t("odwraca żeton na ulepszenie 1")}
         </>
       );
     case "coffee":
       return (
         <>
           <ItemToken item={item} as="span" />
-          parzy kawę: wszyscy naukowcy wstają
+          {t("parzy kawę: wszyscy naukowcy wstają")}
         </>
       );
     case "rest":
-      return "budzi naukowców";
+      return t("budzi naukowców");
     default:
-      return "kończy turę";
+      return t("kończy turę");
   }
 }
 
@@ -94,9 +95,9 @@ export default function TurnNotice({ player, notice, resting, mine, hotseat, hid
           <span className="fx-rest__moon" />
           <span className="fx-rest__sun" />
         </span>
-        <strong>{player.name}</strong> budzi naukowców
+        <strong>{player.name}</strong> {t("budzi naukowców")}
         <span className="turn-notice__more">
-          {resting.reason === "all" ? "wszyscy spali, tura mija" : "kosztem tury"}
+          {resting.reason === "all" ? t("wszyscy spali, tura mija") : t("kosztem tury")}
         </span>
       </>
     );
@@ -109,15 +110,15 @@ export default function TurnNotice({ player, notice, resting, mine, hotseat, hid
   } else if (mine) {
     content = hotseat ? (
       <>
-        Tura: <strong>{player.name}</strong>
+        {tx("Tura: <strong>{name}</strong>", { name: player.name })}
       </>
     ) : (
-      <strong>Twoja tura</strong>
+      <strong>{t("Twoja tura")}</strong>
     );
   } else {
     content = (
       <>
-        <strong>{player.name}</strong> myśli…
+        <strong>{player.name}</strong> {t("myśli…")}
       </>
     );
   }

@@ -2,6 +2,7 @@ import FitBox from "./FitBox";
 import InventorCard from "./InventorCard";
 import EnlightenedAura, { EnlightenedGlow } from "./EnlightenedAura";
 import { STAT_KEYS, isEnlightened, toStatObject } from "./gameLogic";
+import { inventorName, t } from "../i18n";
 import "./InventorTile.css";
 
 // Gwiazdki nad śpiącym wynalazcą: pozycja (%), rozmiar (px), opóźnienie migotania (s)
@@ -31,6 +32,7 @@ export default function InventorTile({
 }) {
   const { model, team, asleep } = inventor;
   const enlightened = isEnlightened(inventor);
+  const name = inventorName(model.name);
 
   // Karta pokazuje aktualne statystyki (z ulepszeniami), a nie te z modelu
   const shown = { ...model, name: model.name, stats: toStatObject(inventor.stats) };
@@ -95,14 +97,14 @@ export default function InventorTile({
         </div>
       )}
 
-      {asleep && <span className="inventor-tile__sr">{model.name} śpi</span>}
-      {enlightened && <span className="inventor-tile__sr">{model.name}: Oświecenie</span>}
+      {asleep && <span className="inventor-tile__sr">{t("{name} śpi", { name })}</span>}
+      {enlightened && <span className="inventor-tile__sr">{name}: {t("Oświecenie")}</span>}
 
       {onOpen && (
         <button
           type="button"
           className="inventor-tile__open"
-          aria-label={`Podgląd: ${model.name}`}
+          aria-label={t("Podgląd: {name}", { name })}
           onClick={onOpen}
         />
       )}

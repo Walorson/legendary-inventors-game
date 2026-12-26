@@ -5,6 +5,8 @@ import { BOT_LEVELS } from "./botLogic";
 import { ERAS, PLAYABLE_ERAS } from "../data/inventions";
 import { TEAMS, TEAM_LABELS } from "../data/teams";
 import { portraitOf, quality } from "../images";
+import { useSettings } from "../settings";
+import { inventorName, t } from "../i18n";
 import "./team-themes.css";
 import "./LocalGameSetup.css";
 
@@ -26,7 +28,10 @@ const TURN_TIME = { min: 5, max: 120, step: 5, initial: 60 };
 
 // 45 → "45 s", 90 → "1 min 30 s"
 const timeLabel = (seconds) =>
-  [seconds >= 60 && `${Math.floor(seconds / 60)} min`, seconds % 60 > 0 && `${seconds % 60} s`]
+  [
+    seconds >= 60 && t("{count} min", { count: Math.floor(seconds / 60) }),
+    seconds % 60 > 0 && t("{count} s", { count: seconds % 60 }),
+  ]
     .filter(Boolean)
     .join(" ");
 
@@ -51,8 +56,8 @@ function TeamFaces({ team }) {
         <img
           className={`setup__face ${team.color}`}
           src={quality(portraitOf(name))}
-          alt={name}
-          title={name}
+          alt={inventorName(name)}
+          title={inventorName(name)}
           key={name}
         />
       ))}
@@ -79,6 +84,8 @@ export default function LocalGameSetup({ disabled, onStart, onBack }) {
     setEnlightened((current) => current.map((on, i) => (i === seat ? !on : on)));
   // na których miejscach grają boty
   const [bots, setBots] = useState(() => TEAMS.map((_, seat) => seat > 0));
+  const { nickname } = useSettings();
+  const seatLabel = (seat) => seatName(seat, bots, nickname);
   const activeBots = bots.slice(0, count);
   const toggleBot = (seat) =>
     setBots((current) => current.map((bot, i) => (i === seat ? !bot : bot)));
@@ -108,12 +115,12 @@ export default function LocalGameSetup({ disabled, onStart, onBack }) {
 
   return (
     <section className="main-menu__view">
-      <h2 className="main-menu__heading">Gra lokalna</h2>
+      <h2 className="main-menu__heading">{t("Gra lokalna")}</h2>
 
       <div className="setup">
         <div className="setup__column">
           <Choice
-            label="Liczba graczy"
+            label={t("Liczba graczy")}
             options={PLAYER_COUNTS}
             value={count}
             onChange={changeCount}
@@ -121,7 +128,7 @@ export default function LocalGameSetup({ disabled, onStart, onBack }) {
           {/* bez botów przygasa, ale zostaje na miejscu, żeby panel nie skakał */}
           <div className="setup__bot-level" inert={!activeBots.includes(true)}>
             <Choice
-              label="Poziom botów"
+              label={t("Poziom botów")}
               options={BOT_LEVELS}
               value={botLevel}
               onChange={setBotLevel}
@@ -129,7 +136,7 @@ export default function LocalGameSetup({ disabled, onStart, onBack }) {
           </div>
 
           <fieldset className="setup__eras">
-            <legend className="main-menu__setting-label">Ery w rozgrywce</legend>
+            <legend className="main-menu__setting-label">{t("Ery w rozgrywce")}</legend>
             {ERAS.map((era) => {
               const playable = PLAYABLE_ERAS.includes(era);
               return (
@@ -141,7 +148,7 @@ export default function LocalGameSetup({ disabled, onStart, onBack }) {
                     onChange={() => toggleEra(era)}
                   />
                   {eraLabel(era)}
-                  {!playable && <small>wkrótce</small>}
+                  {!playable && <small>{t("wkrótce")}</small>}
                 </label>
               );
             })}
@@ -150,29 +157,29 @@ export default function LocalGameSetup({ disabled, onStart, onBack }) {
 
         <div className="setup__column">
           <fieldset className="setup__teams">
-            <legend className="main-menu__setting-label">Drużyny</legend>
+            <legend className="main-menu__setting-label">{t("Drużyny")}</legend>
             {active.map((team, seat) => (
               <div className="setup__seat" key={seat}>
                 {seat === 0 ? (
-                  <span className="setup__who setup__who--human">{seatName(seat, bots)}</span>
+                  <span className="setup__who setup__who--human">{seatLabel(seat)}</span>
                 ) : (
                   <button
                     type="button"
                     className={`setup__who setup__who--toggle ${
                       bots[seat] ? "" : "setup__who--human"
                     }`}
-                    title={bots[seat] ? "Zamień bota na gracza" : "Zamień gracza na bota"}
+                    title={bots[seat] ? t("Zamień bota na gracza") : t("Zamień gracza na bota")}
                     onClick={() => toggleBot(seat)}
                   >
-                    {seatName(seat, bots)}
+                    {seatLabel(seat)}
                   </button>
                 )}
                 <select
-                  aria-label={`Drużyna: ${seatName(seat, bots)}`}
+                  aria-label={`${t("Drużyna")}: ${seatLabel(seat)}`}
                   value={team?.name ?? RANDOM}
                   onChange={(event) => chooseTeam(seat, event.target.value)}
                 >
-                  <option value={RANDOM}>Losowa</option>
+                  <option value={RANDOM}>{t("Losowa")}</option>
                   {TEAMS.map(({ name }) => (
                     <option value={name} key={name}>
                       {TEAM_LABELS[name] ?? name}
@@ -187,16 +194,16 @@ export default function LocalGameSetup({ disabled, onStart, onBack }) {
 
         <div className="setup__column">
           <fieldset className="setup__time">
-            <legend className="main-menu__setting-label">Czas na turę</legend>
+            <legend className="main-menu__setting-label">{t("Czas na turę")}</legend>
             <label className="setup__era">
               <input type="checkbox" checked={timed} onChange={() => setTimed(!timed)} />
-              Limit czasu
-              <output>{timed ? timeLabel(turnTime) : "bez limitu"}</output>
+              {t("Limit czasu")}
+              <output>{timed ? timeLabel(turnTime) : t("bez limitu")}</output>
             </label>
             <div className="main-menu__slider">
               <input
                 type="range"
-                aria-label="Czas na turę"
+                aria-label={t("Czas na turę")}
                 aria-valuetext={timeLabel(turnTime)}
                 min={TURN_TIME.min}
                 max={TURN_TIME.max}
@@ -209,14 +216,14 @@ export default function LocalGameSetup({ disabled, onStart, onBack }) {
           </fieldset>
 
           <fieldset className="setup__head-start">
-            <legend className="main-menu__setting-label">Oświecenie</legend>
+            <legend className="main-menu__setting-label">{t("Oświecenie")}</legend>
             <label className="setup__era">
               <input
                 type="checkbox"
                 checked={headStart}
                 onChange={() => setHeadStart(!headStart)}
               />
-              Start z oświeconymi wynalazcami
+              {t("Start z oświeconymi wynalazcami")}
             </label>
             {/* wyłączone przygasa, ale zostaje na miejscu, żeby panel nie skakał */}
             <div className="setup__head-start-options" inert={!headStart}>
@@ -226,10 +233,10 @@ export default function LocalGameSetup({ disabled, onStart, onBack }) {
                   checked={questCounts}
                   onChange={() => setQuestCounts(!questCounts)}
                 />
-                Licz za to punkty
+                {t("Licz za to punkty")}
               </label>
               <p className="setup__hint" id="setup-enlightened">
-                Kto tak zaczyna:
+                {t("Kto tak zaczyna:")}
               </p>
               <div role="group" aria-labelledby="setup-enlightened">
                 {/* zawsze pięć wierszy, wolne miejsca są niewidoczne: panel nie skacze */}
@@ -244,7 +251,7 @@ export default function LocalGameSetup({ disabled, onStart, onBack }) {
                       checked={enlightened[seat]}
                       onChange={() => toggleEnlightened(seat)}
                     />
-                    {seatName(seat, bots)}
+                    {seatLabel(seat)}
                   </label>
                 ))}
               </div>
@@ -255,7 +262,7 @@ export default function LocalGameSetup({ disabled, onStart, onBack }) {
 
       <div className="setup__actions">
         <MenuButton onClick={onBack} disabled={disabled}>
-          Wróć
+          {t("Wróć")}
         </MenuButton>
         <MenuButton
           primary
@@ -272,7 +279,7 @@ export default function LocalGameSetup({ disabled, onStart, onBack }) {
             })
           }
         >
-          {eras.length === 0 ? "Wybierz erę" : "Rozpocznij grę"}
+          {eras.length === 0 ? t("Wybierz erę") : t("Rozpocznij grę")}
         </MenuButton>
       </div>
     </section>

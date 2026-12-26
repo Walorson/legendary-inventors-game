@@ -76,7 +76,7 @@
 .category-badge__value {
     position: relative;
 
-    font-family: "Cinzel", Georgia, serif;
+    font-family: "Cinzel", var(--lang-display), Georgia, serif;
     font-size: 23px;
     font-weight: 700;
 

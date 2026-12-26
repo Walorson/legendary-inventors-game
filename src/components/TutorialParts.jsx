@@ -5,6 +5,7 @@ import ItemToken from "./ItemToken";
 import { SequenceSteps } from "./SequenceSteps";
 import { eraLabel, inventionPoints } from "./gameLogic";
 import { sequencePoints } from "./sequences";
+import { t } from "../i18n";
 
 /* Rysunki w dymkach tutorialu */
 
@@ -28,9 +29,9 @@ export function TokenLegend({ rows }) {
     <ul className="tutorial-tokens">
       {rows.map(({ item, name, text }) => (
         <li key={name}>
-          <ItemToken item={item} as="span" />
+          <ItemToken item={{ ...item, name: t(item.name) }} as="span" />
           <span>
-            <strong>{name}</strong> {text}
+            <strong>{t(name)}</strong> {t(text)}
           </span>
         </li>
       ))}
@@ -47,7 +48,7 @@ function SequenceRow({ label, steps, children }) {
     <li>
       <span className="tutorial-sequence__label">{label}</span>
       {steps ? <SequenceSteps steps={steps} /> : children}
-      <strong>{points} pkt</strong>
+      <strong>{t("{points} pkt", { points })}</strong>
     </li>
   );
 }
@@ -56,15 +57,15 @@ function SequenceRow({ label, steps, children }) {
 export function SequenceDemo() {
   return (
     <ul className="tutorial-sequence">
-      <SequenceRow label="Twoje karty">
+      <SequenceRow label={t("Twoje karty")}>
         <span className="sequence">
           <span className="sequence__step">0</span>
           <span className="sequence__step tutorial-sequence__gap">1</span>
           <span className="sequence__step tutorial-sequence__idle">2</span>
         </span>
       </SequenceRow>
-      <SequenceRow label="z łańcuchem" steps={[card(0), chain(1), card(2)]} />
-      <SequenceRow label="i z kartą 3" steps={[card(0), chain(1), card(2), card(3)]} />
+      <SequenceRow label={t("z łańcuchem")} steps={[card(0), chain(1), card(2)]} />
+      <SequenceRow label={t("i z kartą 3")} steps={[card(0), chain(1), card(2), card(3)]} />
     </ul>
   );
 }
@@ -84,9 +85,9 @@ export function EraLadder() {
     <table className="tutorial-eras">
       <thead>
         <tr>
-          <th>Era</th>
-          <th>Klocki (średnio)</th>
-          <th>Karta</th>
+          <th>{t("Era")}</th>
+          <th>{t("Klocki (średnio)")}</th>
+          <th>{t("Karta")}</th>
         </tr>
       </thead>
       <tbody>
@@ -97,7 +98,7 @@ export function EraLadder() {
               <span className="tutorial-eras__blocks" style={{ "--blocks": blocks }} />
               {blocks}
             </td>
-            <td>{points} pkt</td>
+            <td>{t("{points} pkt", { points })}</td>
           </tr>
         ))}
       </tbody>

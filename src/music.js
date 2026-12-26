@@ -8,14 +8,20 @@ const FILES = import.meta.glob("./assets/music/*.mp3", { eager: true, import: "d
 
 // Głośność względem suwaka Muzyka. Nagrania są nierówno głośne, więc niektóre mają własną
 const DEFAULT_LEVEL = 0.6;
-const LEVELS = { CavemanInventedFireAndRock: 0.364, SessionOfThinking: 0.42 };
+const LEVELS = {
+  CavemanInventedFireAndRock: 0.364,
+  Electromagnetism: 0.45,
+  IHaveJustLearnHowToPlayPiano: 0.53,
+  SessionOfThinking: 0.42,
+};
 
 // "SessionOfThinking" -> "Session of Thinking"
 const titleOf = (name) =>
   name
     .replace(/[-_]+/g, " ")
     .replace(/([a-z])([A-Z0-9])/g, "$1 $2")
-    .replace(/ (Of|The|And|In|A) (?=\S)/g, (word) => word.toLowerCase());
+    .replace(/([A-Z])([A-Z][a-z])/g, "$1 $2") // "IHave" -> "I Have"
+    .replace(/ (Of|The|And|In|To|A) (?=\S)/g, (word) => word.toLowerCase());
 
 const TRACKS = Object.entries(FILES).map(([path, url]) => {
   const name = path.split("/").pop().replace(/\.mp3$/, "");

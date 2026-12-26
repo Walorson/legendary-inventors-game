@@ -62,12 +62,13 @@ import useItemDrag from "./useItemDrag";
 import { eraPool } from "../data/inventions";
 import { PLAYER_COLORS } from "../data/playerColors";
 import { eraTokens } from "../data/tokenPool";
+import { isEmoteKey } from "../data/emotes";
 import InventorTile from "./InventorTile";
 import BonusBlocksDialog from "./BonusBlocksDialog";
 import CrumpledBlueprint from "./CrumpledBlueprint";
 import WakeDialog from "./WakeDialog";
 import TeamIntro from "./TeamIntro";
-import { SOUNDS, playEffect, playVoices } from "../sounds";
+import { EMOTE_SOUNDS, SOUNDS, playEffect, playVoices, prepareEffect } from "../sounds";
 import { createMusicPlayer } from "../music";
 import { createGameClock } from "../gameClock";
 import ChainHint from "./ChainHint";
@@ -75,6 +76,8 @@ import Gramophone from "./Gramophone";
 import PocketWatch, { LastCall, TurnCountdown } from "./PocketWatch";
 import GameBackdrop, { EntranceFire } from "./GameBackdrop";
 import GameEffects, { RestBanner } from "./GameEffects";
+import { EmoteButton, EmoteLayer, EmoteWheel } from "./Emotes";
+import { chooseBotEmote } from "./botEmotes";
 import "./Game.css";
 
 import upgradeIcon from "../assets/items/upgrade.svg";
@@ -129,6 +132,8 @@ const SHOW_TEAM_INTRO = false;
 const BOT_THINK = 700; // zanim bot ogłosi ruch
 const BOT_ACT = 1200; // jak długo widać zapowiedź, zanim go wykona
 const BOT_PICK = 1300; // zanim wybierze nagrodę
+
+const BOT_EMOTE_DELAY = 1100; // ms po rozdaniu nagród, żeby emotka nie zlała się z ich lotem
 
 const LAST_CALL = 10; // s, dogrywka po ostatniej erze: czas każdego człowieka na ulepszenia
 const LAST_CALL_BOT = 900; // ms przed każdym ulepszeniem bota w dogrywce
@@ -452,6 +457,7 @@ function EquipmentTabs({
 // drag: { canDrag, onItemDragStart, draggingId, hover } do przeciągania żetonów na wynalazców
 // loot: świeżo zdobyte nagrody; onWake: przycisk pobudki (null, gdy nie teraz)
 // onPass: oddanie tury, tylko gdy nikt nie śpi i nikt nie może nic dołożyć (inaczej null)
+// onEmote: otwiera koło emotek; tylko w mojej turze (inaczej null)
 // slideIn: panel właśnie zmienił gracza, więc wsuwa się z boku
 function MyPanel({
   player,
@@ -466,6 +472,7 @@ function MyPanel({
   loot,
   onWake,
   onPass,
+  onEmote,
   slideIn,
 }) {
   // liczy się tylko chwila pojawienia się panelu
@@ -524,6 +531,8 @@ function MyPanel({
           }}
         />
       </div>
+
+      {onEmote && <EmoteButton onOpen={onEmote} />}
 
       {/* w trakcie przeciągania okienko żetonu się chowa */}
       {menuItem && !drag.draggingId && (
@@ -806,6 +815,14 @@ export default function Game({
   // Moje świeżo zdobyte nagrody (id): arriving – jeszcze lecą, fresh – podświetlone
   const [arriving, setArriving] = useState([]);
   const [fresh, setFresh] = useState([]);
+  // Emotki: czy koło jest otwarte i co właśnie widać przy graczach (patrz EmoteLayer)
+  const [emoteWheel, setEmoteWheel] = useState(false);
+  const closeEmoteWheel = useCallback(() => setEmoteWheel(false), []);
+  const [emotes, setEmotes] = useState([]);
+  const finishEmote = useCallback(
+    (id) => setEmotes((current) => current.filter((entry) => entry.id !== id)),
+    []
+  );
   const markSeen = useCallback(
     (id) => setFresh((current) => current.filter((entry) => entry !== id)),
     []
@@ -1034,6 +1051,58 @@ export default function Game({
     };
   }, [restingId]);
 
+  /* ---------- Emotki ---------- */
+
+  // Emotka przy panelu gracza, nad planszą: moja na lewo od mojego panelu,
+  // innych graczy na prawo od ich kart. Nowa zastępuje poprzednią tego samego gracza,
+  // razem z jej dźwiękiem.
+  const emoteAudio = useRef({});
+  // Nagrania przygotowane zawczasu (po jednym na emotkę), żeby dźwięk ruszył równo z obrazkiem
+  const readyEmotes = useRef({});
+  useEffect(() => {
+    for (const [id, sound] of Object.entries(EMOTE_SOUNDS)) {
+      readyEmotes.current[id] = prepareEffect(sound);
+    }
+  }, []);
+  const showEmote = (player, emote) => {
+    const mine = player.id === myId;
+    const panel = document.querySelector(
+      mine ? ".game-me" : `[data-loot-target="player-${player.id}"]`
+    );
+    if (!panel) return;
+    const rect = panel.getBoundingClientRect();
+    const shown = {
+      id: uniqueEffectId(),
+      playerId: player.id,
+      name: player.name,
+      color: player.color,
+      emote,
+      side: mine ? "right" : "left",
+      x: mine ? rect.left - 76 : rect.right + 72,
+      y: Math.max(80, rect.top + (mine ? 90 : Math.min(98, rect.height / 2))),
+    };
+    setEmotes((current) => [...current.filter((entry) => entry.playerId !== player.id), shown]);
+    emoteAudio.current[player.id]?.pause();
+    const sound = EMOTE_SOUNDS[emote];
+    emoteAudio.current[player.id] = playEffect(sound, { audio: readyEmotes.current[emote] });
+    readyEmotes.current[emote] = prepareEffect(sound);
+  };
+
+  // W której turze każdy bot ostatnio pokazał emotkę
+  const botEmoteTurns = useRef({});
+  const botEmotes = (player, reason, delay = 0) => {
+    const emote = chooseBotEmote({
+      reason,
+      player,
+      players,
+      turn: turnNumber,
+      lastTurn: botEmoteTurns.current[player.id],
+    });
+    if (!emote) return;
+    botEmoteTurns.current[player.id] = turnNumber;
+    setTimeout(() => showEmote(player, emote), delay);
+  };
+
   /* ---------- Efekty i odrzucone ---------- */
 
   const addEffect = (effect) =>
@@ -1117,6 +1186,9 @@ export default function Game({
     setPlayers((current) => giveRewards(current, round));
     setBoard((current) => removeFromBoard(current, round.invention.id));
     setRewardRound(null);
+    // bot, który ukończył wynalazek (ma teraz Leonarda), czasem się cieszy
+    const finisher = players.find((player) => player.id === leonardoId);
+    if (finisher?.isBot) botEmotes(finisher, "finished", BOT_EMOTE_DELAY);
     // wybrane nagrody lecą do ekwipunków: przedmioty do przedmiotów, wynalazek do patentów
     const won = round.rewards.filter((reward) => round.picks[reward.id] !== undefined);
     // Nagrody każdego człowieka są nowe, dopóki ich nie obejrzy w swojej turze
@@ -1372,6 +1444,7 @@ export default function Game({
       dealing ||
       bonus ||
       wakeOffer ||
+      emoteWheel ||
       finale ||
       restingId !== null
   );
@@ -1399,6 +1472,17 @@ export default function Game({
       element.inert = isBlocked && !element.hasAttribute("data-overlay");
     }
   }, [isBlocked, showIntro]);
+
+  // Koło emotek: tylko w mojej turze i gdy nic innego nie jest otwarte. Klawisz E.
+  const canEmote = isMyTurn && !isBlocked && !dragging;
+  useEffect(() => {
+    if (!canEmote) return undefined;
+    const onKey = (event) => {
+      if (isEmoteKey(event)) setEmoteWheel(true);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [canEmote]);
 
   const currentPickerId = rewardRound && getCurrentPicker(rewardRound);
 
@@ -1440,6 +1524,7 @@ export default function Game({
     setOpenInventionId(null);
     setBonus(null);
     setWakeOffer(null);
+    setEmoteWheel(false);
     setPreview(null);
     setInventorPreviewId(null);
     setPointsOwnerId(null);
@@ -1474,7 +1559,13 @@ export default function Game({
   const botCanMove =
     !isHuman(activePlayerId) && !showIntro && !isBlocked && !tableClosed && !dragging && !timeUp;
 
-  const planBotMove = useEffectEvent(() =>
+  // tura, na której początku bot już się zastanowił, czy pokazać emotkę
+  const moodTurn = useRef(null);
+  const planBotMove = useEffectEvent(() => {
+    if (moodTurn.current !== turnNumber) {
+      moodTurn.current = turnNumber;
+      botEmotes(activePlayer, "turn");
+    }
     setBotMove(
       decideBotMove({
         player: activePlayer,
@@ -1487,8 +1578,8 @@ export default function Game({
           turnTime && clock.turn.read() > turnTime * 1000 - 2 * (BOT_THINK + BOT_ACT)
         ),
       })
-    )
-  );
+    );
+  });
   const runBotMove = useEffectEvent(() => {
     const move = botMove;
     setBotMove(null);
@@ -1796,6 +1887,7 @@ export default function Game({
           loot={{ fresh, arriving, onSeen: markSeen }}
           onWake={isMyTurn && !isBlocked && !tableClosed ? () => setWakeOffer({ reason: "manual" }) : null}
           onPass={hasNoMove && !isBlocked ? endTurn : null}
+          onEmote={isMyTurn ? () => setEmoteWheel(true) : null}
           slideIn={!deal?.entrance}
           drag={{
             canDrag: canDragItem,
@@ -1829,6 +1921,17 @@ export default function Game({
       )}
 
       <GameEffects effects={effects} onDone={finishEffect} />
+      <EmoteLayer shown={emotes} onDone={finishEmote} />
+      {emoteWheel && (
+        <EmoteWheel
+          color={me.color}
+          onClose={closeEmoteWheel}
+          onPick={(emote) => {
+            setEmoteWheel(false);
+            showEmote(me, emote);
+          }}
+        />
+      )}
 
       {turnTime && turnRunning && isBlocked && (
         <TurnCountdown clock={clock} limit={turnTime} color={activePlayer.color} />

@@ -203,6 +203,8 @@
   --name-size: 30px;
   --token: clamp(48px, 3.4vw, 66px);
 
+  /* przycisk emotek w rogu */
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 16px;

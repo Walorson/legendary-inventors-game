@@ -21,6 +21,10 @@ import firework3 from "./assets/sounds/finale/firework-3.wav";
 import scream1 from "./assets/sounds/screams/scream1.mp3";
 import scream2 from "./assets/sounds/screams/scream2.mp3";
 import scream3 from "./assets/sounds/screams/scream3.mp3";
+import emoteAngry from "./assets/sounds/emotes/angry.mp3";
+import emoteCry from "./assets/sounds/emotes/cry.mp3";
+import emoteLaugh from "./assets/sounds/emotes/laugh.mp3";
+import emoteLike from "./assets/sounds/emotes/like.mp3";
 import { FEMALE_INVENTORS } from "./data/teams";
 
 /* Dźwięki gry, z głośnością z Opcje → Efekty. Muzyka w trakcie gry: music.js. */
@@ -52,6 +56,14 @@ export const SOUNDS = {
   scoreCount: { url: scoreCount, volume: 0.7 },
   drumRoll: { url: drumRoll, peak: 2.2 },
   fanfare: { url: fanfare },
+};
+
+// Dźwięki emotek; klucz to id emotki z data/emotes.js
+export const EMOTE_SOUNDS = {
+  angry: { url: emoteAngry },
+  cry: { url: emoteCry },
+  laugh: { url: emoteLaugh },
+  like: { url: emoteLike },
 };
 
 // Wybuchy fajerwerków (losowany jeden), cichsze od fanfar

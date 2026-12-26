@@ -29,6 +29,7 @@ export function Choice({ label, options, value, onChange }) {
             key={option.value}
             type="button"
             aria-pressed={option.value === value}
+            disabled={option.disabled}
             onClick={() => onChange(option.value)}
           >
             {option.label}

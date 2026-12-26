@@ -288,3 +288,35 @@
     animation: none;
   }
 }
+
+/* ---------- Gra sieciowa: brak połączenia ---------- */
+
+.net-lost {
+  position: fixed;
+  z-index: 90;
+  top: 12px;
+  left: 50%;
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  max-width: calc(100vw - 32px);
+  box-sizing: border-box;
+  padding: 12px 22px;
+  color: var(--text);
+  font-size: calc(17px * var(--font-scale, 1));
+  background: rgba(60, 18, 12, 0.96);
+  border: 1px solid #ff9d8f;
+  border-radius: 12px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7);
+  translate: -50% 0;
+}
+
+.net-lost button {
+  padding: 8px 14px;
+  color: #1a1206;
+  font: inherit;
+  background: var(--lamp);
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}

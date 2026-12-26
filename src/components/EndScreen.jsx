@@ -18,7 +18,8 @@ const DEEDS = [
 // Ekran końcowy: klasyfikacja ze statystykami i wykresy z kolejnych er.
 // rounds: stan po każdej erze (snapshotEra), startPoints: punkty każdego gracza na starcie
 // (start z oświeconymi wynalazcami może je dawać)
-export default function EndScreen({ players, rounds, startPoints, onReplay, onExit }) {
+// online: zamiast nowej gry powrót do pokoju
+export default function EndScreen({ players, rounds, startPoints, online = false, onReplay, onExit }) {
   const [deed, setDeed] = useState("items");
   const result = rounds.at(-1);
   const eras = rounds.map(({ era }) => eraLabel(era));
@@ -57,7 +58,7 @@ export default function EndScreen({ players, rounds, startPoints, onReplay, onEx
             {t("Menu główne")}
           </button>
           <button type="button" className="end-screen__primary" onClick={onReplay} autoFocus>
-            {t("Zagraj ponownie")}
+            {online ? t("Wróć do pokoju") : t("Zagraj ponownie")}
           </button>
         </div>
       </header>

@@ -7,6 +7,27 @@ import { useSettings } from "./settings";
 import InventionCard from "./components/InventionCard";
 import Invention from "./model/Invention";
 import { TUTORIAL, TUTORIAL_SETUP } from "./components/tutorialSteps";
+import { resolveTeams } from "./components/gameLogic";
+import { TEAMS } from "./data/teams";
+import { seeded } from "./utilities/random";
+import { closeGame, exitGame } from "./net/connection";
+
+// Gra z serwera (server/rooms.js) jako ustawienia dla Game. Losowe drużyny wychodzą
+// u wszystkich te same, bo losuje je ziarno gry.
+const networkSetup = ({
+    id, seed, first, seat, seats, eras, botLevel, turnTime, questCounts, replay, elapsed,
+}) => ({
+    teams: seeded(`${seed}:teams`, () =>
+        resolveTeams(seats.map(({ team }) => TEAMS.find(({ name }) => name === team) ?? null), TEAMS)
+    ),
+    bots: seats.map(({ bot }) => bot),
+    enlightened: seats.map(({ enlightened }) => enlightened),
+    eras,
+    botLevel,
+    turnTime,
+    questCounts,
+    online: { id, seed, first, seat, names: seats.map(({ name }) => name), replay, elapsed },
+});
 
 function App() {
     // zmiana języka w opcjach rysuje od nowa całą aplikację
@@ -14,15 +35,33 @@ function App() {
     // "splash" (kliknij, aby wejść: odblokowuje dźwięk) → "menu" → "game"
     const [screen, setScreen] = useState("splash");
     // ustawienia rozgrywki z panelu tworzenia gry: { teams, bots, eras, botLevel, turnTime, enlightened, questCounts }
-    // albo { tutorial: true }: stały stół i przewodnik krok po kroku
+    // albo { tutorial: true }: stały stół i przewodnik krok po kroku; w sieci jeszcze { online }
     const [setup, setSetup] = useState(null);
 
     // numer rozgrywki: "Zagraj ponownie" zaczyna nową grę od zera
     const [gameNumber, setGameNumber] = useState(0);
 
+    // od czego zaczyna się menu: po grze sieciowej od pokoju
+    const [startView, setStartView] = useState("main");
+
     const startGame = (chosen) => {
-        setSetup(chosen);
+        setSetup(chosen.network ? networkSetup(chosen.network) : chosen);
         setScreen("game");
+    };
+    const isOnline = Boolean(setup?.online);
+    const replay = () => {
+        if (!isOnline) {
+            setGameNumber((n) => n + 1);
+            return;
+        }
+        closeGame();
+        setStartView("online");
+        setScreen("menu");
+    };
+    const exit = () => {
+        if (isOnline) exitGame();
+        setStartView("main");
+        setScreen("menu");
     };
 
     if (screen === "splash") {
@@ -33,12 +72,12 @@ function App() {
             <Game
                 key={gameNumber}
                 {...(setup.tutorial ? { ...TUTORIAL_SETUP, tutorial: TUTORIAL } : setup)}
-                onReplay={() => setGameNumber((n) => n + 1)}
-                onExit={() => setScreen("menu")}
+                onReplay={replay}
+                onExit={exit}
             />
         );
     }
-    return <MainMenu onPlay={startGame} />;
+    return <MainMenu startView={startView} onPlay={startGame} />;
 }
 
 export default App;

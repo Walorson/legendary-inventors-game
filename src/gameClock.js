@@ -25,7 +25,11 @@ const createStopwatch = () => {
   };
 };
 
-export const createGameClock = () => ({ turn: createStopwatch(), match: createStopwatch() });
+export const createGameClock = () => ({
+  turn: createStopwatch(),
+  match: createStopwatch(),
+  pick: createStopwatch(), // wybór nagrody w grze sieciowej
+});
 
 // 75 → "1:15", 3675 → "1:01:15"
 export function formatClock(seconds) {

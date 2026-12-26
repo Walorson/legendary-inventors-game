@@ -1,0 +1,84 @@
+/* Powrót do niedokończonej gry sieciowej (ReturnToGame.jsx), wewnątrz .main-menu */
+
+.return-card {
+  position: absolute;
+  z-index: 3;
+  top: clamp(10px, 2.4vh, 28px);
+  right: clamp(12px, 2.4vw, 36px);
+  display: grid;
+  gap: 4px;
+  width: min(300px, calc(100vw - 24px));
+  padding: 12px 14px;
+  font-family: var(--font-digital);
+  font-size: calc(15px * var(--font-scale, 1));
+  background: rgba(12, 15, 20, 0.92);
+  border: 1px solid rgba(224, 168, 78, 0.5);
+  border-radius: 14px;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55);
+}
+
+.return-card__name {
+  overflow: hidden;
+  color: var(--lamp);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.return-card__era {
+  color: var(--text-muted);
+  font-size: 0.88em;
+}
+
+.return-card__actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.return-card button {
+  min-height: 36px;
+  padding: 4px 8px;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.88em;
+  line-height: 1.1;
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.return-card button:first-child {
+  color: #1a1206;
+  background: var(--amber);
+  border-color: transparent;
+}
+
+.return-card button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.return-card button:focus-visible {
+  outline: 2px solid var(--spark);
+  outline-offset: 2px;
+}
+
+.main-menu--leaving .return-card {
+  opacity: 0;
+}
+
+/* telefon: jeden wiersz, żeby nie zasłaniać tytułu */
+@media (max-width: 800px) {
+  .return-card {
+    left: 12px;
+    width: auto;
+    padding: 8px 12px;
+  }
+}
+
+/* pod taśmą z karą (PenaltyBar) */
+.penalty-bar ~ .return-card {
+  top: calc(46px * var(--font-scale, 1) + 10px);
+}

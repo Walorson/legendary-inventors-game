@@ -20,8 +20,17 @@ export function PauseButton({ onOpen }) {
 }
 
 // Menu gry: gra stoi, można wrócić albo wyjść do menu głównego. Escape zamyka (obsługuje Game).
-// tutorial: wyjście z tutorialu zamiast z gry
-export default function PauseMenu({ tutorial = false, onResume, onExit }) {
+// tutorial: wyjście z tutorialu zamiast z gry; online: gra innych toczy się dalej
+export default function PauseMenu({ tutorial = false, online = false, onResume, onExit }) {
+  let title = t("Gra wstrzymana");
+  let text = t("Czas tury i boty czekają. Po wyjściu ta rozgrywka przepadnie.");
+  if (tutorial) {
+    title = t("Tutorial wstrzymany");
+    text = t("Możesz go zacząć od nowa w każdej chwili z menu głównego.");
+  } else if (online) {
+    title = t("Menu gry");
+    text = t("Gra sieciowa toczy się dalej. Po wyjściu możesz do niej wrócić z menu głównego.");
+  }
   const resumeRef = useRef(null);
   useEffect(() => resumeRef.current?.focus(), []);
 
@@ -37,13 +46,9 @@ export default function PauseMenu({ tutorial = false, onResume, onExit }) {
     >
       <div className="pause-menu__window" role="dialog" aria-modal="true" aria-labelledby="pause-title">
         <h2 className="pause-menu__title" id="pause-title">
-          {tutorial ? t("Tutorial wstrzymany") : t("Gra wstrzymana")}
+          {title}
         </h2>
-        <p className="pause-menu__text">
-          {tutorial
-            ? t("Możesz go zacząć od nowa w każdej chwili z menu głównego.")
-            : t("Czas tury i boty czekają. Po wyjściu ta rozgrywka przepadnie.")}
-        </p>
+        <p className="pause-menu__text">{text}</p>
         <button
           type="button"
           className="pause-menu__button pause-menu__button--primary"

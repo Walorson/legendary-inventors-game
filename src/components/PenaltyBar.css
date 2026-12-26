@@ -1,0 +1,175 @@
+/* Kara czasowa na górze menu (PenaltyBar.jsx), wewnątrz .main-menu (kolory, czcionki) */
+
+.penalty-bar {
+  --bar-height: calc(46px * var(--font-scale, 1));
+
+  position: absolute;
+  z-index: 4;
+  inset: 0 0 auto;
+  height: var(--bar-height);
+  overflow: hidden;
+  background: #0b0d10;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.7);
+  pointer-events: none;
+}
+
+.penalty-bar__tape {
+  --ink-color: #c3c6ca;
+  --stripe: #6d7176;
+
+  position: absolute;
+  inset: 0;
+  display: flex;
+  gap: 0.7em;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-color);
+  font-family: var(--font-osd);
+  font-size: calc(clamp(20px, 2.1vw, 32px) * var(--font-scale, 1));
+  line-height: 1;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  /* skośne pasy przy górnej i dolnej krawędzi */
+  background:
+    repeating-linear-gradient(-45deg, var(--stripe) 0 12px, #0b0d10 12px 24px) top / 100% 7px no-repeat,
+    repeating-linear-gradient(-45deg, var(--stripe) 0 12px, #0b0d10 12px 24px) bottom / 100% 7px no-repeat,
+    #15181c;
+}
+
+.penalty-bar__tape--color {
+  --ink-color: #ffd27f;
+  --stripe: #f0a52e;
+
+  background-color: #33200a;
+  clip-path: inset(0 calc(100% - var(--done)) 0 0);
+  transition: clip-path 1s linear;
+}
+
+/* rozjechane kanały koloru jak na zepsutym sygnale */
+.penalty-bar__text,
+.penalty-bar__time {
+  text-shadow:
+    2px 0 rgba(255, 40, 60, 0.55),
+    -2px 0 rgba(40, 220, 255, 0.55);
+  animation: penalty-jitter 4.3s steps(1) infinite;
+}
+
+.penalty-bar__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.penalty-bar__time {
+  flex: none;
+  font-size: 1.25em;
+  font-weight: 400;
+}
+
+@keyframes penalty-jitter {
+  0%,
+  100% {
+    transform: none;
+  }
+  61% {
+    transform: translateX(-4px) skewX(-12deg);
+  }
+  63% {
+    transform: translateX(5px) skewX(8deg);
+  }
+  65% {
+    transform: none;
+  }
+}
+
+/* linie obrazu i jasny pasek przesuwający się w bok */
+.penalty-bar::before,
+.penalty-bar::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+}
+
+.penalty-bar::before {
+  background: repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0.3) 0 1px, transparent 1px 3px);
+}
+
+.penalty-bar::after {
+  width: 18%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.16), transparent);
+  animation: penalty-sweep 5s linear infinite;
+}
+
+@keyframes penalty-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(660%);
+  }
+}
+
+.main-menu--leaving .penalty-bar {
+  opacity: 0;
+}
+
+/* gęsty panel gry lokalnej zjeżdża pod taśmę */
+.main-menu:has(.penalty-bar):has(.main-menu__content--setup) {
+  padding-block: calc(46px * var(--font-scale, 1) + 8px) 10px;
+}
+
+@media (max-height: 760px) and (min-width: 801px) {
+  .main-menu:has(.penalty-bar) .main-menu__content--setup .main-menu__title {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .penalty-bar__tape {
+    font-size: calc(18px * var(--font-scale, 1));
+    letter-spacing: 0;
+  }
+}
+
+html[data-graphics="low"] .penalty-bar *,
+html[data-graphics="low"] .penalty-bar::after {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .penalty-bar *,
+  .penalty-bar::after {
+    animation: none;
+  }
+}
+
+html[data-graphics="low"] .penalty-bar::after {
+  display: none;
+}
+
+/* niskie okno: tytuł nie wchodzi pod taśmę */
+@media (max-height: 760px) {
+  .main-menu:has(.penalty-bar) {
+    padding-block: calc(46px * var(--font-scale, 1) + 8px) 12px;
+  }
+
+  .main-menu:has(.penalty-bar) .main-menu__content {
+    gap: 12px;
+  }
+}
+
+@media (max-width: 800px) {
+  .main-menu:has(.penalty-bar) {
+    padding-bottom: 16px;
+  }
+
+  .main-menu:has(.penalty-bar) .main-menu__content--wide .main-menu__title {
+    display: none;
+  }
+}
+
+/* opcje, życiorysy: cały ekran zaczyna się pod taśmą */
+.main-menu:has(.penalty-bar) .menu-screen {
+  top: calc(46px * var(--font-scale, 1));
+}

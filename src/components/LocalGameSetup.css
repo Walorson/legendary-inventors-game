@@ -263,7 +263,11 @@
 /* niskie okno i duża czcionka: przyciski zostają na ekranie */
 @media (max-height: 620px) and (min-width: 801px) {
   .main-menu:has(.main-menu__content--setup) {
-    padding-block: 24px;
+    padding-block: 12px;
+  }
+
+  .main-menu__content--setup .main-menu__panel {
+    padding-block: 12px;
   }
 
   .main-menu__content--setup {

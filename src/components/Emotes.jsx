@@ -30,8 +30,8 @@ const GEAR = (() => {
   return `${parts.join("")}Z`;
 })();
 
-// Przycisk w rogu panelu gracza, który ma turę
-export function EmoteButton({ onOpen }) {
+// Przycisk w rogu panelu gracza. wait: ms przerwy po ostatniej emotce (0: można wysłać następną)
+export function EmoteButton({ wait, onOpen }) {
   return (
     <button
       type="button"
@@ -39,6 +39,8 @@ export function EmoteButton({ onOpen }) {
       aria-label={t("Emotki (klawisz E)")}
       title={t("Emotki (E)")}
       aria-haspopup="dialog"
+      disabled={wait > 0}
+      style={{ "--wait": `${wait}ms` }}
       onClick={onOpen}
     >
       <svg viewBox="-210 -210 420 420" aria-hidden="true">
@@ -47,6 +49,7 @@ export function EmoteButton({ onOpen }) {
         <circle className="emote-button__ink" cx="-40" cy="-28" r="16" />
         <circle className="emote-button__ink" cx="40" cy="-28" r="16" />
         <path className="emote-button__smile" d="M-58 24A62 62 0 0 0 58 24" />
+        {wait > 0 && <circle className="emote-button__wait" r="185" pathLength="1" />}
       </svg>
     </button>
   );

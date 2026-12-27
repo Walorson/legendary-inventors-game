@@ -57,6 +57,16 @@
   gap: 8px;
 }
 
+/* serwer gry sieciowej jest starszy niż strona */
+.setup__outdated {
+  margin: 6px 0 0;
+  padding: 8px 10px;
+  font-size: 14px;
+  line-height: 1.35;
+  border-left: 4px solid var(--lamp);
+  background: rgb(0 0 0 / 0.3);
+}
+
 .setup__hint {
   display: grid;
   flex: none;

@@ -262,15 +262,6 @@ export default function GameSettings({
             <legend className="main-menu__setting-label">{t("Tryb gry")}</legend>
             {checkboxes(modes)}
           </fieldset>
-          <fieldset className="setup__modes">
-            <legend className="main-menu__setting-label">{t("Funkcje eksperymentalne")}</legend>
-            {checkboxes(experiments)}
-          </fieldset>
-          {outdated && (
-            <p className="setup__outdated" role="alert">
-              {t("Serwer gry działa w starszej wersji, która nie zna części tych opcji. Uruchom go ponownie z najnowszą wersją gry.")}
-            </p>
-          )}
         </div>
 
         <div className="setup__column">
@@ -302,6 +293,16 @@ export default function GameSettings({
               );
             })}
           </fieldset>
+
+          <fieldset className="setup__modes">
+            <legend className="main-menu__setting-label">{t("Funkcje eksperymentalne")}</legend>
+            {checkboxes(experiments)}
+          </fieldset>
+          {outdated && (
+            <p className="setup__outdated" role="alert">
+              {t("Serwer gry działa w starszej wersji, która nie zna części tych opcji. Uruchom go ponownie z najnowszą wersją gry.")}
+            </p>
+          )}
         </div>
       </div>
     </div>

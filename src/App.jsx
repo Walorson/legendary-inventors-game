@@ -15,17 +15,18 @@ import { closeGame, exitGame } from "./net/connection";
 // Gra z serwera (server/rooms.js) jako ustawienia dla Game. Losowe drużyny wychodzą
 // u wszystkich te same, bo losuje je ziarno gry.
 const networkSetup = ({
-    id, seed, first, seat, seats, eras, botLevel, turnTime, questCounts, replay, elapsed,
+    id, seed, first, seat, seats, eras, botLevel, turnTime, quick, crafting, replay, elapsed,
 }) => ({
     teams: seeded(`${seed}:teams`, () =>
         resolveTeams(seats.map(({ team }) => TEAMS.find(({ name }) => name === team) ?? null), TEAMS)
     ),
     bots: seats.map(({ bot }) => bot),
-    enlightened: seats.map(({ enlightened }) => enlightened),
     eras,
     botLevel,
     turnTime,
-    questCounts,
+    quick,
+    crafting,
+    groups: seats.map(({ group }) => group ?? null),
     online: { id, seed, first, seat, names: seats.map(({ name }) => name), replay, elapsed },
 });
 
@@ -34,7 +35,7 @@ function App() {
     useSettings();
     // "splash" (kliknij, aby wejść: odblokowuje dźwięk) → "menu" → "game"
     const [screen, setScreen] = useState("splash");
-    // ustawienia rozgrywki z panelu tworzenia gry: { teams, bots, eras, botLevel, turnTime, enlightened, questCounts }
+    // ustawienia rozgrywki z panelu tworzenia gry: { teams, bots, eras, botLevel, turnTime, quick, crafting, groups }
     // albo { tutorial: true }: stały stół i przewodnik krok po kroku; w sieci jeszcze { online }
     const [setup, setSetup] = useState(null);
 

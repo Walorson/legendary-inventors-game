@@ -158,6 +158,21 @@
   font-weight: 600;
 }
 
+/* tryb drużynowy: suma drużyny, a pod nią jej gracze */
+.end-screen__team :is(td, th) {
+  background: rgba(80, 48, 16, 0.14);
+}
+
+.end-screen__team th,
+.end-screen__team td {
+  font-weight: 700;
+}
+
+.end-screen__table .end-screen__member :is(td, th) {
+  padding-block: 5px;
+  font-size: calc(16px * var(--font-scale, 1));
+}
+
 .end-screen__key {
   display: inline-block;
   width: 12px;

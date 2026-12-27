@@ -171,7 +171,8 @@ export const joinRoom = (data) => ask("room:join", data);
 export const leaveRoom = () => ask("room:leave", {});
 export const sendChat = (text) => socket?.emit("room:chat", { text });
 
-// Zmiany w lobby: "settings", "size", "bot", "kick", "enlightened", "team", "ready"
+// Zmiany w lobby: "settings", "size", "bot", "kick", "team", "group", "ready",
+// "shuffle-groups", "shuffle-teams"
 export function changeRoom(what, data) {
   socket?.emit(`room:${what}`, data);
   // zasady widać od razu, bez czekania na serwer (suwak nie skacze pod palcem)

@@ -1,12 +1,16 @@
 /* Pula żetonów: w każdej erze dokładnie tyle, ile mieści się na kartach na stole (po 2 na
-   kartę, a kart jest 4 + liczba graczy). Skład jest stały, losowe jest tylko to, na której
+   kartę; ile jest kart: boardSize w gameLogic.js). Skład jest stały, losowe jest tylko to, na której
    karcie żeton leży, więc w każdej grze jest tyle samo ulepszeń, kaw i punktów.
    Najwięcej jest ulepszeń; reszta to dodatki. */
 
 const TOKENS_PER_CARD = 2;
 
-// Dodatki przy danej liczbie kart; pozostałe żetony to ulepszenia (8, 9, 9 i 10)
+// Dodatki przy danej liczbie kart; pozostałe żetony to ulepszenia (8, 9, 9 i 10).
+// 3–5 kart jest tylko w szybkiej grze (ulepszeń: 3, 4 i 6)
 const EXTRAS = {
+  3: { coffee: 1, "any-points": 1, points: 1 },
+  4: { coffee: 1, "any-points": 1, chain: 1, points: 1 },
+  5: { coffee: 1, "any-points": 1, chain: 1, points: 1 },
   6: { coffee: 1, "any-points": 1, chain: 1, points: 1 },
   7: { coffee: 1, "any-points": 1, chain: 2, points: 1 },
   8: { coffee: 2, "any-points": 1, chain: 2, points: 2 },

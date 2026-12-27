@@ -20,10 +20,19 @@ function useTime(stopwatch) {
 function useTurnTime(clock, limit) {
   const elapsed = useTime(clock.turn);
   const left = Math.max(0, limit - elapsed);
-  return { seconds: Math.ceil(left), part: limit ? left / limit : 0, low: left <= LOW_TIME };
+  const seconds = Math.ceil(left);
+  // 0–1: jak blisko końca, rośnie co sekundę przez ostatnie LOW_TIME sekund
+  const urgency = Math.min(1, Math.max(0, (LOW_TIME + 1 - seconds) / LOW_TIME));
+  return { seconds, urgency, part: limit ? left / limit : 0, low: left <= LOW_TIME };
 }
 
 const TICKS = Array.from({ length: 12 }, (_, i) => i * 30);
+
+// "0:45", "1:01:15" albo same ostatnie sekundy
+const digitSize = (text) => {
+  if (text.length === 1) return 66;
+  return text.length > 5 ? 20 : 29;
+};
 
 // Tarcza w połówce koperty; part (0–1): zapełnienie pierścienia i położenie wskazówki.
 // off: tarcza wyłączona, bez wskazówki
@@ -55,7 +64,7 @@ function Dial({ x, text, part = 0, ring = false, off = false }) {
       {!off && (
         <path d="M-3.5 -34L0 -53L3.5 -34z" fill="#2a1608" transform={`rotate(${part * 360})`} />
       )}
-      <text className="pocket-watch__digits" y="1" fontSize={text.length > 5 ? 20 : 29}>
+      <text className="pocket-watch__digits" y="1" fontSize={digitSize(text)}>
         {text}
       </text>
     </g>
@@ -67,16 +76,18 @@ function Dial({ x, text, part = 0, ring = false, off = false }) {
 // Prześwituje jak gramofon, pełny jest dopiero pod kursorem.
 // clock: createGameClock (gameClock.js); limit: sekundy na turę albo null; color: kto ma turę
 // label: do czego odlicza lewa tarcza
-export default function PocketWatch({ clock, limit, color, label = t("Do końca tury") }) {
+// urgent: kończy się moja tura, więc przez ostatnie sekundy zegarek rośnie
+export default function PocketWatch({ clock, limit, color, urgent = false, label = t("Do końca tury") }) {
   const turn = useTurnTime(clock, limit ?? 0);
   const match = useTime(clock.match);
+  const ending = urgent && turn.low;
   const turnText = limit ? formatClock(turn.seconds) : "–:––";
   const matchText = formatClock(match);
 
   return (
     <section
-      className={`pocket-watch ${limit && turn.low ? "pocket-watch--low" : ""}`}
-      style={{ "--player": color }}
+      className={`pocket-watch ${limit && turn.low ? "pocket-watch--low" : ""} ${ending ? "pocket-watch--urgent" : ""}`}
+      style={{ "--player": color, "--urgency": ending ? turn.urgency : 0 }}
       aria-label={t("Zegarek")}
     >
       <svg className="pocket-watch__picture" viewBox="0 0 300 150" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
@@ -87,13 +98,21 @@ export default function PocketWatch({ clock, limit, color, label = t("Do końca 
             <stop offset="1" stopColor="#6d4021" />
           </linearGradient>
         </defs>
-        {/* kółko i koronka, a między połówkami zawias */}
-        <circle cx="76" cy="9" r="7" fill="none" stroke="#c98a37" strokeWidth="3" />
-        <rect x="69" y="14" width="14" height="10" rx="2" fill="#d99f4a" stroke="#2a1608" />
-        <rect x="134" y="70" width="32" height="28" rx="4" fill="#8a5a26" stroke="#2a1608" />
-        <path d="M144 70v28M156 70v28" stroke="#2a1608" />
-        <Dial x={76} text={turnText} part={turn.part} ring off={!limit} />
-        <Dial x={224} text={matchText} part={(match % 60) / 60} />
+        {/* zawias między połówkami */}
+        <g className="pocket-watch__hinge">
+          <rect x="134" y="70" width="32" height="28" rx="4" fill="#8a5a26" stroke="#2a1608" />
+          <path d="M144 70v28M156 70v28" stroke="#2a1608" />
+        </g>
+        {/* pod koniec mojej tury lewa połówka rośnie kosztem prawej, więc zegarek zostaje na swoim miejscu */}
+        <g className="pocket-watch__match">
+          <Dial x={224} text={matchText} part={(match % 60) / 60} />
+        </g>
+        <g className="pocket-watch__turn">
+          {/* kółko i koronka */}
+          <circle cx="76" cy="9" r="7" fill="none" stroke="#c98a37" strokeWidth="3" />
+          <rect x="69" y="14" width="14" height="10" rx="2" fill="#d99f4a" stroke="#2a1608" />
+          <Dial x={76} text={ending ? String(turn.seconds) : turnText} part={turn.part} ring off={!limit} />
+        </g>
       </svg>
       <dl className="pocket-watch__labels">
         <div className={limit ? undefined : "pocket-watch__label--off"}>
@@ -110,12 +129,12 @@ export default function PocketWatch({ clock, limit, color, label = t("Do końca 
 }
 
 // Otwarte okno zasłania zegarek, a tura trwa: czas do jej końca widać u góry ekranu
-export function TurnCountdown({ clock, limit, color, label = t("Do końca tury") }) {
-  const { seconds, low } = useTurnTime(clock, limit);
+export function TurnCountdown({ clock, limit, color, urgent = false, label = t("Do końca tury") }) {
+  const { seconds, low, urgency } = useTurnTime(clock, limit);
   return (
     <p
       className={`turn-countdown ${low ? "turn-countdown--low" : ""}`}
-      style={{ "--player": color }}
+      style={{ "--player": color, "--urgency": urgent ? urgency : 0 }}
       data-overlay
     >
       {label} <strong>{formatClock(seconds)}</strong>

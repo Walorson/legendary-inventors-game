@@ -4,7 +4,7 @@ import { t } from "../i18n";
 
 const MESSAGE_LENGTH = 200; // tyle samo co w server/rooms.js
 
-// Rozmowa w pokoju. messages: [{ id, name, number, text, mine }]
+// Rozmowa w pokoju. messages: [{ id, playerId, name, number, text, mine }]
 export default function RoomChat({ messages }) {
   const [text, setText] = useState("");
   const listRef = useRef(null);
@@ -24,9 +24,19 @@ export default function RoomChat({ messages }) {
       <h3 className="main-menu__setting-label">{t("Czat")}</h3>
       <div className="chat__list" ref={listRef} role="log" tabIndex={0}>
         {messages.length === 0 && <p className="chat__empty">{t("Napisz coś do pozostałych graczy")}</p>}
-        {messages.map(({ id, name, number, text: message, mine }) => (
-          <p className={`chat__message ${mine ? "chat__message--mine" : ""}`} key={id}>
-            <strong>{name || `${t("Gracz")} ${number}`}</strong> {message}
+        {messages.map(({ id, playerId, name, number, text: message, mine }, i) => (
+          <p
+            className={[
+              "chat__message",
+              mine && "chat__message--mine",
+              // inny autor niż w poprzedniej: większy odstęp
+              i > 0 && messages[i - 1].playerId !== playerId && "chat__message--next",
+            ]
+              .filter(Boolean)
+              .join(" ")}
+            key={id}
+          >
+            <strong>{name || `${t("Gracz")} ${number}`}:</strong> {message}
           </p>
         ))}
       </div>

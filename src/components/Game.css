@@ -210,6 +210,32 @@
     0 0 2px color-mix(in srgb, var(--player) 40%, transparent);
 }
 
+/* ---------- Początek tury: ekran zabarwia się kolorem gracza ---------- */
+
+.turn-flash {
+  position: fixed;
+  z-index: 64;
+  inset: 0;
+  background: radial-gradient(
+    ellipse at center,
+    color-mix(in srgb, var(--player) 16%, transparent) 30%,
+    color-mix(in srgb, var(--player) 52%, transparent)
+  );
+  pointer-events: none;
+  animation: turn-flash var(--flash-time) ease-in-out both;
+}
+
+@keyframes turn-flash {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  22%,
+  60% {
+    opacity: 1;
+  }
+}
+
 /* ---------- Mój gracz (prawa strona) ---------- */
 
 .game-me {
@@ -687,7 +713,7 @@
 
 /* pula punktów zwycięstwa przy prawej krawędzi nagłówka */
 .game-points {
-  /* nad skrzydłami aniołka, żeby zawsze dało się kliknąć */
+  /* nad skrzydłami Leonarda, żeby zawsze dało się kliknąć */
   position: relative;
   z-index: 6;
   display: flex;
@@ -711,7 +737,22 @@
 
 /* karty po lewej: w połowie drogi między nazwą a przyciskiem "Rozwiń"/"Zwiń" */
 .game-opponent .game-points {
+  gap: 4px;
   margin-right: auto;
+  padding: 5px 9px 5px 6px;
+}
+
+/* wąskie karty: więcej miejsca dla nazwy gracza */
+@media (max-width: 1450px) {
+  .game-opponent .game-player__header {
+    gap: 6px;
+  }
+
+  .game-opponent .game-points {
+    gap: 2px;
+    padding: 4px 6px 4px 4px;
+    font-size: calc(16px * var(--font-scale, 1));
+  }
 }
 
 /* duży panel: łatwo trafić, bo jest na to miejsce */
@@ -739,6 +780,9 @@
 }
 
 .game-points__total {
+  /* miejsce na trzy cyfry: pole nie zmienia szerokości, gdy punktów przybywa */
+  min-width: 3ch;
+  text-align: center;
   font-variant-numeric: tabular-nums;
   /* rośnie, gdy żetony dolecą */
   animation: game-points-pop 0.6s cubic-bezier(0.3, 1.8, 0.5, 1);
@@ -1079,7 +1123,7 @@ button.game-token__inner:focus-visible,
   display: grid;
   /* karta zajmuje dwie kolumny (boardPlaces w Game.jsx) */
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  grid-template-rows: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(var(--rows, 3), minmax(0, 1fr));
   gap: var(--gap);
   padding: var(--gap);
 }
@@ -2156,6 +2200,175 @@ body.is-dragging-item * {
     transition: none;
     animation: none;
   }
+}
+
+/* ---------- Tryb drużynowy ---------- */
+
+/* pod nazwą gracza jego drużyna i jej punkty, więc nagłówek jest wyższy */
+.game-player__who {
+  display: grid;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.game-player__team {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: calc(clamp(12px, var(--name-size, 22px) * 0.58, 17px) * var(--font-scale, 1));
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.game-player__team-points {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  color: var(--lamp);
+  font-variant-numeric: tabular-nums;
+}
+
+.game-player__team .game-points__icon {
+  width: 1em;
+  height: 1em;
+}
+
+.game-opponent .game-player__who .game-player__name--long {
+  display: block;
+  padding: 0;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+@media (max-width: 1450px) {
+  .game-opponent .game-player__who .game-player__name--long {
+    font-size: calc(var(--name-size, 22px) * 0.64 * var(--font-scale, 1));
+  }
+}
+
+/* z Leonardem w nagłówku długi pseudonim jest mniejszy, żeby skrzydła go nie zasłaniały */
+.game-me .game-player__header:has(.game-player__leonardo) .game-player__who .game-player__name--long {
+  font-size: calc(var(--name-size, 22px) * 0.56 * var(--font-scale, 1));
+}
+
+.game-opponents--teams {
+  --head-height: 48px;
+  --closed-height: 116px;
+  --open-height: 344px;
+}
+
+.game-opponents--teams.game-opponents--roomy {
+  --head-height: 56px;
+  --closed-height: 172px;
+  --open-height: 348px;
+}
+
+.game-opponents--teams.game-opponents--tight {
+  --head-height: 42px;
+  --closed-height: 80px;
+  --open-height: 306px;
+}
+
+/* gołąb pocztowy na karcie gracza z mojej drużyny: w zwiniętej w rogu pod "Rozwiń",
+   w rozwiniętej obok punktów */
+.game-player__mail {
+  z-index: 7;
+  flex: none;
+  order: 3;
+  width: 30px;
+  height: 30px;
+  transition: scale 0.2s;
+}
+
+.game-opponents .game-player__mail {
+  position: relative;
+}
+
+/* ile żetonów można jeszcze wysłać w tej erze */
+.game-player__mail-left {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 1.35em;
+  padding: 0.12em 0.2em;
+  box-sizing: border-box;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+  background: var(--lamp);
+  border-radius: 99px;
+}
+
+.game-player__mail-left--none {
+  color: var(--text-muted);
+  background: var(--plate);
+}
+
+.game-player__mail-bird {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.game-opponents .game-opponent:not(.game-opponent--open) .game-player__mail {
+  position: absolute;
+  right: calc(12.5% - 21px);
+  bottom: 10px;
+  width: 42px;
+  height: 42px;
+  /* pod spodem jest przycisk rozwijania */
+  pointer-events: none;
+}
+
+.game-opponents--tight .game-opponent:not(.game-opponent--open) .game-player__mail {
+  right: calc(12.5% - 15px);
+  bottom: 5px;
+  width: 30px;
+  height: 30px;
+}
+
+/* żeton albo patent w ręce: karty drużyny czekają na przesyłkę */
+.game-opponent--mail-open::before,
+.game-opponent--mail-ready::before {
+  content: "";
+  position: absolute;
+  z-index: 8;
+  inset: 0;
+  border: 3px dashed var(--lamp);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.game-opponent--mail-open .game-player__mail,
+.game-opponent--mail-ready .game-player__mail {
+  scale: 1.2;
+}
+
+.game-opponent--mail-ready::before {
+  background: rgba(255, 207, 128, 0.12);
+  border-style: solid;
+}
+
+.game-opponent--mail-ready {
+  box-shadow: 0 0 30px rgba(255, 207, 128, 0.55);
+}
+
+.game-collection__card--draggable {
+  /* palcem: przeciąganie zamiast przewijania listy */
+  touch-action: none;
+}
+
+.game-token.game-drag-ghost__patent {
+  display: block;
+  width: 128px;
+  /* żeton jest węższy: patent też wisi środkiem pod kursorem */
+  margin-left: calc((var(--token) - 128px) / 2);
+  border-radius: 6px;
 }
 
 /* ---------- Kilka osób przy ekranie: panel po prawej zmienia się co turę ---------- */

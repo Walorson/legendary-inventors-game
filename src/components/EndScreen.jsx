@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { BarsChart, PlacesChart, PointsChart } from "./EndCharts";
 import WorldMap, { CompassRose } from "./WorldMap";
-import { eraLabel } from "./gameLogic";
+import { eraLabel, teamLabel } from "./gameLogic";
 import { inkOf } from "../data/playerColors";
-import { POINT_KINDS, gainedIn, rowOf } from "./gameStats";
+import { POINT_KINDS, entrantsOf, gainedIn, rowOf } from "./gameStats";
 import { t } from "../i18n";
 import "./EndScreen.css";
 
@@ -13,30 +13,46 @@ const DEEDS = [
   { key: "finished", get label() { return t("Dokończone wynalazki"); } },
   { key: "blocks", get label() { return t("Włożone klocki"); } },
   { key: "items", get label() { return t("Użyte żetony"); } },
+  { key: "sent", teamOnly: true, get label() { return t("Wysłane gołębiem"); } },
 ];
 
 // Ekran końcowy: klasyfikacja ze statystykami i wykresy z kolejnych er.
 // rounds: stan po każdej erze (snapshotEra), startPoints: punkty każdego gracza na starcie
 // (start z oświeconymi wynalazcami może je dawać)
 // online: zamiast nowej gry powrót do pokoju
+// W trybie drużynowym klasyfikacja jest drużynowa, a pod każdą drużyną są jej gracze.
 export default function EndScreen({ players, rounds, startPoints, online = false, onReplay, onExit }) {
   const [deed, setDeed] = useState("items");
   const result = rounds.at(-1);
   const eras = rounds.map(({ era }) => eraLabel(era));
 
-  const ranking = players
-    .map((player) => ({ player, row: rowOf(result, player.id) }))
-    .sort((a, b) => a.row.place - b.row.place);
-  const winners = ranking.filter(({ row }) => row.place === 1).map(({ player }) => player);
+  const isTeamGame = players[0].group !== null;
+  const deeds = DEEDS.filter(({ teamOnly }) => isTeamGame || !teamOnly);
+  const byPlace = (list) =>
+    list
+      .map((entrant) => ({ entrant, row: rowOf(result, entrant.id) }))
+      .sort((a, b) => a.row.place - b.row.place);
+  const entrants = entrantsOf(players);
+  const ranking = byPlace(entrants).flatMap(({ entrant, row }) =>
+    isTeamGame
+      ? [{ entrant, row, isTeam: true }, ...byPlace(entrant.members).map((member) => ({ ...member, isMember: true }))]
+      : [{ entrant, row }]
+  );
+  const winners = entrants.filter(({ id }) => rowOf(result, id).place === 1);
+  let winnerLabel = isTeamGame ? t("Zwycięska drużyna:") : t("Zwycięzca:");
+  if (winners.length > 1) winnerLabel = t("Remis:");
+  const winnerName = ({ name, members }) =>
+    isTeamGame ? `${name} (${members.map((member) => member.name).join(", ")})` : name;
+  const startOf = ({ members }) => members.reduce((sum, { id }) => sum + startPoints[id], 0);
 
-  // jedna linia albo słupek na gracza; kolor zawsze ten sam co w grze
-  const seriesOf = (valuesOf) =>
-    players.map(({ id, name, color }) => ({ id, name, color: inkOf(color), values: valuesOf(id) }));
+  // jedna linia na gracza albo drużynę, a słupek zawsze na gracza; kolor zawsze ten sam co w grze
+  const seriesOf = (list, valuesOf) =>
+    list.map((entry) => ({ id: entry.id, name: entry.name, color: inkOf(entry.color), values: valuesOf(entry) }));
 
   const columns = [
     { key: "total", label: t("Punkty"), strong: true, valueOf: (row) => row.points.total },
-    ...POINT_KINDS.map(({ key, short }) => ({ key, label: short, valueOf: (row) => row.points[key] })),
-    ...DEEDS.map(({ key, label }) => ({ key, label, valueOf: (row) => row[key] })),
+    ...POINT_KINDS.filter(({ key }) => key !== "forge" || result.rows.some(({ points }) => points.forge > 0)).map(({ key, short }) => ({ key, label: short, valueOf: (row) => row.points[key] })),
+    ...deeds.map(({ key, label }) => ({ key, label, valueOf: (row) => row[key] })),
   ];
   const bestOf = (valueOf) => Math.max(...result.rows.map(valueOf));
 
@@ -48,9 +64,9 @@ export default function EndScreen({ players, rounds, startPoints, online = false
         <div className="end-screen__heading">
           <h1 className="end-screen__title">{t("Podsumowanie gry")}</h1>
           <p className="end-screen__winner">
-            {winners.length > 1 ? t("Remis:") : t("Zwycięzca:")}
+            {winnerLabel}
             {" "}
-            {winners.map(({ name }) => name).join(", ")}
+            {winners.map(winnerName).join(", ")}
           </p>
         </div>
         <div className="end-screen__actions">
@@ -77,16 +93,20 @@ export default function EndScreen({ players, rounds, startPoints, online = false
             </tr>
           </thead>
           <tbody>
-            {ranking.map(({ player, row }) => (
-              <tr key={player.id} style={{ "--player": inkOf(player.color) }}>
-                <td className="end-screen__place">{row.place}.</td>
+            {ranking.map(({ entrant, row, isTeam, isMember }) => (
+              <tr
+                key={entrant.id}
+                className={[isTeam && "end-screen__team", isMember && "end-screen__member"].filter(Boolean).join(" ") || undefined}
+                style={{ "--player": inkOf(entrant.color) }}
+              >
+                <td className="end-screen__place">{!isMember && `${row.place}.`}</td>
                 <th scope="row">
-                  <span className="end-screen__key" />
-                  {player.name}
+                  {!isTeam && <span className="end-screen__key" />}
+                  {entrant.name}
                 </th>
                 {columns.map(({ key, strong, valueOf }) => {
                   const value = valueOf(row);
-                  const isBest = value > 0 && value === bestOf(valueOf);
+                  const isBest = !isTeam && value > 0 && value === bestOf(valueOf);
                   return (
                     <td
                       key={key}
@@ -110,7 +130,10 @@ export default function EndScreen({ players, rounds, startPoints, online = false
           <h2>{t("Punkty po każdej erze")}</h2>
           <PointsChart
             columns={[t("Start"), ...eras]}
-            series={seriesOf((id) => [startPoints[id], ...rounds.map((round) => rowOf(round, id).points.total)])}
+            series={seriesOf(entrants, (entrant) => [
+              startOf(entrant),
+              ...rounds.map((round) => rowOf(round, entrant.id).points.total),
+            ])}
           />
         </section>
 
@@ -118,7 +141,7 @@ export default function EndScreen({ players, rounds, startPoints, online = false
           <h2>{t("Miejsce po każdej erze")}</h2>
           <PlacesChart
             columns={eras}
-            series={seriesOf((id) => rounds.map((round) => rowOf(round, id).place))}
+            series={seriesOf(entrants, ({ id }) => rounds.map((round) => rowOf(round, id).place))}
           />
         </section>
 
@@ -126,7 +149,7 @@ export default function EndScreen({ players, rounds, startPoints, online = false
           <h2>
             <label htmlFor="end-deed">{t("W każdej erze:")}</label>
             <select id="end-deed" value={deed} onChange={(event) => setDeed(event.target.value)}>
-              {DEEDS.map(({ key, label }) => (
+              {deeds.map(({ key, label }) => (
                 <option value={key} key={key}>
                   {label}
                 </option>
@@ -136,16 +159,17 @@ export default function EndScreen({ players, rounds, startPoints, online = false
           <BarsChart
             label={DEEDS.find(({ key }) => key === deed).label}
             columns={eras}
-            series={seriesOf((id) => rounds.map((_, i) => gainedIn(rounds, i, id, deed)))}
+            series={seriesOf(players, ({ id }) => rounds.map((_, i) => gainedIn(rounds, i, id, deed)))}
           />
         </section>
       </div>
 
       <ul className="end-screen__legend map-sheet" aria-label={t("Kolory graczy na wykresach")}>
-        {players.map(({ id, name, color }) => (
+        {players.map(({ id, name, color, group }) => (
           <li key={id} style={{ "--player": inkOf(color) }}>
             <span className="end-screen__key" />
             {name}
+            {isTeamGame && ` · ${teamLabel(group)}`}
           </li>
         ))}
       </ul>

@@ -1,11 +1,13 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import InventionCard from "./InventionCard";
 import ItemToken from "./ItemToken";
+import MailBird from "./MailBird";
 import PatentCard from "./PatentCard";
 import PointsToken from "./PointsToken";
 import upgradeIcon from "../assets/items/upgrade.svg";
 import "./GameEffects.css";
 import { particleFactor } from "../settings";
+import { SOUNDS, playEffect } from "../sounds";
 
 /* Efekty na całym ekranie, nad grą. Każdy efekt to obiekt { id, type, ... };
    po zakończeniu animacji wywołuje onDone(effect), a Game usuwa go z listy. */
@@ -425,6 +427,252 @@ function LootFx({ effect, onDone }) {
   );
 }
 
+/* ---------- Poczta gołębia ---------- */
+
+const MAIL_TIME = 2300;
+// Etapy lotu (części MAIL_TIME)
+const TAKE = 0.2; // gołąb złapał przesyłkę
+const LOOP = 0.38; // wchodzi w pętlę
+const DIVE = 0.68; // po pętli nurkuje do ekwipunku
+const CRASH = 0.84; // wpada do środka i znika w dymie
+const HANG = 46; // o ile px niżej wisi przesyłka
+
+const mix = (a, b, k) => a + (b - a) * k;
+const smooth = (k) => k * k * (3 - 2 * k);
+const centerOf = (rect) => ({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
+const curve = (a, b, c, k) => ({
+  x: mix(mix(a.x, b.x, k), mix(b.x, c.x, k), k),
+  y: mix(mix(a.y, b.y, k), mix(b.y, c.y, k), k),
+});
+
+// Miejsce gołębia w chwili p (0-1): start, ciasna pętla w powietrzu i nurkowanie w cel.
+// side: 1 = leci w prawo, -1 = w lewo
+function mailPath(start, goal, side) {
+  const { innerWidth: width, innerHeight: height } = window;
+  const radius = Math.min(120, width / 6, height / 6);
+  const inside = (value, margin, size) => Math.min(size - margin, Math.max(margin, value));
+  const middle = {
+    x: inside((start.x + goal.x) / 2, radius + 70, width),
+    y: inside(Math.min(start.y, goal.y) - 40, radius + 70, height),
+  };
+  const loop = (k) => ({
+    x: middle.x + side * radius * Math.sin(k * Math.PI * 2),
+    y: middle.y + radius * Math.cos(k * Math.PI * 2),
+  });
+  const low = loop(0); // na dole pętli leci poziomo, więc tu się w nią wchodzi i z niej wychodzi
+  const before = { x: low.x - side * 170, y: low.y };
+  const after = { x: low.x + side * 150, y: low.y };
+
+  return (p) => {
+    const part = (from, to) => (p - from) / (to - from);
+    if (p <= TAKE) return start;
+    if (p <= LOOP) return curve(start, before, low, part(TAKE, LOOP) ** 1.5);
+    if (p <= DIVE) return loop(part(LOOP, DIVE));
+    if (p <= CRASH) return curve(low, after, goal, part(DIVE, CRASH) ** 1.6);
+    return goal;
+  };
+}
+
+// Dym i kurz w miejscu, gdzie gołąb wpadł do ekwipunku
+const makeDust = () => ({
+  smoke: Array.from({ length: Math.max(5, Math.round(12 * particleFactor())) }, (_, i) => {
+    const angle = random(0, Math.PI * 2);
+    const far = random(25, 95);
+    return {
+      "--x": `${Math.cos(angle) * far}px`,
+      "--y": `${Math.sin(angle) * far * 0.6 - 25}px`,
+      "--size": `${random(60, 120)}px`,
+      "--late": `${i * 12}ms`,
+    };
+  }),
+  dust: Array.from({ length: Math.round(26 * particleFactor()) }, () => {
+    const angle = random(-Math.PI, 0);
+    const far = random(60, 170);
+    return {
+      "--x": `${Math.cos(angle) * far}px`,
+      "--up": `${Math.sin(angle) * far}px`,
+      "--size": `${random(4, 10)}px`,
+      "--late": `${random(0, 60)}ms`,
+    };
+  }),
+});
+
+// Gołąb z ikonki łapie przesyłkę, robi szybką pętlę i z impetem wpada do ekwipunku.
+// effect: { reward, color, from: skąd przesyłka, perches: skąd gołąb (pierwszy widoczny),
+//           panel: czyj panel drży od uderzenia, target: gdzie wpada }; onLand: przesyłka już leży
+function MailFx({ effect, onDone, onLand }) {
+  const { reward, color, from, perches, panel, target } = effect;
+  const [{ smoke, dust }] = useState(makeDust);
+  const birdRef = useRef(null);
+  const echoRef = useRef(null);
+  const giftRef = useRef(null);
+  const crashRef = useRef(null);
+  const finish = useEffectEvent(() => onDone({ ...effect, arrivingId: undefined }));
+  const land = useEffectEvent(() => {
+    playEffect(SOUNDS.cardSlam);
+    playEffect(SOUNDS.itemGet);
+    onLand(effect);
+  });
+
+  useLayoutEffect(() => {
+    const reduced = prefersReducedMotion();
+    const timers = [
+      setTimeout(land, reduced ? 0 : MAIL_TIME * CRASH),
+      setTimeout(finish, reduced ? 300 : MAIL_TIME * CRASH + 1300),
+    ];
+    const clear = () => timers.forEach(clearTimeout);
+    if (reduced) return clear;
+
+    const rectOf = (selector) => document.querySelector(selector)?.getBoundingClientRect();
+    const screen = { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
+    const perch = perches.map((selector) => document.querySelector(selector)).find(Boolean);
+    const isIcon = Boolean(perch?.matches("[data-mail-bird]"));
+    const start = centerOf(perch?.getBoundingClientRect() ?? screen);
+    const goal = centerOf(rectOf(target) ?? screen);
+    const source = centerOf(rectOf(from) ?? screen);
+    const side = goal.x >= start.x ? 1 : -1;
+    const path = mailPath(start, goal, side);
+    // na ikonce gołąb jest mały, w locie rośnie
+    const perchScale = isIcon ? perch.getBoundingClientRect().width / 120 : 0.3;
+    const at = ({ x, y }, rest) => `translate(${x}px, ${y}px) translate(-50%, -50%) ${rest}`;
+
+    const STEPS = 110;
+    const bird = [];
+    const gift = [];
+    let heading = 0; // kąt lotu od poziomu, ciągły także przez całą pętlę
+    for (let i = 0; i <= STEPS; i++) {
+      const p = i / STEPS;
+      const here = path(p);
+      const next = path(p + 1 / STEPS);
+      const [dx, dy] = [(next.x - here.x) * side, next.y - here.y];
+      if (Math.hypot(dx, dy) > 0.5) {
+        const turn = Math.atan2(dy, dx) - heading;
+        heading += Math.atan2(Math.sin(turn), Math.cos(turn));
+      }
+      const flying = smooth(Math.min(1, Math.max(0, (p - TAKE) / 0.05)));
+      const angle = heading * flying * side;
+      const taken = smooth(Math.min(1, p / TAKE));
+      // tuż przed startem przysiada, a w nurkowaniu wyciąga się od pędu
+      const squat = p < TAKE ? Math.sin(taken * Math.PI) * 0.2 : 0;
+      const rush = p > DIVE ? Math.min(1, (p - DIVE) / (CRASH - DIVE)) * 0.3 : 0;
+      const scale = mix(perchScale, 1, smooth(Math.min(1, p / LOOP)));
+      const opacity = p <= CRASH ? 1 : 0;
+      bird.push({
+        offset: p,
+        opacity,
+        transform: at(here, `rotate(${angle}rad) scale(${scale * side * (1 + rush)}, ${scale * (1 - squat - rush / 2)})`),
+      });
+
+      // przesyłka wisi pod gołębiem, także do góry nogami w pętli
+      const hang = HANG * scale;
+      const held = { x: here.x - Math.sin(angle) * hang, y: here.y + Math.cos(angle) * hang };
+      const spot = {
+        x: mix(source.x, held.x, taken),
+        y: mix(source.y, held.y, taken) - Math.sin(taken * Math.PI) * 70,
+      };
+      gift.push({ offset: p, opacity: p === 0 ? 0 : opacity, transform: at(spot, `rotate(${angle}rad)`) });
+    }
+    const timing = { duration: MAIL_TIME, fill: "both" };
+    const crashAt = MAIL_TIME * CRASH;
+    crashRef.current.style.left = `${goal.x}px`;
+    crashRef.current.style.top = `${goal.y}px`;
+    crashRef.current.style.setProperty("--crash", `${crashAt}ms`);
+    const animations = [
+      birdRef.current.animate(bird, timing),
+      // smuga za gołębiem: jego blady cień leci chwilę później
+      echoRef.current.animate(bird, { ...timing, delay: 45 }),
+      giftRef.current.animate(gift, timing),
+    ];
+    // panel gracza drży od uderzenia
+    const thud = ["0 0", "0 9px", "-5px -4px", "4px 3px", "-2px -1px", "0 0"].map((translate) => ({ translate }));
+    const shaken = document.querySelector(panel);
+    if (shaken) animations.push(shaken.animate(thud, { duration: 380, delay: crashAt }));
+    // na czas lotu znika z ikonki, a na koniec wraca
+    if (isIcon) {
+      animations.push(
+        perch.animate([{ opacity: 0 }, { opacity: 0, offset: 0.9 }, { opacity: 1 }], { duration: crashAt + 1200 })
+      );
+    }
+    return () => {
+      clear();
+      animations.forEach((animation) => animation.cancel());
+    };
+  }, [from, perches, panel, target]);
+
+  if (prefersReducedMotion()) return null;
+  return (
+    <>
+      <span className="fx-mail__crash" ref={crashRef} style={{ "--player": color }}>
+        <span className="fx-mail__ring" />
+        {smoke.map((style, i) => (
+          <span className="fx-mail__smoke" style={style} key={i} />
+        ))}
+        {dust.map((style, i) => (
+          <span className="fx-mail__dust" style={style} key={i} />
+        ))}
+      </span>
+      <span className="fx-mail__gift" ref={giftRef} style={{ "--player": color }}>
+        {reward.type === "invention" ? (
+          <span className="fx-mail__patent">
+            <PatentCard invention={reward.invention} />
+          </span>
+        ) : (
+          <ItemToken item={reward.item} as="span" />
+        )}
+      </span>
+      <span className="fx-mail__bird fx-mail__bird--echo" ref={echoRef}>
+        <MailBird flying />
+      </span>
+      <span className="fx-mail__bird" ref={birdRef}>
+        <MailBird flying />
+      </span>
+    </>
+  );
+}
+
+/* ---------- Gołąb odmawia ---------- */
+
+const ANGRY_TIME = 1700;
+
+// Limit żetonów wyczerpany: gołąb wyskakuje z ikonki, trzęsie się i gubi pióra
+// effect: { perch: selektor ikonki }
+function AngryBirdFx({ effect, onDone }) {
+  const { perch } = effect;
+  const boxRef = useRef(null);
+  const [feathers] = useState(() =>
+    Array.from({ length: Math.max(6, Math.round(16 * particleFactor())) }, (_, i) => ({
+      "--x": `${random(-120, 120)}px`,
+      "--up": `${random(-90, -25)}px`,
+      "--fall": `${random(50, 130)}px`,
+      "--spin": `${random(-420, 420)}deg`,
+      "--late": `${150 + i * 60}ms`,
+    }))
+  );
+  useFinish(ANGRY_TIME, () => onDone(effect));
+
+  useLayoutEffect(() => {
+    const icon = document.querySelector(perch);
+    if (!icon) return undefined;
+    const { x, y } = centerOf(icon.getBoundingClientRect());
+    // cały mieści się na ekranie, także z ikonki przy brzegu
+    boxRef.current.style.left = `${Math.min(window.innerWidth - 80, Math.max(80, x))}px`;
+    boxRef.current.style.top = `${Math.min(window.innerHeight - 80, Math.max(80, y))}px`;
+    const hidden = icon.animate([{ opacity: 0 }, { opacity: 0 }], { duration: ANGRY_TIME });
+    return () => hidden.cancel();
+  }, [perch]);
+
+  return (
+    <span className="fx-angry" ref={boxRef}>
+      {feathers.map((style, i) => (
+        <span className="fx-angry__feather" style={style} key={i} />
+      ))}
+      <span className="fx-angry__bird">
+        <MailBird flying angry />
+      </span>
+    </span>
+  );
+}
+
 /* ---------- Tura odpoczynku ---------- */
 
 // Ulepszenie bota: bez animacji, żeton tylko trafia do odrzuconych
@@ -434,14 +682,16 @@ function SpentFx({ effect, onDone }) {
 }
 
 const EFFECTS = {
-  spent: SpentFx, upgrade: UpgradeFx, coffee: CoffeeFx, crumple: CrumpleFx, loot: LootFx };
+  spent: SpentFx, upgrade: UpgradeFx, coffee: CoffeeFx, crumple: CrumpleFx, loot: LootFx, mail: MailFx,
+  angry: AngryBirdFx,
+};
 
-export default function GameEffects({ effects, onDone }) {
+export default function GameEffects({ effects, onDone, onLand }) {
   return (
     <div className="fx-layer" data-overlay aria-hidden="true">
       {effects.map((effect) => {
         const Effect = EFFECTS[effect.type];
-        return Effect ? <Effect key={effect.id} effect={effect} onDone={onDone} /> : null;
+        return Effect ? <Effect key={effect.id} effect={effect} onDone={onDone} onLand={onLand} /> : null;
       })}
     </div>
   );

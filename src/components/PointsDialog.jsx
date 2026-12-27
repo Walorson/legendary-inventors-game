@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import ItemToken from "./ItemToken";
 import PointsToken from "./PointsToken";
 import { SequenceSteps, SequenceTrack } from "./SequenceSteps";
-import { eraLabel, getCardNumbers, getPointSources, getPoints, getSequence } from "./gameLogic";
+import { eraLabel, getCardNumbers, getPointSources, getPoints, getSequences } from "./gameLogic";
 import { t } from "../i18n";
 import "./PointsDialog.css";
 
@@ -11,6 +11,7 @@ const kindLabel = ({ type, era }) => {
   if (type === "quest") return t("Oświecenie");
   if (type === "token") return t("Żeton");
   if (type === "sequence") return t("Sekwencja");
+  if (type === "forge") return t("Kuźnia");
   return `${t("Karta")} · ${eraLabel(era)}`;
 };
 
@@ -18,12 +19,14 @@ const kindLabel = ({ type, era }) => {
 export default function PointsDialog({ player, onClose }) {
   const closeRef = useRef(null);
   const sources = getPointSources(player);
-  const { inventions, sequence, tokens, quests, total } = getPoints(player);
+  const { inventions, sequence, tokens, quests, forge, total } = getPoints(player);
   const groups = [
     { label: t("Karty"), points: inventions },
     { label: t("Sekwencja"), points: sequence },
     { label: t("Żetony"), points: tokens },
     { label: t("Zadania"), points: quests },
+    // tylko z kuźnią
+    ...(forge > 0 ? [{ label: t("Kuźnia"), points: forge }] : []),
   ];
 
   useEffect(() => {
@@ -70,9 +73,11 @@ export default function PointsDialog({ player, onClose }) {
         </dl>
 
         <section className="points-dialog__sequences">
-          <SequenceTrack cards={getCardNumbers(player)} sequence={getSequence(player)} />
+          <SequenceTrack cards={getCardNumbers(player)} sequence={getSequences(player).flat()} />
           <p className="points-dialog__hint">
-            {t("Sekwencja numerów z kart wynalazków zaczyna się od 0 i daje dwa razy tyle punktów, ile wynosi jej ostatni numer, najwyżej 18. Liczy się tylko raz: powtórzone karty nic do niej nie dodają.")}
+            {player.flexSequences
+              ? t("Każde co najmniej dwa kolejne numery to osobna sekwencja: 2 punkty za każdy numer po pierwszym, na przykład 3, 4, 5 to 4 punkty. W sekwencji połączonej łańcuchem liczy się też pierwszy numer. Powtórzone karty nic nie dodają.")
+              : t("Sekwencja numerów z kart wynalazków zaczyna się od 0 i daje dwa razy tyle punktów, ile wynosi jej ostatni numer, najwyżej 18. Liczy się tylko raz: powtórzone karty nic do niej nie dodają.")}
           </p>
         </section>
 

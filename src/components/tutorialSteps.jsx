@@ -455,7 +455,7 @@ const STEPS = [
   {
     chapter: "Czas i emotki",
     title: "Tura przepadła",
-    text: "Czas minął, więc gra przeszła do następnego gracza. Limit wybierasz przy tworzeniu gry, można go też wyłączyć.",
+    text: "Czas minął, więc gra przeszła do następnego gracza, a Twój losowy wynalazca zasnął. Limit wybierasz przy tworzeniu gry, można go też wyłączyć.",
     target: ".pocket-watch",
   },
   { ...botTurn(8), chapter: "Czas i emotki" },
@@ -507,6 +507,4 @@ export const TUTORIAL_SETUP = {
   eras: PLAYABLE_ERAS,
   botLevel: "easy",
   turnTime: 60,
-  enlightened: [false, false],
-  questCounts: true,
 };

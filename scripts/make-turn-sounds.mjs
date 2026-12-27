@@ -1,0 +1,86 @@
+/* Robi dźwięki tury (src/assets/sounds/turn/*.wav): tyknięcie zegara, sygnał „Twoja tura”
+   i kucie ulepszenia.
+   Uruchomienie: node scripts/make-turn-sounds.mjs
+   Wszystkie są syntezowane, więc zamiast każdego pliku można wstawić własne nagranie. */
+import { mkdirSync, writeFileSync } from "node:fs";
+
+const RATE = 32000;
+const OUT = new URL("../src/assets/sounds/turn/", import.meta.url);
+const TAU = Math.PI * 2;
+
+let seed = 11;
+const noise = () => {
+  seed = (seed * 16807) % 2147483647;
+  return (seed / 2147483647) * 2 - 1;
+};
+
+// render(t): próbka w chwili t (s); głośność wyrównana do peak, końcówka wyciszona
+function save(name, seconds, peak, render) {
+  const samples = Float32Array.from({ length: Math.ceil(seconds * RATE) }, (_, i) => render(i / RATE));
+  const loudest = samples.reduce((max, value) => Math.max(max, Math.abs(value)), 0);
+  const data = Buffer.alloc(44 + samples.length * 2);
+  data.write("RIFF", 0);
+  data.writeUInt32LE(data.length - 8, 4);
+  data.write("WAVEfmt ", 8);
+  data.writeUInt32LE(16, 16);
+  data.writeUInt16LE(1, 20); // PCM
+  data.writeUInt16LE(1, 22); // mono
+  data.writeUInt32LE(RATE, 24);
+  data.writeUInt32LE(RATE * 2, 28);
+  data.writeUInt16LE(2, 32);
+  data.writeUInt16LE(16, 34);
+  data.write("data", 36);
+  data.writeUInt32LE(samples.length * 2, 40);
+  samples.forEach((value, i) => {
+    const tail = Math.min(1, (samples.length - i) / (0.02 * RATE));
+    data.writeInt16LE(Math.round((value / loudest) * peak * tail * 32767), 44 + i * 2);
+  });
+  writeFileSync(new URL(name, OUT), data);
+  console.log(name, `${Math.round(data.length / 1024)} kB`);
+}
+
+mkdirSync(OUT, { recursive: true });
+
+// Tyknięcie: krótki trzask mechanizmu i drewniana skrzynka zegara
+save("tick.wav", 0.16, 0.9, (t) =>
+  noise() * Math.exp(-t / 0.0018) +
+  0.9 * Math.sin(TAU * 2350 * t) * Math.exp(-t / 0.007) +
+  0.7 * Math.sin(TAU * 890 * t) * Math.exp(-t / 0.02) +
+  0.35 * Math.sin(TAU * 310 * t) * Math.exp(-t / 0.035)
+);
+
+// Twoja tura: dwa uderzenia dzwonka, drugie wyżej (kwarta)
+const bell = (t, pitch) =>
+  t < 0
+    ? 0
+    : Math.min(1, t / 0.003) *
+      [[1, 1, 0.55], [2, 0.5, 0.35], [2.76, 0.35, 0.2], [5.4, 0.16, 0.08]].reduce(
+        (sum, [ratio, gain, decay]) => sum + gain * Math.sin(TAU * pitch * ratio * t) * Math.exp(-t / decay),
+        0
+      );
+// Kucie: pięć coraz mocniejszych uderzeń młota w kowadło w tych samych chwilach co w animacji
+// (FORGE_HITS i FORGE_TIME w forge.js), do tego szum paleniska i syk hartowania na końcu
+const FORGE_TIME = 2.6;
+const FORGE_HITS = [0.22, 0.36, 0.5, 0.62, 0.74];
+const clang = (t) =>
+  t < 0
+    ? 0
+    : noise() * Math.exp(-t / 0.004) +
+      [[1, 1, 0.16], [1.52, 0.8, 0.12], [2.63, 0.6, 0.09], [4.1, 0.35, 0.05]].reduce(
+        (sum, [ratio, gain, decay]) => sum + gain * Math.sin(TAU * 1180 * ratio * t) * Math.exp(-t / decay),
+        0
+      ) +
+      0.8 * Math.sin(TAU * 160 * t) * Math.exp(-t / 0.05);
+let roar = 0;
+save("forge.wav", FORGE_TIME, 0.85, (t) => {
+  const part = t / FORGE_TIME;
+  // szum przepuszczony przez prosty filtr: zostaje niski pomruk ognia
+  roar += (noise() - roar) * 0.03;
+  const fire = roar * 1.6 * Math.min(1, part / 0.12) * Math.min(1, (1 - part) / 0.2);
+  const after = t - 0.77 * FORGE_TIME;
+  const hiss = after < 0 ? 0 : 0.3 * noise() * Math.min(1, after / 0.03) * Math.exp(-after / 0.16);
+  const hits = FORGE_HITS.reduce((sum, at, i) => sum + (0.6 + i * 0.12) * clang(t - at * FORGE_TIME), 0);
+  return hits + fire + hiss;
+});
+
+save("your-turn.wav", 1.5, 0.75, (t) => bell(t, 587.3) + 1.1 * bell(t - 0.17, 784));

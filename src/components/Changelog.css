@@ -33,6 +33,24 @@
   border-radius: 6px;
 }
 
+.changelog__release {
+  display: grid;
+  gap: 18px;
+}
+
+/* rozdział: jedno wydanie */
+.changelog__version {
+  margin: 0;
+  padding-bottom: 8px;
+  color: var(--text);
+  font-family: var(--font-osd);
+  font-size: calc(38px * var(--font-scale, 1));
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  border-bottom: 2px solid var(--amber);
+}
+
 .changelog__group {
   margin: 0 0 6px;
   color: var(--amber);

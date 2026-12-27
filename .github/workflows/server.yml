@@ -1,0 +1,57 @@
+# Po pushu na master, który zmienia serwer, wdraża go na Renderze i czeka, aż ruszy ten commit.
+# Raz trzeba ustawić w repozytorium (Settings → Secrets and variables → Actions):
+#   Secrets: RENDER_DEPLOY_HOOK = adres z Rendera (usługa → Settings → Deploy Hook)
+#   Variables: SERVER_URL = adres serwera z Rendera (ta sama zmienna co w pages.yml)
+name: Serwer gry
+
+on:
+  push:
+    branches: [master]
+    # nowa wersja kasuje trwające gry, więc tylko gdy zmienił się serwer
+    paths:
+      - server/**
+      - package.json
+      - package-lock.json
+      - render.yaml
+      - .github/workflows/server.yml
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: server
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Wdrożenie na Renderze
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "::warning::Brak sekretu RENDER_DEPLOY_HOOK: serwer zaktualizuje się tylko, jeśli Render sam wdraża master."
+            exit 0
+          fi
+          # ref: dokładnie ten commit, niezależnie od gałęzi ustawionej w usłudze
+          curl -fsS -o /dev/null -X POST "$HOOK&ref=$GITHUB_SHA"
+      - name: Sprawdzenie wersji serwera
+        env:
+          SERVER_URL: ${{ vars.SERVER_URL }}
+        run: |
+          if [ -z "$SERVER_URL" ]; then
+            echo "::error::Brak zmiennej SERVER_URL."
+            exit 1
+          fi
+          for _ in $(seq 60); do
+            commit=$(curl -fsS -m 60 "${SERVER_URL%/}/" | jq -r '.commit // empty' || true)
+            if [ "$commit" = "$GITHUB_SHA" ]; then
+              echo "Serwer działa na commicie $commit"
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "::error::Render nadal nie działa na commicie $GITHUB_SHA (serwer podaje: ${commit:-starą wersję}). Sprawdź sekret RENDER_DEPLOY_HOOK i zakładkę Events w Renderze."
+          exit 1

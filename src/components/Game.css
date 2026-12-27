@@ -157,6 +157,13 @@
     0 0 30px rgba(255, 178, 84, 0.2);
 }
 
+/* ten gracz wybiera teraz nagrodę */
+.game-player--picking {
+  box-shadow:
+    0 0 0 3px var(--player),
+    0 0 34px color-mix(in srgb, var(--player) 55%, transparent);
+}
+
 .game-player__header {
   display: flex;
   flex: none;
@@ -233,6 +240,25 @@
   22%,
   60% {
     opacity: 1;
+  }
+}
+
+/* ---------- Moja tura: brzeg ekranu lekko świeci moim kolorem ---------- */
+
+.turn-frame {
+  position: fixed;
+  z-index: 44; /* pod otwartymi oknami */
+  inset: 0;
+  box-shadow:
+    inset 0 0 0 3px color-mix(in srgb, var(--player) 75%, transparent),
+    inset 0 0 34px color-mix(in srgb, var(--player) 45%, transparent);
+  pointer-events: none;
+  animation: turn-frame-in 0.5s ease-out;
+}
+
+@keyframes turn-frame-in {
+  from {
+    opacity: 0;
   }
 }
 
@@ -1269,7 +1295,7 @@ button.game-board__slot--bot {
   width: min(100cqh, 16cqw);
   aspect-ratio: 1;
   background: var(--socket);
-  border: 2px solid #8a6a3a;
+  border: 2px solid #4a4036;
   border-radius: 50%;
 }
 
@@ -1482,30 +1508,16 @@ body.is-dragging-item * {
     drop-shadow(0 0 22px color-mix(in srgb, var(--player) 60%, transparent));
 }
 
-/* ---------- Odrzucone: poświata gracza, który użył żetonu ---------- */
+/* ---------- Odrzucone: zużyte, więc szare i bez poświaty ---------- */
 
+.game-discard__slot .game-token,
+.game-discard__slot .crumpled-blueprint {
+  filter: grayscale(1) brightness(0.7);
+}
+
+/* tylko cienka obwódka mówi, kto użył żetonu */
 .game-discard__slot--used {
-  border-color: var(--player);
-  box-shadow:
-    0 0 0 2px color-mix(in srgb, var(--player) 45%, transparent),
-    0 0 18px 4px color-mix(in srgb, var(--player) 55%, transparent),
-    inset 0 0 14px color-mix(in srgb, var(--player) 45%, transparent);
-  animation: game-discard-glow 2.4s ease-in-out infinite alternate;
-}
-
-@keyframes game-discard-glow {
-  to {
-    box-shadow:
-      0 0 0 2px color-mix(in srgb, var(--player) 65%, transparent),
-      0 0 28px 8px color-mix(in srgb, var(--player) 40%, transparent),
-      inset 0 0 18px color-mix(in srgb, var(--player) 60%, transparent);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .game-discard__slot--used {
-    animation: none;
-  }
+  border-color: color-mix(in srgb, var(--player) 40%, #4a4036);
 }
 
 /* ---------- Dwa klocki nad wynalazkiem ---------- */
@@ -1526,15 +1538,9 @@ body.is-dragging-item * {
 
 /* ---------- Odrzucona karta: pomięty projekt ---------- */
 
-.game-discard__slot--blueprint {
-  border-color: #4f8fd6;
-  box-shadow: 0 0 14px rgba(79, 143, 214, 0.45);
-}
-
 .crumpled-blueprint {
   width: 78%;
   height: 78%;
-  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.6));
   animation: game-pop 0.3s ease-out;
 }
 

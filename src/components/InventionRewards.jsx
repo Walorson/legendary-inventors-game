@@ -44,6 +44,8 @@ export default function InventionRewards({
   currentPickerId,
   canPick, // false, gdy wybiera bot: okno tylko pokazuje, co się dzieje
   isSolo,
+  folded = false, // okno zwinięte do paska na dole
+  onFold, // (czy zwinąć); bez tego okna nie da się zwinąć
   queue = [], // kolejność wybierania: [{ id, name, color, share, bonus }]; bonus: dostanie też niewybraną nagrodę
   onPick,
   onTakeAll,
@@ -55,8 +57,19 @@ export default function InventionRewards({
 
   // Fokus do okna, żeby klawiatura nie została na zablokowanej planszy
   useEffect(() => {
-    dialogRef.current?.querySelector("button:not(:disabled)")?.focus();
+    dialogRef.current?.querySelector("button:not(:disabled, .rewards__fold--hidden)")?.focus();
   }, [currentPickerId]);
+
+  if (folded) {
+    return (
+      <div className="rewards-bar" style={{ "--picker": pickerColor }} data-overlay>
+        <p role="status">{picker && tx("Wybiera: <strong>{name}</strong>", { name: picker })}</p>
+        <button type="button" onClick={() => onFold(false)}>
+          {t("Pokaż nagrody")}
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="rewards" data-overlay ref={fitWindow}>
@@ -132,10 +145,21 @@ export default function InventionRewards({
           })}
         </ul>
 
-        {isSolo && canPick && (
+        {isSolo && canPick ? (
           <button type="button" className="rewards__take-all" onClick={onTakeAll}>
             {t("Zabierz wszystko")}
           </button>
+        ) : (
+          // gdy wybieram, przycisk znika, ale jego miejsce zostaje, żeby okno nie skakało
+          onFold && (
+            <button
+              type="button"
+              className={`rewards__fold ${canPick ? "rewards__fold--hidden" : ""}`}
+              onClick={() => onFold(true)}
+            >
+              {t("Zminimalizuj")}
+            </button>
+          )
         )}
       </div>
     </div>

@@ -1,11 +1,10 @@
 import { useEffect } from "react";
 import { MenuButton } from "./MenuControls";
-import { CHANGES } from "../data/changelog";
-import { VERSION } from "../version";
+import { RELEASES } from "../data/changelog";
 import { t } from "../i18n";
 import "./Changelog.css";
 
-// Lista zmian w tym wydaniu, na cały ekran jak opcje; Escape też wraca do menu
+// Lista zmian w wydaniach, na cały ekran jak opcje; Escape też wraca do menu
 export default function Changelog({ onBack }) {
   useEffect(() => {
     const onKey = (event) => {
@@ -17,18 +16,23 @@ export default function Changelog({ onBack }) {
 
   return (
     <main className="changelog menu-screen">
-      <h1 className="menu-screen__heading">{t("Zmiany: Release {version}", { version: VERSION })}</h1>
+      <h1 className="menu-screen__heading">{t("Lista zmian")}</h1>
       <section className="changelog__panel">
         {/* tabIndex: listę da się przewijać też klawiaturą */}
         <div className="changelog__list" tabIndex={0} role="region" aria-label={t("Lista zmian")}>
-          {CHANGES.map(({ title, items }) => (
-            <section key={title}>
-              <h2 className="changelog__group">{title}</h2>
-              <ul>
-                {items.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
+          {RELEASES.map(({ version, groups }) => (
+            <section className="changelog__release" key={version}>
+              <h2 className="changelog__version">Release {version}</h2>
+              {groups.map(({ title, items }) => (
+                <section key={title ?? version}>
+                  {title && <h3 className="changelog__group">{title}</h3>}
+                  <ul>
+                    {items.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
             </section>
           ))}
         </div>

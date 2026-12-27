@@ -28,15 +28,16 @@
   margin: 0;
   padding: 0 18px;
   color: var(--text);
-  font-size: calc(min(16px, 2.6cqi) * var(--font-scale, 1));
+  font-size: calc(min(18px, 2.7cqi) * var(--font-scale, 1));
   line-height: 1.15;
   white-space: nowrap;
   border-radius: 99px;
 }
 
-/* zwykła informacja, czyja tura: spokojna */
+/* zwykła informacja, czyja tura: duża, żeby było ją widać z daleka */
 .turn-notice:not(.turn-notice--busy) .turn-notice__text {
   color: var(--text-muted);
+  font-size: calc(min(27px, 5cqi) * var(--font-scale, 1));
 }
 
 /* ruch: pasek z cienką ramką w kolorze gracza */

@@ -122,8 +122,18 @@ function Help({ notice }) {
 
 // player: kto ma turę; notice: jego ruch albo null
 // resting: { reason } gdy tura idzie na pobudkę; mine: gra człowiek przy tym ekranie
+// picker: kto teraz wybiera nagrodę (ważniejsze niż to, czyja jest tura)
 // hidden: rozdawanie kart, koniec ery
-export default function TurnNotice({ player, notice, resting, mine, hotseat, hidden }) {
+export default function TurnNotice({ player, notice, resting, mine, hotseat, picker, hidden }) {
+  if (picker) {
+    return (
+      <div className="turn-notice" style={{ "--player": picker.color }} role="status">
+        <p className="turn-notice__text" key={`pick-${picker.id}`}>
+          <span>{tx("Wybiera: <strong>{name}</strong>", { name: picker.name })}</span>
+        </p>
+      </div>
+    );
+  }
   if (hidden) return <div className="turn-notice turn-notice--hidden" />;
 
   const busy = Boolean(notice || resting);
@@ -152,7 +162,7 @@ export default function TurnNotice({ player, notice, resting, mine, hotseat, hid
   } else if (mine) {
     content = hotseat ? (
       <>
-        {tx("Tura: <strong>{name}</strong>", { name: player.name })}
+        <span>{tx("Tura: <strong>{name}</strong>", { name: player.name })}</span>
       </>
     ) : (
       <strong>{t("Twoja tura")}</strong>

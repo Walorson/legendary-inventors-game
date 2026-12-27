@@ -1,4 +1,7 @@
+import { useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { quality } from "../images";
+import { SCREAMS, SOUNDS, playEffect } from "../sounds";
 import { useSettings } from "../settings";
 import { inventorName, t } from "../i18n";
 import "./LeonardoBadge.css";
@@ -79,19 +82,73 @@ function DrawnPortrait() {
   );
 }
 
-// size: średnica portretu w px; still: bez animacji lotu
+// Packa na muchy: uderza w kliknięte miejsce { x, y }. Rysuje się nad całą stroną,
+// bo karta gracza ucina wszystko, co z niej wystaje
+const SLAP_AT = 190; // ms od kliknięcia do uderzenia, tyle co 21% leo-swat w LeonardoBadge.css
+function Swatter({ x, y, onDone }) {
+  return createPortal(
+    <span
+      className="leo-swat"
+      style={{ left: x, top: y }}
+      aria-hidden="true"
+      onAnimationEnd={(event) => event.target === event.currentTarget && onDone()}
+    >
+      {/* przy górnym brzegu ekranu okrzyk jest pod packą */}
+      <span className={`leo-swat__cry ${y < 110 ? "leo-swat__cry--below" : ""}`}>AAAA!</span>
+      <svg className="leo-swat__burst" viewBox="-50 -50 100 100">
+        <path d="M0-48L9-19 34-34 19-9 48 0 19 9 34 34 9 19 0 48-9 19-34 34-19 9-48 0-19-9-34-34-9-19z" />
+      </svg>
+      <svg className="leo-swat__paddle" viewBox="0 0 100 260">
+        <defs>
+          <pattern id="leo-mesh" width="12" height="12" patternUnits="userSpaceOnUse">
+            <path d="M12 0H0V12" fill="none" stroke="#7e1d12" strokeWidth="4" />
+          </pattern>
+        </defs>
+        <path d="M50 98V252" stroke="#3a2114" strokeWidth="11" strokeLinecap="round" />
+        <path d="M50 98V252" stroke="#c98b45" strokeWidth="6" strokeLinecap="round" />
+        <rect x="7" y="7" width="86" height="92" rx="16" fill="#d9442b" fillOpacity="0.45" />
+        <rect x="7" y="7" width="86" height="92" rx="16" fill="url(#leo-mesh)" stroke="#7e1d12" strokeWidth="6" />
+      </svg>
+    </span>,
+    document.body
+  );
+}
+
+// size: średnica portretu w px; still: bez animacji lotu. Kliknięty dostaje packą i krzyczy
 export default function LeonardoBadge({ size = 34, still = false, title = inventorName(LEONARDO_NAME) }) {
   useSettings(); // zmiana jakości grafiki przełącza zdjęcie od razu
+  const [hits, setHits] = useState(0); // rośnie z każdym uderzeniem: animacja rusza od nowa
+  const [swat, setSwat] = useState(null); // { x, y } packi albo null
+  const scream = useRef(null);
+
+  const hit = (event) => {
+    const { left, top, width, height } = event.currentTarget.getBoundingClientRect();
+    setSwat({ x: left + width / 2, y: top + height / 2 });
+    setHits(hits + 1);
+    clearTimeout(scream.current?.timer);
+    scream.current?.audio?.pause();
+    setTimeout(() => playEffect(SOUNDS.cardSlam), SLAP_AT - SOUNDS.cardSlam.peak * 1000);
+    const voice = SCREAMS[Math.floor(Math.random() * SCREAMS.length)];
+    const current = { audio: null };
+    scream.current = current;
+    // te same nagrania co przed menu, ale dużo ciszej i krócej
+    current.timer = setTimeout(() => {
+      current.audio = playEffect(voice, { volume: (voice.volume ?? 1) * 0.35, maxDuration: 1100, fade: 400 });
+    }, SLAP_AT + 40);
+  };
 
   return (
-    <span
-      className={`leonardo ${still ? "leonardo--still" : ""}`}
+    <button
+      type="button"
+      className={`leonardo ${still ? "leonardo--still" : ""} ${swat ? "leonardo--hit" : ""}`}
       style={{ "--leo-size": `${size}px` }}
-      role="img"
       aria-label={t("Znacznik: {name}", { name: title })}
       title={`${title}: ${t("wygrywa remisy przy nagrodach")}`}
+      data-own-sound
+      onClick={hit}
     >
-      <span className="leonardo__flight">
+      {swat && <Swatter {...swat} key={hits} onDone={() => setSwat(null)} />}
+      <span className="leonardo__flight" key={`flight-${hits}`}>
         <span className="leonardo__wing leonardo__wing--left" aria-hidden="true" />
         <span className="leonardo__wing leonardo__wing--right" aria-hidden="true" />
         <span className="leonardo__gear" aria-hidden="true" />
@@ -99,6 +156,6 @@ export default function LeonardoBadge({ size = 34, still = false, title = invent
           {LEONARDO_PHOTO ? <img src={quality(LEONARDO_PHOTO)} alt="" /> : <DrawnPortrait />}
         </span>
       </span>
-    </span>
+    </button>
   );
 }

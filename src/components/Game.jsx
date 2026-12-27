@@ -191,7 +191,6 @@ const EMOTE_PAUSE = 5000; // ms, zanim ten sam gracz wyśle następną emotkę
 const REST_SHOW = 3000; // ms, jak długo trwa pobudka kosztem tury
 const TIME_UP_SHOW = 2800; // ms, jak długo widać napis o końcu czasu
 const TURN_FLASH = 1300; // ms, zabarwienie ekranu na początku tury (tyle co turn-flash w Game.css)
-const PICK_TIME = 10; // s na wybór nagrody
 const GROWTH_TIME = 30; // s na ulepszenia po erze w szybkiej grze
 const HELP_TIME = 25; // s na wybór żetonów za ostatnie miejsce
 const HELP_BOT = 1200; // ms, zanim bot je wybierze
@@ -647,6 +646,7 @@ function MyPanel({
   team,
   leonardo,
   isActive,
+  isPicking,
   onOpenPatent,
   onOpenInventor,
   onOpenPoints,
@@ -683,10 +683,12 @@ function MyPanel({
         "game-panel",
         "game-me",
         isActive && "game-player--active",
+        isPicking && "game-player--picking",
         slides && "game-me--slide",
       ]
         .filter(Boolean)
         .join(" ")}
+      style={{ "--player": player.color }}
     >
       <PlayerHeader player={player} team={team} leonardo={leonardo} onOpenPoints={onOpenPoints} />
       <Inventors
@@ -801,6 +803,7 @@ function OpponentCard({
   team,
   mail,
   isActive,
+  isPicking,
   isOpen,
   onToggle,
   onOpenPatent,
@@ -816,10 +819,12 @@ function OpponentCard({
     <section
       data-loot-target={`player-${player.id}`}
       data-drop-mate={mail ? player.id : undefined}
+      style={{ "--player": player.color }}
       className={[
         "game-panel",
         "game-opponent",
         isActive && "game-player--active",
+        isPicking && "game-player--picking",
         isOpen && "game-opponent--open",
         mail && `game-opponent--mail-${mail.state}`,
       ]
@@ -868,6 +873,7 @@ function OpponentCard({
 // Lista graczy po lewej: pozostali, a gdy przy ekranie gra kilka osób, wszyscy
 // upgrade: bot właśnie ulepsza { playerId, inventorId, statIndex, done }; jego karta się rozwija,
 // a potem wraca do tego, co wybrał gracz; revealId: ten gracz właśnie coś wykuł, więc też
+// pickerId: kto teraz wybiera nagrodę (wtedy świeci jego karta, a nie tego, kto ma turę)
 // teamOf(gracz): jego drużyna { number, points } albo null; mailOf(gracz): patrz OpponentCard
 function Opponents({
   label,
@@ -875,6 +881,7 @@ function Opponents({
   teamOf,
   mailOf,
   activePlayerId,
+  pickerId,
   onOpenPatent,
   onOpenInventor,
   onOpenPoints,
@@ -910,7 +917,8 @@ function Opponents({
           player={player}
           team={teamOf(player)}
           mail={mailOf(player)}
-          isActive={player.id === activePlayerId}
+          isActive={!pickerId && player.id === activePlayerId}
+          isPicking={player.id === pickerId}
           isOpen={player.id === openId}
           leonardo={player.id === leonardoId}
           onOpenPatent={onOpenPatent}
@@ -1003,6 +1011,7 @@ export default function Game({
   const [sentTurn, setSentTurn] = useState(null);
   const [sentItems, setSentItems] = useState([]);
   const [sentPick, setSentPick] = useState(null);
+  const [foldedRewards, setFoldedRewards] = useState(null); // id wynalazku, którego okno nagród zwinąłem
 
   const [players, setPlayers] = useState(() =>
     createPlayers(teams, bots, online?.names, groups, quick)
@@ -1422,6 +1431,10 @@ export default function Game({
     );
     if (!panel) return;
     const rect = panel.getBoundingClientRect();
+    // cała emotka (z podskokiem i poświatą) mieści się na ekranie, nawet gdy panel z niego wystaje
+    const size = Math.min(168, Math.max(110, Math.min(innerWidth, innerHeight) * 0.17)); // jak w Emotes.css
+    const margin = size * 0.6 + 14;
+    const inside = (value, length) => Math.max(margin, Math.min(length - margin, value));
     const shown = {
       id: uniqueEffectId(),
       playerId: player.id,
@@ -1429,8 +1442,8 @@ export default function Game({
       color: player.color,
       emote,
       side: mine ? "right" : "left",
-      x: mine ? rect.left - 76 : rect.right + 72,
-      y: Math.max(80, rect.top + (mine ? 90 : Math.min(98, rect.height / 2))),
+      x: inside(mine ? rect.left - 76 : rect.right + 72, innerWidth),
+      y: inside(rect.top + (mine ? 90 : Math.min(98, rect.height / 2)), innerHeight),
     };
     setEmotes((current) => [...current.filter((entry) => entry.playerId !== player.id), shown]);
     emoteAudio.current[player.id]?.pause();
@@ -1738,6 +1751,7 @@ export default function Game({
   const myGifts = giftsLeft(me, era);
   const canSend = (item) => hasMates && (item.kind === "patent" || myGifts > 0);
   const canDragItem = (item) =>
+    !rewardRound &&
     (hasMates || (item.kind !== "patent" && getItemAction(item) !== null)) &&
     !sentItems.includes(item.id) &&
     !(online && (finale || (lastCall && lastSeat === null)));
@@ -1902,9 +1916,16 @@ export default function Game({
   });
 
   // Otwarte okno (wynalazek, nagrody, patent, klocki, pobudka, odpoczynek): reszta gry stoi
-  const isBlocked = Boolean(
+  // Zwinięte okno nagród nie zasłania stołu. Gdy wybieram ja, otwiera się samo
+  const currentPickerId = rewardRound && getCurrentPicker(rewardRound);
+  const canPickReward =
+    Boolean(currentPickerId) && isMine(currentPickerId) && isHuman(currentPickerId) &&
+    sentPick !== rewardRound.invention.id;
+  const rewardsFolded =
+    rewardRound !== null && foldedRewards === rewardRound.invention.id && !canPickReward;
+
+  const windowOpen = Boolean(
     (online && halted) ||
-    rewardRound ||
       preview ||
       previewOwner ||
       pointsOwner ||
@@ -1921,6 +1942,8 @@ export default function Game({
       paused ||
       restingId !== null
   );
+  const isBlocked = windowOpen || rewardRound !== null;
+  const isCovered = windowOpen || (rewardRound !== null && !rewardsFolded);
 
   // Escape: zamyka otwarte okno (robi to samo okno), a gdy żadnego nie ma, otwiera menu gry.
   // Nasłuch w fazie capture, więc widzi stan sprzed zamknięcia okna.
@@ -1965,9 +1988,9 @@ export default function Game({
     for (const element of gameRef.current.children) {
       element.inert = paused
         ? !element.hasAttribute("data-pause")
-        : isBlocked && !element.hasAttribute("data-overlay");
+        : isCovered && !element.hasAttribute("data-overlay");
     }
-  }, [isBlocked, paused, showIntro, replaying]);
+  }, [isCovered, paused, showIntro, replaying]);
 
   // Koło emotek: także poza swoją turą, gdy nic innego nie jest otwarte. Klawisz E.
   const emoteWait = emotedIds.includes(myId) ? EMOTE_PAUSE : 0;
@@ -1999,8 +2022,6 @@ export default function Game({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [canForge]);
-
-  const currentPickerId = rewardRound && getCurrentPicker(rewardRound);
 
   /* ---------- Czas ---------- */
   // Czas meczu: od wejścia do gry do finału
@@ -2284,6 +2305,7 @@ export default function Game({
   // Wybór nagrody (id) albo wszystkich ("all") w imieniu gracza, który teraz wybiera
   const pick = (rewardId) => {
     if (online && isMine(currentPickerId)) setSentPick(rewardRound.invention.id);
+    if (isMine(currentPickerId)) setFoldedRewards(null);
     act({
       type: "pick",
       seat: players.findIndex((player) => player.id === currentPickerId),
@@ -2322,23 +2344,6 @@ export default function Game({
     const timer = setTimeout(pickForBot, BOT_PICK);
     return () => clearTimeout(timer);
   }, [botPicks, currentPickerId]);
-
-  // Człowiek ma na wybór PICK_TIME sekund, potem nagroda wybiera się sama.
-  // Nie w tutorialu, bo tam gracz czyta dymki.
-  const pickLimited = !tutorial && picking && isHuman(currentPickerId);
-  const pickMine = pickLimited && isMine(currentPickerId);
-  // Od zera przy każdym wybierającym, a po powrocie z menu gry czas idzie dalej
-  useEffect(() => clock.pick.reset(), [rewardRound?.invention.id, currentPickerId, clock]);
-  useEffect(() => {
-    if (!pickLimited) return undefined;
-    const wait = PICK_TIME * 1000 + (pickMine ? 0 : IDLE_GRACE) - clock.pick.read();
-    clock.pick.start();
-    const timer = pickMine || isDriver ? setTimeout(pickForBot, Math.max(0, wait)) : null;
-    return () => {
-      clock.pick.stop();
-      clearTimeout(timer);
-    };
-  }, [pickLimited, pickMine, isDriver, currentPickerId, clock]);
 
   /* ---------- Szybka gra: ulepszenia po erze ---------- */
 
@@ -3140,6 +3145,7 @@ export default function Game({
         teamOf={teamOf}
         mailOf={mailOf}
         activePlayerId={activePlayerId}
+        pickerId={currentPickerId}
         onOpenPatent={setPreview}
         onOpenInventor={setInventorPreviewId}
         onOpenPoints={setPointsOwnerId}
@@ -3158,6 +3164,7 @@ export default function Game({
           resting={resting}
           mine={isMine(activePlayerId)}
           hotseat={hotseat}
+          picker={burst ? undefined : players.find((player) => player.id === currentPickerId)}
           hidden={dealing || (tableClosed && !lastShown && !help && !helpChoosing)}
         />
 
@@ -3188,7 +3195,7 @@ export default function Game({
                 type="button"
                 style={{ ...places[i], "--deal-i": i, "--player": activePlayer.color }}
                 // w turze bota i gdy era się kończy, stół tylko się ogląda
-                disabled={!isMyTurn || tableClosed}
+                disabled={!isMyTurn || tableClosed || rewardRound !== null}
                 className={[
                   "game-board__slot",
                   incoming?.inventionId === invention.id &&
@@ -3260,7 +3267,6 @@ export default function Game({
                   className={[
                     "game-discard__slot",
                     entry?.color && "game-discard__slot--used",
-                    entry?.kind === "invention" && "game-discard__slot--blueprint",
                   ]
                     .filter(Boolean)
                     .join(" ")}
@@ -3293,7 +3299,8 @@ export default function Game({
           player={me}
           team={teamOf(me)}
           leonardo={me.id === leonardoId}
-          isActive={me.id === activePlayerId}
+          isActive={!currentPickerId && me.id === activePlayerId}
+          isPicking={me.id === currentPickerId}
           onOpenPatent={setPreview}
           onOpenInventor={setInventorPreviewId}
           onOpenPoints={setPointsOwnerId}
@@ -3369,6 +3376,10 @@ export default function Game({
         />
       )}
 
+      {/* moja tura: ekran gry świeci na brzegach moim kolorem */}
+      {isMine(activePlayerId) && !dealing && !tableClosed && !turnGap && !burst && !rewardRound && !finale && (
+        <div className="turn-frame" style={{ "--player": activePlayer.color }} data-overlay aria-hidden="true" />
+      )}
       {turnFlash && (
         <div
           className="turn-flash"
@@ -3387,14 +3398,6 @@ export default function Game({
           limit={LAST_CALL}
           label={t("Ostatnie ulepszenia")}
           color={activePlayer.color}
-        />
-      )}
-      {pickMine && (
-        <TurnCountdown
-          clock={{ turn: clock.pick }}
-          limit={PICK_TIME}
-          label={t("Czas na wybór nagrody")}
-          color={me.color}
         />
       )}
       {growthMine && growthLimited && (
@@ -3482,12 +3485,9 @@ export default function Game({
           picks={rewardRound.picks}
           players={players}
           currentPickerId={currentPickerId}
-          canPick={
-            currentPickerId !== null &&
-            isHuman(currentPickerId) &&
-            isMine(currentPickerId) &&
-            sentPick !== rewardRound.invention.id
-          }
+          canPick={canPickReward}
+          folded={rewardsFolded}
+          onFold={tutorial ? undefined : (fold) => setFoldedRewards(fold ? rewardRound.invention.id : null)}
           isSolo={rewardRound.pickOrder.length === 1}
           queue={rewardQueue}
           onPick={pick}

@@ -9,6 +9,8 @@ import { Server } from "socket.io";
 import { attachRooms } from "./rooms.js";
 
 const PORT = Number(process.env.PORT) || 3000;
+// Commit, z którego Render uruchomił serwer: .github/workflows/server.yml sprawdza po nim, czy działa nowa wersja
+const COMMIT = process.env.RENDER_GIT_COMMIT ?? null;
 
 const app = express();
 app.disable("x-powered-by");
@@ -23,7 +25,7 @@ app.use((_request, response, next) => {
   response.set("Access-Control-Allow-Origin", "*");
   next();
 });
-app.get("/", (_request, response) => response.json({ status: "ok", rooms: listRooms().length }));
+app.get("/", (_request, response) => response.json({ status: "ok", rooms: listRooms().length, commit: COMMIT }));
 app.get("/api/rooms", (_request, response) => response.json(listRooms()));
 app.use((_request, response) => response.status(404).json({ error: "not found" }));
 

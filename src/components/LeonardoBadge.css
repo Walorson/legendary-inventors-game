@@ -6,7 +6,12 @@
 
   position: relative;
   display: inline-grid;
+  box-sizing: border-box;
   flex: none;
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
   place-items: center;
   width: calc(var(--leo-size) * 2.2);
   height: calc(var(--leo-size) * 1.6);
@@ -221,6 +226,167 @@
   }
 }
 
+/* ---------- Po kliknięciu: packa na muchy ---------- */
+
+/* rozpłaszczony, a potem oszołomiony wraca do lotu */
+.leonardo.leonardo--hit .leonardo__flight {
+  animation: leo-splat 0.9s linear both;
+}
+
+@keyframes leo-splat {
+  0%,
+  19% {
+    transform: none;
+  }
+  22%,
+  45% {
+    transform: translateY(18%) scale(1.45, 0.35);
+  }
+  58% {
+    transform: translateY(-14%) scale(0.85, 1.2) rotate(-16deg);
+  }
+  72% {
+    transform: rotate(13deg);
+  }
+  86% {
+    transform: rotate(-7deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+.leo-swat {
+  position: fixed;
+  z-index: 70;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  animation: leo-swat 0.9s linear both;
+}
+
+/* tylko odmierza czas i znika; ruszają się elementy w środku */
+@keyframes leo-swat {
+  0%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* środek siatki wypada w klikniętym miejscu, a rączka idzie w dół */
+.leo-swat__paddle {
+  position: absolute;
+  top: -48px;
+  left: -45px;
+  width: 90px;
+  height: 234px;
+  overflow: visible;
+  filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.55));
+  transform-origin: 50% 100%;
+  animation: leo-paddle 0.9s both;
+}
+
+@keyframes leo-paddle {
+  0% {
+    transform: rotate(38deg) scale(1.25);
+    animation-timing-function: ease-out;
+  }
+  11% {
+    transform: rotate(58deg) scale(1.35);
+    animation-timing-function: ease-in;
+  }
+  21%,
+  42% {
+    transform: none;
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    transform: rotate(50deg) scale(1.2);
+  }
+}
+
+.leo-swat__burst {
+  position: absolute;
+  top: -75px;
+  left: -75px;
+  width: 150px;
+  height: 150px;
+  fill: #ffe7a8;
+  stroke: #e0852e;
+  stroke-width: 3;
+  opacity: 0;
+  animation: leo-pow 0.9s ease-out both;
+}
+
+@keyframes leo-pow {
+  0%,
+  20% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  26% {
+    opacity: 1;
+    transform: scale(1.1) rotate(12deg);
+  }
+  50%,
+  100% {
+    opacity: 0;
+    transform: scale(1.35) rotate(20deg);
+  }
+}
+
+.leo-swat__cry {
+  position: absolute;
+  z-index: 1;
+  bottom: 52px;
+  left: 0;
+  color: #fff6e0;
+  font: 700 34px/1 "Poltawski Nowy", Georgia, serif;
+  white-space: nowrap;
+  text-shadow:
+    0 0 3px #7e1d12,
+    0 0 3px #7e1d12,
+    0 0 3px #7e1d12,
+    0 3px 8px #000;
+  translate: -50% 0;
+  opacity: 0;
+  animation: leo-cry 0.9s linear both;
+}
+
+.leo-swat__cry--below {
+  top: 58px;
+  bottom: auto;
+}
+
+@keyframes leo-cry {
+  0%,
+  23% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  30% {
+    opacity: 1;
+    transform: scale(1.2) rotate(-5deg);
+  }
+  40% {
+    transform: rotate(4deg);
+  }
+  50% {
+    transform: rotate(-4deg);
+  }
+  60% {
+    transform: rotate(4deg);
+  }
+  70%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 .leonardo--still .leonardo__flight,
 .leonardo--still .leonardo__wing,
 .leonardo--still .leonardo__gear {
@@ -236,6 +402,8 @@ html[data-graphics="low"] .leonardo__wing {
   .leonardo__wing,
   .leonardo__gear,
   .leonardo:hover .leonardo__flight,
+  .leonardo.leonardo--hit .leonardo__flight,
+  .leo-swat__paddle,
   .leonardo:hover .leonardo__wing--left,
   .leonardo:hover .leonardo__wing--right,
   .leonardo:hover .leonardo__gear,

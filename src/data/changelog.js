@@ -1,91 +1,116 @@
 import { t } from "../i18n";
 
-/* Zmiany w bieżącym wydaniu (version.js), pokazywane w menu (Changelog.jsx).
-   Nowa zmiana to nowa linijka w odpowiedniej grupie i tłumaczenia w i18n/locales. */
+/* Zmiany w wydaniach, od najnowszego, pokazywane w menu (Changelog.jsx). Numer bieżącego: version.js.
+   Nowa zmiana to nowa linijka w odpowiednim wydaniu i tłumaczenia w i18n/locales.
+   Grupa bez tytułu to sama lista pod numerem wydania. */
 
-export const CHANGES = [
+export const RELEASES = [
   {
-    title: "Quality of Life", // tak samo we wszystkich językach
-    get items() {
-      return [
-        t("17 nowych wynalazków: flet, kości do gry, kaganek, pług, zegar słoneczny, zegar świecowy, karty do gry, sztuczne ognie, lustro szklane, bateria, konserwa, chronometr morski, żelbeton, gramofon, zegar kwarcowy, panele słoneczne i smartwatch."),
-        t("Wynalazki mają poprawione kategorie, więc część kart ma teraz inny numer do sekwencji."),
-        t("Na początku każdej tury ekran na chwilę zabarwia się kolorem gracza. Czas rusza dopiero potem."),
-        t("Swoją turę poznasz też po dźwięku dzwonka."),
-        t("Przez ostatnie 5 sekund Twojej tury zegarek rośnie i tyka coraz głośniej."),
-        t("Kto nie zdąży z turą, temu zasypia losowy wynalazca. Widzą to wszyscy gracze."),
-        t("Na wybór nagrody jest 10 sekund. Potem gra sama przydziela jedną z dostępnych."),
-        t("Kolor gracza jest taki sam jak kolor jego wynalazców."),
-        t("Emotki nie zasłaniają już otwartych okien."),
-        t("Trzycyfrowe punkty zwycięstwa mieszczą się obok nazwy gracza."),
-        t("Drużyny są po lewej, w wyróżnionej ramce, a obok nich liczba graczy i czas na turę."),
-        t("Limit czasu na turę jest domyślnie włączony i wynosi 45 sekund."),
-        t("Zniknęła opcja startu z oświeconymi wynalazcami."),
-        t("Krzyżyk do wyrzucania gracza nie zasłania już jego nazwy."),
-        t("Nazwa pokoju jest w ramce, a obok niej widać duże odliczanie do startu."),
-        t("Czat jest w ramce, po nazwie gracza jest dwukropek, a wiadomości różnych graczy są bardziej rozsunięte."),
-        t("Leonardo da Vinci wygląda teraz jak stary wynalazca i lata na skrzydłach własnej machiny."),
-        t("W menu widać numer wersji i jest przycisk z listą zmian."),
-        t("Dzwonek na początku tury jest o połowę cichszy."),
-        t("Na liście pokoi widać, jakie tryby gry są włączone."),
-        t("Gdy serwer gry działa w starszej wersji, pokój o tym informuje, zamiast po cichu odznaczać tryby gry."),
-        t("Przyciski w menu są trochę niższe, więc wszystko mieści się na ekranie."),
-        t("Przy tworzeniu gry nazwy kategorii są wyróżnione, a pytajnik przy każdym trybie krótko wyjaśnia, co on robi."),
-        t("Po ukończeniu wynalazku Leonardo nadlatuje za każdym razem inaczej: ma siedem różnych nalotów. Ląduje przy nazwie gracza, który go otrzymuje."),
-        t("Przycisk „Wylosuj wynalazców” pod listą graczy od razu przydziela każdemu losowy zestaw wynalazców. Można też zostawić opcję „Losowa”."),
-      ];
-    },
+    version: "1.1.1",
+    groups: [
+      {
+        get items() {
+          return [
+            t("W czasie Twojej tury brzeg ekranu lekko świeci Twoim kolorem."),
+            t("Napis, czyja jest tura, jest większy."),
+            t("Na wybór nagrody nie ma już limitu czasu."),
+            t("Przy wyborze nagrody od razu widać, kto teraz wybiera: tabliczka z nazwą, ramka okna i panel gracza mają jego kolor."),
+            t("Gdy nagrodę wybiera ktoś inny, okno można zminimalizować i obejrzeć stół. Otworzy się samo, gdy przyjdzie Twoja kolej."),
+            t("Odrzucone elementy są szare i już nie świecą."),
+            t("Emotki mieszczą się na ekranie także wtedy, gdy panel gracza jest rozwinięty."),
+            t("Kliknij Leonarda da Vinci, a dostanie packą na muchy i zacznie krzyczeć."),
+          ];
+        },
+      },
+    ],
   },
   {
-    get title() { return t("Zwykła gra"); },
-    get items() {
-      return [
-        t("Po każdej erze oprócz ostatniej gracz na ostatnim miejscu wybiera 2 z 6 żetonów: ulepszenie 2, 3 albo 4, kawę, dwa dowolne klocki albo łańcuch."),
-      ];
-    },
-  },
-  {
-    get title() { return t("Szybka gra"); },
-    get items() {
-      return [
-        t("Nowy tryb przy tworzeniu gry: w każdej erze na stole leży o jeden wynalazek więcej, niż jest graczy."),
-        t("Po każdej erze każdy gracz wybiera w swoim oknie dwie statystyki dowolnych wynalazców i podnosi je o 1. Tej samej statystyki nie można podnieść dwa razy po jednej erze."),
-        t("W oknie ulepszeń po erze statystyki są na zegarach, a czerwone pole pokazuje cel zadania wynalazcy."),
-        t("Zadania wynalazców dają 3, 6 albo 9 punktów zamiast 6, 12 i 18."),
-        t("Sekwencja nie musi zaczynać się od 0 i może być ich kilka. Na przykład 3, 4, 5 daje 4 punkty, 7, 8, 9 kolejne 4, a połączone łańcuchem dają razem 14."),
-      ];
-    },
-  },
-  {
-    get title() { return t("Tryb drużynowy"); },
-    get items() {
-      return [
-        t("Nowy tryb przy tworzeniu gry: dwie drużyny po dwóch graczy. Numer drużyny wybiera się przy nazwie gracza. Można też ustawić „–”, a wtedy gracz przed startem dostanie wolne miejsce w drużynie."),
-        t("W grze sieciowej numer drużyny każdy wybiera sobie sam, twórca pokoju nie zmienia go innym. Może za to wylosować drużyny przyciskiem pod listą graczy."),
-        t("Drużyny grają na zmianę."),
-        t("Pod nazwą każdego gracza widać jego drużynę i sumę jej punktów."),
-        t("Poczta gołębia: żeton albo patent przeciągnięty na panel gracza z drużyny trafia do jego ekwipunku. W jednej erze można wysłać 2 żetony, a patenty bez limitu."),
-        t("Pocztę nosi mechaniczny gołąb: łapie żeton, robi szybką pętlę w powietrzu i z impetem wpada do ekwipunku, znikając w dymie i kurzu."),
-        t("Gdy gołąb wysłał już 2 żetony w tej erze, a dostanie kolejny, denerwuje się i macha skrzydłami, aż lecą pióra."),
-        t("Boty oddają swojej drużynie żetony, których nie używają od kilku tur."),
-        t("Po każdej erze oprócz ostatniej każdy gracz przegrywającej drużyny dostaje 1 losowy żeton."),
-        t("Gdy wynalazek zrobi sama jedna drużyna, jej gracz z największym udziałem dostaje także trzecią nagrodę, której nikt nie wybrał."),
-        t("Punkty każdego gracza sumują się do drużyny. Wygrywa cała drużyna, a w podsumowaniu widać wynalazców wszystkich jej graczy."),
-        t("Statystyki na końcu gry pokazują, ile żetonów i patentów wysłał każdy gracz."),
-      ];
-    },
-  },
-  {
-    get title() { return t("Funkcje eksperymentalne"); },
-    get items() {
-      return [
-        t("Kuźnia ulepszeń: włącza się ją przy tworzeniu gry. W czasie gry otwiera ją kowadło w lewym dolnym rogu panelu gracza albo klawisz C, także poza swoją turą."),
-        t("Z dwóch ulepszeń powstaje jedno o sumie ich wartości, najwyżej 5, na przykład 1 + 1 = 2 albo 2 + 3 = 5. Żetony można odwracać w kuźni."),
-        t("Za wykucie żetonu jest tyle punktów zwycięstwa, ile wynosi jego wartość."),
-        t("Płytka przepisu pokazuje u góry nowy żeton i punkty za niego, a niżej żetony, które się zużyją."),
-        t("Wykute żetony mają stalową obręcz i młotek w rogu. Nie można ich kuć dalej."),
-        t("Przycisk kuźni to teraz mosiężne palenisko z zębatym obrzeżem. Świeci, gdy masz z czego kuć. W czasie kucia ciężki młot spada na kowadło z góry pięć razy, z iskrami, ogniem i parą."),
-      ];
-    },
+    version: "1.1",
+    groups: [
+      {
+        title: "Quality of Life", // tak samo we wszystkich językach
+        get items() {
+          return [
+            t("17 nowych wynalazków: flet, kości do gry, kaganek, pług, zegar słoneczny, zegar świecowy, karty do gry, sztuczne ognie, lustro szklane, bateria, konserwa, chronometr morski, żelbeton, gramofon, zegar kwarcowy, panele słoneczne i smartwatch."),
+            t("Wynalazki mają poprawione kategorie, więc część kart ma teraz inny numer do sekwencji."),
+            t("Na początku każdej tury ekran na chwilę zabarwia się kolorem gracza. Czas rusza dopiero potem."),
+            t("Swoją turę poznasz też po dźwięku dzwonka."),
+            t("Przez ostatnie 5 sekund Twojej tury zegarek rośnie i tyka coraz głośniej."),
+            t("Kto nie zdąży z turą, temu zasypia losowy wynalazca. Widzą to wszyscy gracze."),
+            t("Na wybór nagrody jest 10 sekund. Potem gra sama przydziela jedną z dostępnych."),
+            t("Kolor gracza jest taki sam jak kolor jego wynalazców."),
+            t("Emotki nie zasłaniają już otwartych okien."),
+            t("Trzycyfrowe punkty zwycięstwa mieszczą się obok nazwy gracza."),
+            t("Drużyny są po lewej, w wyróżnionej ramce, a obok nich liczba graczy i czas na turę."),
+            t("Limit czasu na turę jest domyślnie włączony i wynosi 45 sekund."),
+            t("Zniknęła opcja startu z oświeconymi wynalazcami."),
+            t("Krzyżyk do wyrzucania gracza nie zasłania już jego nazwy."),
+            t("Nazwa pokoju jest w ramce, a obok niej widać duże odliczanie do startu."),
+            t("Czat jest w ramce, po nazwie gracza jest dwukropek, a wiadomości różnych graczy są bardziej rozsunięte."),
+            t("Leonardo da Vinci wygląda teraz jak stary wynalazca i lata na skrzydłach własnej machiny."),
+            t("W menu widać numer wersji i jest przycisk z listą zmian."),
+            t("Dzwonek na początku tury jest o połowę cichszy."),
+            t("Na liście pokoi widać, jakie tryby gry są włączone."),
+            t("Gdy serwer gry działa w starszej wersji, pokój o tym informuje, zamiast po cichu odznaczać tryby gry."),
+            t("Przyciski w menu są trochę niższe, więc wszystko mieści się na ekranie."),
+            t("Przy tworzeniu gry nazwy kategorii są wyróżnione, a pytajnik przy każdym trybie krótko wyjaśnia, co on robi."),
+            t("Po ukończeniu wynalazku Leonardo nadlatuje za każdym razem inaczej: ma siedem różnych nalotów. Ląduje przy nazwie gracza, który go otrzymuje."),
+            t("Przycisk „Wylosuj wynalazców” pod listą graczy od razu przydziela każdemu losowy zestaw wynalazców. Można też zostawić opcję „Losowa”."),
+          ];
+        },
+      },
+      {
+        get title() { return t("Zwykła gra"); },
+        get items() {
+          return [
+            t("Po każdej erze oprócz ostatniej gracz na ostatnim miejscu wybiera 2 z 6 żetonów: ulepszenie 2, 3 albo 4, kawę, dwa dowolne klocki albo łańcuch."),
+          ];
+        },
+      },
+      {
+        get title() { return t("Szybka gra"); },
+        get items() {
+          return [
+            t("Nowy tryb przy tworzeniu gry: w każdej erze na stole leży o jeden wynalazek więcej, niż jest graczy."),
+            t("Po każdej erze każdy gracz wybiera w swoim oknie dwie statystyki dowolnych wynalazców i podnosi je o 1. Tej samej statystyki nie można podnieść dwa razy po jednej erze."),
+            t("W oknie ulepszeń po erze statystyki są na zegarach, a czerwone pole pokazuje cel zadania wynalazcy."),
+            t("Zadania wynalazców dają 3, 6 albo 9 punktów zamiast 6, 12 i 18."),
+            t("Sekwencja nie musi zaczynać się od 0 i może być ich kilka. Na przykład 3, 4, 5 daje 4 punkty, 7, 8, 9 kolejne 4, a połączone łańcuchem dają razem 14."),
+          ];
+        },
+      },
+      {
+        get title() { return t("Tryb drużynowy"); },
+        get items() {
+          return [
+            t("Nowy tryb przy tworzeniu gry: dwie drużyny po dwóch graczy. Numer drużyny wybiera się przy nazwie gracza. Można też ustawić „–”, a wtedy gracz przed startem dostanie wolne miejsce w drużynie."),
+            t("W grze sieciowej numer drużyny każdy wybiera sobie sam, twórca pokoju nie zmienia go innym. Może za to wylosować drużyny przyciskiem pod listą graczy."),
+            t("Drużyny grają na zmianę."),
+            t("Pod nazwą każdego gracza widać jego drużynę i sumę jej punktów."),
+            t("Poczta gołębia: żeton albo patent przeciągnięty na panel gracza z drużyny trafia do jego ekwipunku. W jednej erze można wysłać 2 żetony, a patenty bez limitu."),
+            t("Pocztę nosi mechaniczny gołąb: łapie żeton, robi szybką pętlę w powietrzu i z impetem wpada do ekwipunku, znikając w dymie i kurzu."),
+            t("Gdy gołąb wysłał już 2 żetony w tej erze, a dostanie kolejny, denerwuje się i macha skrzydłami, aż lecą pióra."),
+            t("Boty oddają swojej drużynie żetony, których nie używają od kilku tur."),
+            t("Po każdej erze oprócz ostatniej każdy gracz przegrywającej drużyny dostaje 1 losowy żeton."),
+            t("Gdy wynalazek zrobi sama jedna drużyna, jej gracz z największym udziałem dostaje także trzecią nagrodę, której nikt nie wybrał."),
+            t("Punkty każdego gracza sumują się do drużyny. Wygrywa cała drużyna, a w podsumowaniu widać wynalazców wszystkich jej graczy."),
+            t("Statystyki na końcu gry pokazują, ile żetonów i patentów wysłał każdy gracz."),
+          ];
+        },
+      },
+      {
+        get title() { return t("Funkcje eksperymentalne"); },
+        get items() {
+          return [
+            t("Kuźnia ulepszeń: włącza się ją przy tworzeniu gry. W czasie gry otwiera ją kowadło w lewym dolnym rogu panelu gracza albo klawisz C, także poza swoją turą."),
+            t("Z dwóch ulepszeń powstaje jedno o sumie ich wartości, najwyżej 5, na przykład 1 + 1 = 2 albo 2 + 3 = 5. Żetony można odwracać w kuźni."),
+            t("Za wykucie żetonu jest tyle punktów zwycięstwa, ile wynosi jego wartość."),
+            t("Płytka przepisu pokazuje u góry nowy żeton i punkty za niego, a niżej żetony, które się zużyją."),
+            t("Wykute żetony mają stalową obręcz i młotek w rogu. Nie można ich kuć dalej."),
+            t("Przycisk kuźni to teraz mosiężne palenisko z zębatym obrzeżem. Świeci, gdy masz z czego kuć. W czasie kucia ciężki młot spada na kowadło z góry pięć razy, z iskrami, ogniem i parą."),
+          ];
+        },
+      },
+    ],
   },
 ];

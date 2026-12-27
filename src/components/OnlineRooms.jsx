@@ -161,6 +161,7 @@ export default function RoomList({ rooms, connected, busy, penaltyUntil, kicked,
   const modeNames = {
     teamPlay: t("Drużynowy"),
     quick: t("Szybka gra"),
+    hidden: t("Ukryte wynalazki"),
     crafting: t("Kuźnia"),
   };
 

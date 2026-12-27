@@ -437,11 +437,16 @@ export function layBoard(inventions, tokens) {
   }));
 }
 
+// Tryb ukrytych wynalazków (boarded): karta jest zabita dechami, dopóki ktoś nie włoży
+// pierwszych klocków. Żetonów-nagród nie widać aż do ukończenia wynalazku.
+export const isBoarded = (invention) =>
+  Boolean(invention.boarded) && invention.filled.every((category) => category.length === 0);
+
 // Nagrody za wynalazek: jego karta i żetony przydzielone mu na planszy
 export function createRewards(invention) {
   const { rewardItems = [], filled: _filled, ...card } = invention;
   return [
-    { type: "invention", id: uniqueId("card"), invention: card },
+    { type: "invention", id: uniqueId("card"), invention: { ...card, boarded: false } },
     ...rewardItems.map((item) => ({ type: "item", id: uniqueId("reward"), item })),
   ];
 }

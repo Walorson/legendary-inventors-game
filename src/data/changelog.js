@@ -6,6 +6,23 @@ import { t } from "../i18n";
 
 export const RELEASES = [
   {
+    version: "1.1.2",
+    groups: [
+      {
+        get items() {
+          return [
+            t("Nowy tryb „Ukryte wynalazki”: karty na stole są zabite dechami i nie widać, co to za wynalazek ani czego wymaga. Deski odpadają, gdy ktoś włoży pierwsze klocki."),
+            t("W tym trybie żetony-nagrody też są ukryte: zobaczysz je dopiero po ukończeniu wynalazku. Boty również nic nie widzą."),
+            t("Przy tworzeniu gry widać zapowiedź trybu Shuffle, w którym co erę gracze zamieniają się wynalazcami. Na razie nie da się go włączyć."),
+            t("Przycisk „Stwórz grę” w menu nazywa się teraz „Graj”."),
+            t("W podsumowaniu gry widać, ile trwał mecz."),
+            t("Na patencie jest numer do sekwencji, taki sam jak na karcie wynalazku."),
+          ];
+        },
+      },
+    ],
+  },
+  {
     version: "1.1.1",
     groups: [
       {

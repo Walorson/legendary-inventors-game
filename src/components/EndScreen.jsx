@@ -4,6 +4,7 @@ import WorldMap, { CompassRose } from "./WorldMap";
 import { eraLabel, teamLabel } from "./gameLogic";
 import { inkOf } from "../data/playerColors";
 import { POINT_KINDS, entrantsOf, gainedIn, rowOf } from "./gameStats";
+import { formatClock } from "../gameClock";
 import { t } from "../i18n";
 import "./EndScreen.css";
 
@@ -19,10 +20,12 @@ const DEEDS = [
 // Ekran końcowy: klasyfikacja ze statystykami i wykresy z kolejnych er.
 // rounds: stan po każdej erze (snapshotEra), startPoints: punkty każdego gracza na starcie
 // (start z oświeconymi wynalazcami może je dawać)
+// clock: zegar gry (gameClock.js), po finale już stoi: ile trwał mecz
 // online: zamiast nowej gry powrót do pokoju
 // W trybie drużynowym klasyfikacja jest drużynowa, a pod każdą drużyną są jej gracze.
-export default function EndScreen({ players, rounds, startPoints, online = false, onReplay, onExit }) {
+export default function EndScreen({ players, rounds, startPoints, clock, online = false, onReplay, onExit }) {
   const [deed, setDeed] = useState("items");
+  const [matchTime] = useState(() => formatClock(clock.match.read() / 1000));
   const result = rounds.at(-1);
   const eras = rounds.map(({ era }) => eraLabel(era));
 
@@ -68,6 +71,7 @@ export default function EndScreen({ players, rounds, startPoints, online = false
             {" "}
             {winners.map(winnerName).join(", ")}
           </p>
+          <p className="end-screen__time">{t("Czas gry: {time}", { time: matchTime })}</p>
         </div>
         <div className="end-screen__actions">
           <button type="button" onClick={onExit}>

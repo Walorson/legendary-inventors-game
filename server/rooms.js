@@ -58,9 +58,10 @@ const DEFAULT_SETTINGS = {
   quick: false, // szybka gra
   teamPlay: false, // tryb drużynowy
   crafting: false, // kuźnia ulepszeń (funkcja eksperymentalna)
+  hidden: false, // ukryte wynalazki
 };
 // Tryby widoczne na liście pokoi
-const MODES = ["teamPlay", "quick", "crafting"];
+const MODES = ["teamPlay", "quick", "hidden", "crafting"];
 
 // Sprawdzanie tego, co przysłał gracz: poprawna wartość albo undefined
 const isIn = (value, min, max) => Number.isInteger(value) && value >= min && value <= max;
@@ -77,6 +78,7 @@ const SETTINGS = {
   quick: (value) => (typeof value === "boolean" ? value : undefined),
   teamPlay: (value) => (typeof value === "boolean" ? value : undefined),
   crafting: (value) => (typeof value === "boolean" ? value : undefined),
+  hidden: (value) => (typeof value === "boolean" ? value : undefined),
 };
 
 // Numer drużyny należy do miejsca i zostaje, gdy zmienia się gracz
@@ -247,7 +249,7 @@ export function attachRooms(io) {
     room.phase = "game";
     room.startedAt = Date.now();
     room.log = [];
-    const { eras, botLevel, turnTime, timed, quick, teamPlay, crafting } = room.settings;
+    const { eras, botLevel, turnTime, timed, quick, teamPlay, crafting, hidden } = room.settings;
     if (teamPlay) {
       fillGroups(room.seats);
       room.seats = alternate(room.seats);
@@ -264,6 +266,7 @@ export function attachRooms(io) {
       })),
       quick,
       crafting,
+      hidden,
       eras,
       botLevel,
       turnTime: timed ? turnTime : null,

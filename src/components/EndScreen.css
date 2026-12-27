@@ -58,6 +58,14 @@
   line-height: 1.3;
 }
 
+.end-screen__time {
+  margin: 2px 0 0;
+  color: var(--text);
+  font-size: calc(16px * var(--font-scale, 1));
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+
 .end-screen__actions {
   display: flex;
   gap: 10px;

@@ -1,0 +1,121 @@
+/* Karta wynalazku zabita dechami. Wymiary w pikselach karty (650 px), skaluje ją FitBox. */
+
+.boarded {
+  position: relative;
+  display: block;
+}
+
+.planks {
+  position: absolute;
+  inset: -4px;
+  z-index: 8; /* nad wszystkimi warstwami karty */
+  display: block;
+}
+
+/* ciemno pod deskami: przez szpary nic nie widać */
+.planks__back {
+  position: absolute;
+  inset: 0;
+  background: #120a05;
+  border-radius: 8px;
+}
+
+.planks__plank {
+  --nail: radial-gradient(circle, #d9d2c4 0 2px, #6d675d 3px 6px, #1b1008 7px 8px, transparent 9px);
+
+  position: absolute;
+  right: -5px;
+  left: -5px;
+  height: 23.5%;
+  background:
+    var(--nail) 6px 25% / 22px 22px no-repeat,
+    var(--nail) 6px 78% / 22px 22px no-repeat,
+    var(--nail) calc(100% - 6px) 25% / 22px 22px no-repeat,
+    var(--nail) calc(100% - 6px) 78% / 22px 22px no-repeat,
+    linear-gradient(rgba(255, 226, 170, 0.28), transparent 14% 82%, rgba(0, 0, 0, 0.5)),
+    url("../assets/textures/wood.jpg") calc(var(--i) * -90px) calc(var(--i) * -82px - 4px) / 780px;
+  border-radius: 3px;
+  box-shadow:
+    0 0 0 1px #1d1007,
+    0 5px 10px rgba(0, 0, 0, 0.7);
+  rotate: var(--tilt);
+}
+
+.planks__plank--cross {
+  right: 1%;
+  left: 1%;
+  height: 21%;
+  filter: brightness(1.45);
+}
+
+/* zerwane: najpierw odpadają te z wierzchu */
+.planks--open {
+  pointer-events: none;
+}
+
+.planks--open .planks__plank {
+  animation: planks-fall 0.55s cubic-bezier(0.5, 0, 0.9, 0.6) calc((6 - var(--i)) * 0.055s) both;
+}
+
+.planks--open .planks__back {
+  animation: planks-back 0.4s ease-out 0.3s both;
+}
+
+@keyframes planks-fall {
+  25% {
+    translate: 0 -12px;
+    rotate: calc(var(--tilt) + var(--side) * 5deg);
+    opacity: 1;
+  }
+
+  to {
+    translate: calc(var(--side) * 60px) 260px;
+    rotate: calc(var(--tilt) + var(--side) * 38deg);
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@keyframes planks-back {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+/* ---------- Ukryty żeton: mała skrzynka ---------- */
+
+.boarded-token__lid,
+.boarded-token__plank {
+  position: absolute;
+  background:
+    linear-gradient(rgba(255, 226, 170, 0.25), transparent 20% 80%, rgba(0, 0, 0, 0.45)),
+    url("../assets/textures/wood.jpg") 0 -4px / 480px;
+  border-radius: 6%;
+  box-shadow:
+    0 0 0 2px #1d1007,
+    0 3px 8px rgba(0, 0, 0, 0.7);
+}
+
+.boarded-token__lid {
+  inset: 6%;
+}
+
+.boarded-token__plank {
+  top: 38%;
+  right: -2%;
+  left: -2%;
+  height: 25%;
+  filter: brightness(1.45);
+  rotate: 45deg;
+}
+
+.boarded-token__plank--cross {
+  rotate: -45deg;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .planks--open {
+    display: none;
+  }
+}

@@ -37,6 +37,7 @@ import {
   growthLimit,
   canGrow,
   inventionPoints,
+  isBoarded,
   isInventionComplete,
   isMate,
   placeBlocks,
@@ -139,6 +140,25 @@ const canWinNow = (invention, player) =>
     return own >= rival;
   });
 
+/* ---------- Ukryte wynalazki ---------- */
+
+// Stół oczami bota: żetonów nie zna, a zabity dechami wynalazek jest dla niego przeciętnym
+// wynalazkiem tej ery. sealed: prawdziwy, tylko do sprawdzenia, kto cokolwiek tu włoży
+// (to wiedzą też ludzie)
+const veil = (board, eraInventions) =>
+  board.map((invention) => {
+    if (!invention?.boarded) return invention;
+    const seen = { ...invention, rewardItems: invention.rewardItems.map(() => ({})) };
+    if (!isBoarded(invention)) return seen;
+    const average = (_, i) =>
+      Math.max(1, Math.round(sum(eraInventions.map(({ requirements }) => requirements[i])) / eraInventions.length));
+    return { ...seen, requirements: STAT_KEYS.map(average), category: undefined, sealed: invention };
+  });
+
+const canPut = (invention, inventor) =>
+  contributionSize(getContribution(invention, inventor.stats)) > 0 &&
+  (!invention.sealed || canPut(invention.sealed, inventor));
+
 /* ---------- Wkładanie klocków ---------- */
 
 function scorePlacement({ invention, inventor, player, rivals, level }) {
@@ -180,10 +200,7 @@ const placements = (player, board) =>
     .filter((inventor) => !inventor.asleep)
     .flatMap((inventor) =>
       board
-        .filter(
-          (invention) =>
-            invention && contributionSize(getContribution(invention, inventor.stats)) > 0
-        )
+        .filter((invention) => invention && canPut(invention, inventor))
         .map((invention) => ({ invention, inventor }))
     );
 
@@ -565,7 +582,7 @@ function bonusMove({ player, players, board, level }) {
   if (!item) return null;
 
   const options = board.flatMap((invention) => {
-    if (!invention) return [];
+    if (!invention || isBoarded(invention)) return [];
     const before = standing(invention, player.id);
 
     let blocks = BONUS_BLOCKS;
@@ -639,8 +656,9 @@ function wakeMove(player, board) {
 // hurry: kończy się czas tury, więc bez żetonów od razu ruch, który ją zamyka
 // crafting: działa kuźnia; era i idle (id dawno nieużywanych żetonów): do poczty gołębiej
 export function decideBotMove({
-  player, players, board, eraInventions, level, hurry = false, crafting = false, era, idle = [],
+  player, players, board: table, eraInventions, level, hurry = false, crafting = false, era, idle = [],
 }) {
+  const board = veil(table, eraInventions);
   const state = { board, eraInventions, level };
   const tokenMove = hurry || errs(level, "tokens")
     ? null
@@ -648,7 +666,7 @@ export function decideBotMove({
       upgradeMove(player, state) ??
       bonusMove({ player, players, board, level }) ??
       giftMove({ player, players, era, idle }, state));
-  const early = tokenMove ?? wakeMove(player, board);
+  const early = tokenMove ?? wakeMove(player, table);
   if (early) return early;
 
   const placement = bestPlacement({ player, players, board, level });
@@ -664,7 +682,7 @@ export function decideBotMove({
 export function chooseBotReward({ player, round, board, eraInventions, level, crafting = false }) {
   const free = round.rewards.filter((reward) => round.picks[reward.id] === undefined);
   if (errs(level, "reward")) return randomOf(free).id;
-  const state = { board, eraInventions, level };
+  const state = { board: veil(board, eraInventions), eraInventions, level };
   // czasem dolicza też to, ile nagroda wniesie do sekwencji
   const extra = thinksOfSequence(level) ? (gain) => sequenceGain(player, gain) : noBonus;
 

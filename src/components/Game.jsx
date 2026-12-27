@@ -2,6 +2,7 @@ import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react"
 import InventionCard from "./InventionCard";
 import InventionRewards from "./InventionRewards";
 import InventionDialog from "./InventionDialog";
+import Planks, { BoardedToken } from "./Planks";
 import InventionBurst from "./InventionBurst";
 import FitBox from "./FitBox";
 import ItemToken from "./ItemToken";
@@ -30,6 +31,7 @@ import {
   getContribution,
   contributionSize,
   drawRandom,
+  isBoarded,
   isInventionComplete,
   buildSlots,
   inventionTitle,
@@ -212,9 +214,11 @@ const TURN_ACTS = new Set(["place", "bonus", "coffee", "rest", "end", "timeup"])
 const NO_ACTS = [];
 
 // Na stole leżą tylko wynalazki z bieżącej ery, tyle, ile wynika z liczby graczy (boardSize)
-const dealEra = (era, playerCount, quick) => {
+// hidden: zabite dechami (isBoarded)
+const dealEra = (era, playerCount, quick, hidden) => {
   const size = boardSize(playerCount, quick);
-  return dealBoard(eraPool(era), size, eraTokens(era, size).map(itemOf));
+  const board = dealBoard(eraPool(era), size, eraTokens(era, size).map(itemOf));
+  return hidden ? board.map((invention) => ({ ...invention, boarded: true })) : board;
 };
 
 const itemOf = (type) => ITEMS.find((item) => item.type === type);
@@ -970,6 +974,7 @@ const coffeeOf = (player) => player.equipment.find((item) => getItemAction(item)
 // turnTime: ile sekund ma gracz na turę, null = bez limitu
 // quick: szybka gra (mało wynalazków, ulepszenia po erze, punkty za udziały)
 // crafting: działa kuźnia ulepszeń (funkcja eksperymentalna)
+// hidden: wynalazki i żetony-nagrody są zabite dechami
 // groups: tryb drużynowy, numer drużyny każdego gracza; null = każdy gra dla siebie
 // Gdy ludzi jest kilku (hotseat), po lewej są wszyscy, a po prawej ten, kto ma turę.
 // onReplay: jeszcze raz z tymi samymi ustawieniami (z ekranu końcowego),
@@ -987,6 +992,7 @@ export default function Game({
   turnTime,
   quick = false,
   crafting = false,
+  hidden = false,
   groups = null,
   tutorial,
   online,
@@ -1030,8 +1036,8 @@ export default function Game({
   // W sieci losuje ziarno, więc wszyscy mają te same karty i żetony.
   const dealNext = (next) =>
     online
-      ? seeded(`${online.seed}:${next}`, () => dealEra(next, teams.length, quick))
-      : dealEra(next, teams.length, quick);
+      ? seeded(`${online.seed}:${next}`, () => dealEra(next, teams.length, quick, hidden))
+      : dealEra(next, teams.length, quick, hidden);
   const [era, setEra] = useState(eras[0]);
   const [board, setBoard] = useState(() =>
     tutorial ? layTutorialBoard(tutorial.board, eras[0]) : dealNext(eras[0])
@@ -1781,6 +1787,9 @@ export default function Game({
       const free = emptySlots(invention).reduce((sum, count) => sum + count, 0);
       if (turnBlocked) {
         return { kind: "bonus", inventionId: invention.id, ready: false, reason: t("Tylko w Twojej turze") };
+      }
+      if (isBoarded(invention)) {
+        return { kind: "bonus", inventionId: invention.id, ready: false, reason: t("Deski zrywa dopiero wynalazca") };
       }
       return {
         kind: "bonus",
@@ -2767,7 +2776,8 @@ export default function Game({
       item && inventor && upgradableStats(inventor, getUpgradeValue(item)).includes(action.statIndex);
     const isPossible = {
       place: () => invention && inventor && !inventor.asleep,
-      bonus: () => invention && item && getItemAction(item) === "bonus" && fitsBonus(invention, action.contribution),
+      bonus: () =>
+        invention && !isBoarded(invention) && item && getItemAction(item) === "bonus" && fitsBonus(invention, action.contribution),
       upgrade: () => canUpgrade,
       flip: () => item && item.flipped !== action.flipped,
       coffee: () => item && getItemAction(item) === "coffee",
@@ -3109,6 +3119,7 @@ export default function Game({
         players={players}
         rounds={rounds}
         startPoints={startPoints}
+        clock={clock}
         online={isOnline}
         onReplay={onReplay}
         onExit={onExit}
@@ -3207,11 +3218,17 @@ export default function Game({
                   .join(" ")}
                 key={invention.id}
                 data-drop-invention={invention.id}
-                aria-label={t("Wynalazek: {title}. Nagrody: {items}, punkty za kartę: {points}", {
-                  title: inventionTitle(invention),
-                  items: invention.rewardItems.map((item) => item.name).join(", "),
-                  points: inventionPoints(invention),
-                })}
+                aria-label={
+                  isBoarded(invention)
+                    ? t("Wynalazek zabity dechami")
+                    : t("Wynalazek: {title}. Nagrody: {items}, punkty za kartę: {points}", {
+                        title: inventionTitle(invention),
+                        items: invention.rewardItems
+                          .map((item) => (invention.boarded ? t("Ukryty żeton") : item.name))
+                          .join(", "),
+                        points: inventionPoints(invention),
+                      })
+                }
                 data-own-sound
                 onClick={() => {
                   // okno wynalazku rozkłada się jak kartka papieru
@@ -3223,26 +3240,36 @@ export default function Game({
                   <span className="game-board__card">
                     {/* żetony, które dostanie ten, kto ukończy wynalazek */}
                     <span className="game-board__rewards">
-                      {invention.rewardItems.map((item) => (
-                        <ItemToken item={item} as="span" key={item.id} />
-                      ))}
+                      {invention.rewardItems.map((item) =>
+                        invention.boarded ? (
+                          <BoardedToken key={item.id} />
+                        ) : (
+                          <ItemToken item={item} as="span" key={item.id} />
+                        )
+                      )}
                       <PointsToken points={inventionPoints(invention)} label={t("Punkty za kartę")} />
                     </span>
-                    <InventionCard
-                      invention={invention}
-                      slots={buildSlots(
-                        invention,
-                        colorOf,
-                        incoming?.inventionId === invention.id
-                          ? {
-                              contribution:
-                                incoming.contribution ??
-                                getContribution(invention, incoming.inventor.stats),
-                              color: activePlayer.color,
-                            }
-                          : undefined
+                    <span className="boarded">
+                      <InventionCard
+                        invention={invention}
+                        slots={buildSlots(
+                          invention,
+                          colorOf,
+                          incoming?.inventionId === invention.id
+                            ? {
+                                contribution:
+                                  incoming.contribution ??
+                                  getContribution(invention, incoming.inventor.stats),
+                                color: activePlayer.color,
+                              }
+                            : undefined
+                        )}
+                      />
+                      {/* deski odpadają już przy zapowiedzi ruchu, przed lotem klocków */}
+                      {invention.boarded && (
+                        <Planks open={!isBoarded(invention) || incoming?.inventionId === invention.id} />
                       )}
-                    />
+                    </span>
                   </span>
                 </FitBox>
                 {dealing && <DustCloud />}

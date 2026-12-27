@@ -143,7 +143,7 @@ export default function GameSettings({
   count, minCount, rules, hasBots, locked = false, onCount, onChange,
   onShuffleGroups, onShuffleTeams, children,
 }) {
-  const { eras, botLevel, timed, turnTime, quick = false, teamPlay = false, crafting = false } = rules;
+  const { eras, botLevel, timed, turnTime, quick = false, teamPlay = false, crafting = false, hidden = false } = rules;
   const modes = [
     {
       key: "quick",
@@ -159,6 +159,19 @@ export default function GameSettings({
       // piąty gracz nie miałby drużyny
       disabled: minCount > TEAM_SEATS,
     },
+    {
+      key: "hidden",
+      on: hidden,
+      label: t("Ukryte wynalazki"),
+      about: t("Wynalazki są zabite dechami, więc nie wiesz, co to jest ani czego wymaga. Deski zrywa ten, kto włoży pierwsze klocki. Żetony-nagrody widać dopiero po ukończeniu wynalazku."),
+    },
+    {
+      key: "shuffle",
+      on: false,
+      label: t("Shuffle"),
+      about: t("Co erę gracze zamieniają się wynalazcami. Ten tryb dopiero powstaje."),
+      soon: true,
+    },
   ];
   const experiments = [
     {
@@ -170,13 +183,15 @@ export default function GameSettings({
   ];
   // Serwer sprzed dodania trybów nie odsyła ich w ustawieniach pokoju i pominąłby każdą zmianę
   const known = (key) => rules[key] !== undefined;
-  const outdated = [...modes, ...experiments].some(({ key }) => !known(key));
+  const outdated = [...modes, ...experiments].some(({ key, soon }) => !soon && !known(key));
+  // soon: trybu jeszcze nie ma, więc nie da się go włączyć
   const checkboxes = (list) =>
-    list.map(({ key, on, label, about, disabled = false }) => (
+    list.map(({ key, on, label, about, disabled = false, soon = false }) => (
       <div className="setup__mode" key={key}>
         <label className="setup__era" inert={locked}>
           <input type="checkbox" checked={on} disabled={disabled || !known(key)} onChange={() => onChange({ [key]: !on })} />
           {label}
+          {soon && <small>{t("wkrótce")}</small>}
         </label>
         <Hint label={label}>{about}</Hint>
       </div>

@@ -466,7 +466,7 @@ export default function MainMenu({ startView = "main", onPlay }) {
           {view === "main" && (
             <nav className="main-menu__view" aria-label={t("Menu główne")}>
               <MenuButton primary onClick={() => setView("create")}>
-                {t("Stwórz grę")}
+                {t("Graj")}
               </MenuButton>
               <MenuButton disabled={isLeaving} onClick={() => setSetup({ tutorial: true })}>
                 {t("Tutorial")}
@@ -489,7 +489,7 @@ export default function MainMenu({ startView = "main", onPlay }) {
 
           {view === "create" && (
             <section className="main-menu__view">
-              <h2 className="main-menu__heading">{t("Stwórz grę")}</h2>
+              <h2 className="main-menu__heading">{t("Graj")}</h2>
               <MenuButton primary autoFocus onClick={() => setView("local")}>
                 {t("Gra lokalna")}
               </MenuButton>

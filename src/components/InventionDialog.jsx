@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import FitBox from "./FitBox";
+import Planks, { PLANKS_FALL } from "./Planks";
 import PointsToken from "./PointsToken";
 import InventionCard from "./InventionCard";
 import InventorTile from "./InventorTile";
@@ -12,6 +13,7 @@ import {
   getShares,
   inventionPoints,
   inventionTitle,
+  isBoarded,
 } from "./gameLogic";
 import { STATS } from "../data/stats";
 import { fitWindow } from "./fitWindow";
@@ -77,6 +79,9 @@ export default function InventionDialog({ invention, player, players, onConfirm,
     colorOf,
     selected && { contribution: selected.contribution, color: player.color }
   );
+  // zabity dechami: gracz wybiera wynalazcę w ciemno, a deski odpadają po zatwierdzeniu
+  const boarded = isBoarded(invention);
+  const sealed = boarded && phase === "choose";
   const empty = emptySlots(invention).reduce((sum, count) => sum + count, 0);
   const shares = getShares(invention);
 
@@ -121,9 +126,13 @@ export default function InventionDialog({ invention, player, players, onConfirm,
     // Pola podglądu są w kolejności statystyk, więc przypisujemy im kategorie po kolei
     const categories = placement.contribution.flatMap((count, i) => Array(count).fill(i));
 
+    // najpierw odpadają deski
+    const wait = boarded ? PLANKS_FALL : 0;
+    if (boarded) playEffect(SOUNDS.cardSlam);
+
     targets.forEach((target, n) => {
       const from = centerOf(stats[categories[n]] ?? source);
-      const delay = n * SOUL_STAGGER;
+      const delay = wait + n * SOUL_STAGGER;
       // pole lekko drga, zanim dusza doleci
       target.classList.add("invention-card__slot--awaiting");
       launchSoul(layerRef.current, from, centerOf(target), player.color, delay, () => {
@@ -137,14 +146,14 @@ export default function InventionDialog({ invention, player, players, onConfirm,
     timers.push(
       setTimeout(
         () => playEffect(SOUNDS.puttingBlocks),
-        Math.max(0, SOUL_FLIGHT - SOUNDS.puttingBlocks.peak * 1000)
+        wait + Math.max(0, SOUL_FLIGHT - SOUNDS.puttingBlocks.peak * 1000)
       )
     );
 
-    const lastLanding = SOUL_FLIGHT + (targets.length - 1) * SOUL_STAGGER;
+    const lastLanding = wait + SOUL_FLIGHT + (targets.length - 1) * SOUL_STAGGER;
     timers.push(setTimeout(() => setPhase("closing"), Math.max(MIN_SHOW, lastLanding + 450)));
     return () => timers.forEach(clearTimeout);
-  }, [phase, player.color]);
+  }, [phase, player.color, boarded]);
 
   // Okno gaśnie, a potem gra przechodzi dalej
   useEffect(() => {
@@ -153,7 +162,7 @@ export default function InventionDialog({ invention, player, players, onConfirm,
     return () => clearTimeout(timer);
   }, [phase]);
 
-  const title = inventionTitle(invention);
+  const title = sealed ? t("Co jest pod deskami?") : inventionTitle(invention);
 
   return (
     <div
@@ -186,8 +195,14 @@ export default function InventionDialog({ invention, player, players, onConfirm,
             {title}
           </h2>
           <p className="invention-dialog__left">
-            {t("Wolnych pól: {count}", { count: empty })} · {t("Za kartę:")}{" "}
-            <PointsToken points={inventionPoints(invention)} />
+            {sealed ? (
+              t("Zobaczysz po włożeniu klocków")
+            ) : (
+              <>
+                {t("Wolnych pól: {count}", { count: empty })} · {t("Za kartę:")}{" "}
+                <PointsToken points={inventionPoints(invention)} />
+              </>
+            )}
           </p>
         </header>
 
@@ -195,7 +210,10 @@ export default function InventionDialog({ invention, player, players, onConfirm,
           <section className="invention-dialog__invention" aria-label={t("Wynalazek")}>
             <div className="invention-dialog__card" ref={cardRef}>
               <FitBox>
-                <InventionCard invention={invention} slots={slots} />
+                <div className="boarded">
+                  <InventionCard invention={invention} slots={slots} />
+                  {boarded && <Planks open={!sealed} />}
+                </div>
               </FitBox>
             </div>
 
@@ -244,6 +262,8 @@ export default function InventionDialog({ invention, player, players, onConfirm,
                   </span>
                   {inventor.asleep ? (
                     <span className="invention-dialog__none">{t("Śpi – obudzi go kawa albo tura odpoczynku")}</span>
+                  ) : sealed && size > 0 ? (
+                    <span className="invention-dialog__none">{t("Coś tu włoży")}</span>
                   ) : (
                     <ContributionChips contribution={contribution} />
                   )}
@@ -274,7 +294,9 @@ export default function InventionDialog({ invention, player, players, onConfirm,
           >
             {isBusy
               ? t("Wkładanie klocków…")
-              : selected
+              : selected && sealed
+                ? t("Zerwij deski i zakończ turę")
+                : selected
                 ? t("Włóż klocki ({count}) i zakończ turę", { count: selected.size })
                 : t("Wybierz wynalazcę")}
           </button>

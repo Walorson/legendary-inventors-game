@@ -100,6 +100,37 @@
   line-height: 1;
 }
 
+/* numer do sekwencji: wyryta tabliczka z ikoną kategorii, w lewym górnym rogu */
+.patent__sequence {
+  position: absolute;
+  top: 6.4cqw;
+  left: 6.4cqw;
+  display: flex;
+  gap: 1cqw;
+  align-items: center;
+  justify-content: center;
+  height: 10.5cqw;
+  padding: 0 1.8cqw 0 1.2cqw;
+  color: #fbe6ac;
+  font-family: var(--font-display, serif);
+  font-size: 7.4cqw;
+  font-weight: 700;
+  line-height: 1;
+  background: linear-gradient(160deg, #6b4511, #9a6a22);
+  border-radius: 1.6cqw;
+  box-shadow:
+    0 0.3cqw 0 rgba(255, 243, 205, 0.8),
+    0 -0.25cqw 0 rgba(70, 38, 0, 0.55);
+}
+
+.patent__sequence img {
+  width: 6cqw;
+  height: 7.6cqw;
+  object-fit: contain;
+  /* czarna ikona w kolorze cyfry */
+  filter: invert(1) sepia(0.6) brightness(0.98);
+}
+
 .patent__eyebrow {
   display: flex;
   align-items: center;

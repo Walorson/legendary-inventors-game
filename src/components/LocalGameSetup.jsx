@@ -22,9 +22,10 @@ const DEFAULT_RULES = {
   quick: false,
   teamPlay: false,
   crafting: false,
+  hidden: false,
 };
 
-// onStart({ teams, bots, eras, botLevel, turnTime, quick, crafting, groups }):
+// onStart({ teams, bots, eras, botLevel, turnTime, quick, crafting, hidden, groups }):
 // drużyny w kolejności graczy, bots: czy na danym miejscu gra bot, ery rosnąco, turnTime: sekundy na turę albo null (bez limitu),
 // groups: numery drużyn w trybie drużynowym albo null
 export default function LocalGameSetup({ disabled, onStart, onBack }) {
@@ -41,7 +42,7 @@ export default function LocalGameSetup({ disabled, onStart, onBack }) {
   const toggleBot = (seat) =>
     setBots((current) => current.map((bot, i) => (i === seat ? !bot : bot)));
   const active = choices.slice(0, count);
-  const { eras, botLevel, timed, turnTime, quick, teamPlay, crafting } = rules;
+  const { eras, botLevel, timed, turnTime, quick, teamPlay, crafting, hidden } = rules;
   // z pełnej drużyny ktoś zamienia się z nim numerem
   const chooseGroup = (seat, group) =>
     setGroups((current) => [
@@ -76,6 +77,7 @@ export default function LocalGameSetup({ disabled, onStart, onBack }) {
       turnTime: timed ? turnTime : null,
       quick,
       crafting,
+      hidden,
       groups: teamPlay ? order.map((seat) => numbers[seat]) : null,
     });
   };

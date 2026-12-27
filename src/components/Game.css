@@ -787,7 +787,12 @@
   padding: 7px 20px 7px 12px;
 }
 
-.game-points:hover {
+/* punkty gracza zabitego dechami: sama liczba */
+.game-points--closed {
+  cursor: default;
+}
+
+button.game-points:hover {
   background: var(--plate);
   box-shadow: 0 0 0 2px var(--brass);
 }
@@ -2113,6 +2118,29 @@ body.is-dragging-item * {
   height: 2px;
   background: linear-gradient(90deg, transparent, var(--brass), transparent);
   animation: game-era-rule var(--era-show) ease-out var(--era-at) both;
+}
+
+/* Przeplatanka: do kogo przeszły zestawy naukowców */
+.game-era__passed {
+  margin-top: 10px;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: calc(clamp(16px, 1.5vw, 24px) * var(--font-scale, 1));
+  text-align: center;
+  text-shadow: 0 2px 6px #000, 0 0 12px #000;
+}
+
+.game-era__passed p {
+  margin: 0 0 8px;
+  color: var(--lamp);
+}
+
+.game-era__passed ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 @keyframes game-era {

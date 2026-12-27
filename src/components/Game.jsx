@@ -2,7 +2,9 @@ import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react"
 import InventionCard from "./InventionCard";
 import InventionRewards from "./InventionRewards";
 import InventionDialog from "./InventionDialog";
-import Planks, { BoardedToken } from "./Planks";
+import { BoardedStash, BoardedToken } from "./Planks";
+import { BlindResult } from "./BlindBlocks";
+import { loadNotes, noteSlots, saveNotes, toggleNote } from "./notes";
 import InventionBurst from "./InventionBurst";
 import FitBox from "./FitBox";
 import ItemToken from "./ItemToken";
@@ -31,7 +33,9 @@ import {
   getContribution,
   contributionSize,
   drawRandom,
-  isBoarded,
+  drawPassing,
+  passInventors,
+  hideNeeds,
   isInventionComplete,
   buildSlots,
   inventionTitle,
@@ -167,6 +171,7 @@ const createPlayers = (teams, bots, names, groups, quick) =>
     equipment: [], // przedmioty: na start pusto
     inventions: [], // ukończone wynalazki (patenty)
     flexSequences: quick,
+    doneQuests: [], // przeplatanka: oświeceni naukowcy, którzy przeszli już do kogoś innego
     forged: [], // kuźnia: wartości wykutych żetonów (tyle samo punktów)
     gifts: {}, // tryb drużynowy: ile żetonów wysłał w każdej erze
   }));
@@ -191,6 +196,7 @@ const LAST_CALL_END = 1800; // ms, żeby ostatnie punkty zdążyły dolecieć pr
 
 const EMOTE_PAUSE = 5000; // ms, zanim ten sam gracz wyśle następną emotkę
 const REST_SHOW = 3000; // ms, jak długo trwa pobudka kosztem tury
+const BLIND_SHOW = 3200; // ms, jak długo widać, co weszło do ukrytego wynalazku
 const TIME_UP_SHOW = 2800; // ms, jak długo widać napis o końcu czasu
 const TURN_FLASH = 1300; // ms, zabarwienie ekranu na początku tury (tyle co turn-flash w Game.css)
 const GROWTH_TIME = 30; // s na ulepszenia po erze w szybkiej grze
@@ -214,11 +220,11 @@ const TURN_ACTS = new Set(["place", "bonus", "coffee", "rest", "end", "timeup"])
 const NO_ACTS = [];
 
 // Na stole leżą tylko wynalazki z bieżącej ery, tyle, ile wynika z liczby graczy (boardSize)
-// hidden: zabite dechami (isBoarded)
-const dealEra = (era, playerCount, quick, hidden) => {
+// eureka: z ukrytymi wymaganiami i żetonami (secret w gameLogic)
+const dealEra = (era, playerCount, quick, eureka) => {
   const size = boardSize(playerCount, quick);
   const board = dealBoard(eraPool(era), size, eraTokens(era, size).map(itemOf));
-  return hidden ? board.map((invention) => ({ ...invention, boarded: true })) : board;
+  return eureka ? board.map((invention) => ({ ...invention, secret: true })) : board;
 };
 
 const itemOf = (type) => ITEMS.find((item) => item.type === type);
@@ -273,15 +279,18 @@ const uniqueEffectId = () => `fx-${nextEffectId++}`;
 const FIRE_OUT = 2.0; // s, ogień zgasł (backdrop-fire-out w GameBackdrop.css: 0.4s + 1.6s)
 const ERA_AT = FIRE_OUT; // s, pojawia się napis z erą
 const ERA_SHOW = 2.6; // s, jak długo widać napis
+const PASSING_SHOW = 4.4; // s, a razem z listą, od kogo są nowe zestawy naukowców
 const DEAL_STEP = 0.24; // s między kolejnymi kartami
 const DEAL_FALL = 0.6; // s jednego spadania
 // Kolejna era: bez ognia, napis ERA zaraz po wyrzuceniu ostatniego wynalazku
 const NEXT_ERA_AT = 0.2;
-const dealTiming = (entrance, cards) => {
-  const eraAt = entrance ? ERA_AT : NEXT_ERA_AT;
-  const dealStart = eraAt + ERA_SHOW;
+const dealTiming = (deal, cards) => {
+  const eraAt = deal?.entrance ? ERA_AT : NEXT_ERA_AT;
+  const eraShow = deal?.passed ? PASSING_SHOW : ERA_SHOW;
+  const dealStart = eraAt + eraShow;
   return {
     eraAt,
+    eraShow,
     dealStart,
     duration: (dealStart + cards * DEAL_STEP + DEAL_FALL + 1.1) * 1000,
   };
@@ -331,22 +340,36 @@ function DustCloud() {
 /* ---------- Komponenty pomocnicze ---------- */
 
 // Pula punktów zwycięstwa obok nazwy gracza; kliknięcie pokazuje, za co są punkty
+// (bez onOpen sama liczba)
 function PointsPool({ player, onOpen }) {
   const { total } = getPoints(player);
-  return (
-    <button
-      type="button"
-      className="game-points"
-      data-points-pool={player.id}
-      aria-label={`${t("Punkty zwycięstwa: {total}", { total })}. ${t("Pokaż, za co")}`}
-      title={t("Punkty zwycięstwa: pokaż, za co")}
-      onClick={() => onOpen(player.id)}
-    >
+  const label = t("Punkty zwycięstwa: {total}", { total });
+  const content = (
+    <>
       <span className="game-points__icon" aria-hidden="true" />
       {/* key: po zdobyciu punktów liczba podskakuje */}
       <span className="game-points__total" key={total}>
         {total}
       </span>
+    </>
+  );
+  if (!onOpen) {
+    return (
+      <span className="game-points game-points--closed" data-points-pool={player.id} title={label}>
+        {content}
+      </span>
+    );
+  }
+  return (
+    <button
+      type="button"
+      className="game-points"
+      data-points-pool={player.id}
+      aria-label={`${label}. ${t("Pokaż, za co")}`}
+      title={t("Punkty zwycięstwa: pokaż, za co")}
+      onClick={() => onOpen(player.id)}
+    >
+      {content}
     </button>
   );
 }
@@ -802,8 +825,10 @@ function PlayerSummary({ player }) {
 // Karta gracza po lewej, z rozwijanymi szczegółami
 // mail: gracz z mojej drużyny { state, left }; state "open": właśnie coś przeciągam,
 // "ready": trzymam to nad jego kartą; left: patrz PlayerHeader
+// covered: jego przedmioty i patenty są zabite dechami (Szemrany), więc nie widać też, za co ma punkty
 function OpponentCard({
   player,
+  covered,
   team,
   mail,
   isActive,
@@ -841,7 +866,7 @@ function OpponentCard({
         team={team}
         mail={mail}
         leonardo={leonardo && !isOpen}
-        onOpenPoints={onOpenPoints}
+        onOpenPoints={covered ? undefined : onOpenPoints}
       />
       {isOpen && (
         <div className="game-opponent__details" id={detailsId}>
@@ -852,11 +877,15 @@ function OpponentCard({
             onOpen={onOpenInventor}
             leonardo={leonardo}
           />
-          <EquipmentTabs player={player} compact onOpenPatent={onOpenPatent} />
+          {covered ? (
+            <BoardedStash name={player.name} rows={4} />
+          ) : (
+            <EquipmentTabs player={player} compact onOpenPatent={onOpenPatent} />
+          )}
         </div>
       )}
       <div className="game-opponent__footer">
-        {!isOpen && <PlayerSummary player={player} />}
+        {!isOpen && (covered ? <BoardedStash name={player.name} rows={2} /> : <PlayerSummary player={player} />)}
         <button
           type="button"
           className="game-opponent__toggle"
@@ -878,10 +907,11 @@ function OpponentCard({
 // upgrade: bot właśnie ulepsza { playerId, inventorId, statIndex, done }; jego karta się rozwija,
 // a potem wraca do tego, co wybrał gracz; revealId: ten gracz właśnie coś wykuł, więc też
 // pickerId: kto teraz wybiera nagrodę (wtedy świeci jego karta, a nie tego, kto ma turę)
-// teamOf(gracz): jego drużyna { number, points } albo null; mailOf(gracz): patrz OpponentCard
+// teamOf(gracz): jego drużyna { number, points } albo null; mailOf(gracz), isCovered(gracz): patrz OpponentCard
 function Opponents({
   label,
   players,
+  isCovered,
   teamOf,
   mailOf,
   activePlayerId,
@@ -919,6 +949,7 @@ function Opponents({
         <OpponentCard
           key={player.id}
           player={player}
+          covered={isCovered(player)}
           team={teamOf(player)}
           mail={mailOf(player)}
           isActive={!pickerId && player.id === activePlayerId}
@@ -944,6 +975,10 @@ let nextNotice = 1;
 function noticeOf(move, player, board, turn) {
   const invention = board.find((entry) => entry?.id === move.inventionId);
   const inventor = move.inventor ?? player.inventors.find((entry) => entry.id === move.inventorId);
+  let { contribution } = move;
+  if (move.type === "place") contribution = getContribution(invention, move.inventor.stats);
+  // tego, co trafia do ukrytego wynalazku, inni nie widzą
+  if (invention?.secret) contribution = undefined;
   return {
     key: `notice-${nextNotice++}`,
     turn,
@@ -957,8 +992,7 @@ function noticeOf(move, player, board, turn) {
     inventor: inventor && inventorName(inventor.name),
     inventorId: inventor?.id,
     title: invention && inventionTitle(invention),
-    contribution:
-      move.type === "place" ? getContribution(invention, move.inventor.stats) : move.contribution,
+    contribution,
     statIndex: move.statIndex,
     from: inventor?.stats[move.statIndex],
   };
@@ -974,7 +1008,9 @@ const coffeeOf = (player) => player.equipment.find((item) => getItemAction(item)
 // turnTime: ile sekund ma gracz na turę, null = bez limitu
 // quick: szybka gra (mało wynalazków, ulepszenia po erze, punkty za udziały)
 // crafting: działa kuźnia ulepszeń (funkcja eksperymentalna)
-// hidden: wynalazki i żetony-nagrody są zabite dechami
+// shady: Szemrany, przedmioty i patenty innych graczy są zabite dechami
+// eureka: wymagania i żetony-nagrody wynalazków są ukryte, klocki wkłada się w ciemno
+// shuffle: Przeplatanka, co erę zestawy naukowców przechodzą do innych graczy
 // groups: tryb drużynowy, numer drużyny każdego gracza; null = każdy gra dla siebie
 // Gdy ludzi jest kilku (hotseat), po lewej są wszyscy, a po prawej ten, kto ma turę.
 // onReplay: jeszcze raz z tymi samymi ustawieniami (z ekranu końcowego),
@@ -992,7 +1028,9 @@ export default function Game({
   turnTime,
   quick = false,
   crafting = false,
-  hidden = false,
+  shady = false,
+  eureka = false,
+  shuffle = false,
   groups = null,
   tutorial,
   online,
@@ -1036,8 +1074,8 @@ export default function Game({
   // W sieci losuje ziarno, więc wszyscy mają te same karty i żetony.
   const dealNext = (next) =>
     online
-      ? seeded(`${online.seed}:${next}`, () => dealEra(next, teams.length, quick, hidden))
-      : dealEra(next, teams.length, quick, hidden);
+      ? seeded(`${online.seed}:${next}`, () => dealEra(next, teams.length, quick, eureka))
+      : dealEra(next, teams.length, quick, eureka);
   const [era, setEra] = useState(eras[0]);
   const [board, setBoard] = useState(() =>
     tutorial ? layTutorialBoard(tutorial.board, eras[0]) : dealNext(eras[0])
@@ -1123,13 +1161,14 @@ export default function Game({
   // Przed grą: prezentacja drużyn (TeamIntro); potem plansza
   const [showIntro, setShowIntro] = useState(SHOW_TEAM_INTRO);
   const endIntro = useCallback(() => setShowIntro(false), []);
-  // Rozkładanie wynalazków (animacja): { key, entrance } albo null, gdy karty już leżą.
+  // Rozkładanie wynalazków (animacja): { key, entrance, passed } albo null, gdy karty już leżą.
+  // passed: w Przeplatance lista [{ from, to }], do kogo przeszły zestawy naukowców
   // entrance: początek gry (panele wychodzą z ognia); inaczej nowa era (sam napis i karty)
   const [deal, setDeal] = useState({ key: 0, entrance: true });
   const dealing = deal !== null;
   // liczba pól na stole (także już pustych) nie zmienia się przez całą erę
   const places = boardPlaces(board.length);
-  const timing = dealTiming(deal?.entrance ?? false, board.length);
+  const timing = dealTiming(deal, board.length);
   useEffect(() => {
     if (showIntro || !deal) return undefined;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1180,10 +1219,17 @@ export default function Game({
 
   // Następna z wybranych er: nowe wynalazki z jej puli spadają na stół.
   const startNextEra = (next) => {
+    let passed;
+    if (shuffle) {
+      const draw = () => drawPassing(players.length);
+      const sources = online ? seeded(`${online.seed}:shuffle:${next}`, draw) : draw();
+      setPlayers((current) => passInventors(current, sources));
+      passed = players.map((to, i) => ({ from: players[sources[i]], to }));
+    }
     setEraEnding(false);
     setEra(next);
     setBoard(dealNext(next));
-    setDeal({ key: Date.now(), entrance: false });
+    setDeal({ key: Date.now(), entrance: false, passed });
   };
 
   // Dogrywka po ostatniej erze, przed podliczeniem: null albo miejsca (indeksy) ludzi,
@@ -1363,6 +1409,37 @@ export default function Game({
   const teamOf = ({ group }) =>
     group === null ? null : { number: group, points: teamPoints(players, group) };
   const hasMates = players.some((player) => isMate(me, player));
+  // Szemrany: czyje rzeczy są przede mną zabite dechami
+  const hidesStash = (player) => shady && player.id !== myId && !isMate(me, player);
+
+  // Eureka, moje notatki na kartach: { [id gracza]: { [id wynalazku]: patrz notes.js } }
+  const [notes, setNotes] = useState(() => loadNotes(online?.id));
+  const myNotes = notes[myId] ?? {};
+  const changeNote = (inventionId, stat, index, markId) => {
+    const next = {
+      ...notes,
+      [myId]: { ...myNotes, [inventionId]: toggleNote(myNotes[inventionId], stat, index, markId) },
+    };
+    setNotes(next);
+    if (online) saveNotes(online.id, next);
+  };
+  // Co weszło z tego, co właśnie włożyłem w ciemno: { title, contribution, lost }
+  const [blindResult, setBlindResult] = useState(null);
+  useEffect(() => {
+    if (!blindResult) return undefined;
+    const timer = setTimeout(() => setBlindResult(null), BLIND_SHOW);
+    return () => clearTimeout(timer);
+  }, [blindResult]);
+  const showBlindResult = (player, invention, stats) => {
+    if (!invention.secret || !isMine(player.id) || replaying) return;
+    const contribution = getContribution(invention, stats);
+    setBlindResult({
+      title: inventionTitle(invention),
+      color: player.color,
+      contribution,
+      lost: contributionSize(stats) - contributionSize(contribution),
+    });
+  };
 
   /* ---------- Tury ---------- */
 
@@ -1564,6 +1641,7 @@ export default function Game({
     playEffect(SOUNDS.inventorSleep);
     setPlayers((current) => putToSleep(current, activePlayerId, inventor.id));
 
+    if (!isInventionComplete(invention)) showBlindResult(players[currentIndex], before, inventor.stats);
     if (isInventionComplete(invention)) completeInvention(invention, activePlayerId, true);
     // po klockach bota (i gracza z sieci) chwila przerwy, żeby było widać, co się zmieniło
     else if (!isMine(activePlayerId)) setTurnGap(true);
@@ -1743,9 +1821,11 @@ export default function Game({
     const invention = nextBoard.find((entry) => entry?.id === inventionId);
     setBoard(nextBoard);
     setBonus(null);
-    count(player.id, "blocks", contributionSize(contribution));
+    const before = board.find((entry) => entry?.id === inventionId);
+    count(player.id, "blocks", contributionSize(getContribution(before, contribution)));
     spendPlayerItem(player, item);
     if (isInventionComplete(invention)) completeInvention(invention, player.id, false);
+    else showBlindResult(player, before, contribution);
   };
 
   // Czy żeton można złapać: każdy z działaniem. Kawa i klocki poza moją turą
@@ -1787,9 +1867,6 @@ export default function Game({
       const free = emptySlots(invention).reduce((sum, count) => sum + count, 0);
       if (turnBlocked) {
         return { kind: "bonus", inventionId: invention.id, ready: false, reason: t("Tylko w Twojej turze") };
-      }
-      if (isBoarded(invention)) {
-        return { kind: "bonus", inventionId: invention.id, ready: false, reason: t("Deski zrywa dopiero wynalazca") };
       }
       return {
         kind: "bonus",
@@ -2272,9 +2349,9 @@ export default function Game({
   const soulsRef = useRef(null);
   const launchBotBlocks = useEffectEvent(() => {
     if (behind) return catchUpStep;
-    const slots = document.querySelectorAll(
-      `[data-drop-invention="${botFlight.inventionId}"] [data-state="preview"]`
-    );
+    // do ukrytego wynalazku lecą zawsze cztery, po jednym do każdej ikony: nie zdradzają, co weszło
+    const target = eureka ? ".invention-card__icon" : '[data-state="preview"]';
+    const slots = document.querySelectorAll(`[data-drop-invention="${botFlight.inventionId}"] ${target}`);
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || slots.length === 0) return 300;
     const card = panelRect(activePlayer);
     const from = { x: card.left + card.width / 2, y: card.top + Math.min(card.height / 2, 70) };
@@ -2724,9 +2801,10 @@ export default function Game({
     });
   }
 
-  // Czy klocki z żetonu mieszczą się w wolnych polach i nie jest ich za dużo
+  // Czy klocki z żetonu mieszczą się w wolnych polach i nie jest ich za dużo.
+  // Do ukrytego wynalazku można włożyć dowolne: te, które się nie zmieszczą, przepadają
   const fitsBonus = (invention, contribution) => {
-    const free = emptySlots(invention);
+    const free = emptySlots(invention.secret ? hideNeeds(invention) : invention);
     return (
       Array.isArray(contribution) &&
       contribution.length === free.length &&
@@ -2777,7 +2855,7 @@ export default function Game({
     const isPossible = {
       place: () => invention && inventor && !inventor.asleep,
       bonus: () =>
-        invention && !isBoarded(invention) && item && getItemAction(item) === "bonus" && fitsBonus(invention, action.contribution),
+        invention && item && getItemAction(item) === "bonus" && fitsBonus(invention, action.contribution),
       upgrade: () => canUpgrade,
       flip: () => item && item.flipped !== action.flipped,
       coffee: () => item && getItemAction(item) === "coffee",
@@ -2938,11 +3016,16 @@ export default function Game({
   // pobudka, rozdanie). Czeka tylko na rzeczy, które skończą się same.
   const waits = ({ type, seat, era: actEra }) => {
     if (showIntro || botMove || botFlight || turnGap || restingId !== null) return true;
+    // stół pusty, a następna era (i wymiana naukowców w Przeplatance) jeszcze się nie zaczęła
+    const changing = eraEnding && !lastCall && !growth?.length && !helpers?.length && !finale;
     switch (type) {
       case "takeover":
       case "return":
         return false;
       case "upgrade":
+        // u wszystkich po tej samej stronie wymiany naukowców
+        if (!players[seat]?.isBot) return shuffle && changing;
+        break;
       case "flip":
       case "forge":
         if (!players[seat]?.isBot) return false;
@@ -2965,7 +3048,7 @@ export default function Game({
         return lastCall === null && !finale;
       default:
     }
-    return Boolean(burst || dealing || (eraEnding && !lastCall && !growth?.length && !helpers?.length && !finale));
+    return Boolean(burst || dealing || changing);
   };
 
   const nextAct = acts[cursor];
@@ -3139,7 +3222,7 @@ export default function Game({
         <div
           className="game-era"
           key={deal.key}
-          style={{ "--era-at": `${timing.eraAt}s`, "--era-show": `${ERA_SHOW}s` }}
+          style={{ "--era-at": `${timing.eraAt}s`, "--era-show": `${timing.eraShow}s` }}
           role="status"
         >
           <span className="game-era__label">{t("ERA")}</span>
@@ -3148,6 +3231,18 @@ export default function Game({
             {eraLabel(era)}
           </span>
           <span className="game-era__rule" />
+          {deal.passed && (
+            <div className="game-era__passed">
+              <p>{t("Zestawy naukowców zmieniają gracza")}</p>
+              <ul>
+                {deal.passed.map(({ from, to }) => (
+                  <li key={to.id}>
+                    <b style={{ color: from.color }}>{from.name}</b> → <b style={{ color: to.color }}>{to.name}</b>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       )}
       <Opponents
@@ -3155,6 +3250,7 @@ export default function Game({
         players={listed}
         teamOf={teamOf}
         mailOf={mailOf}
+        isCovered={hidesStash}
         activePlayerId={activePlayerId}
         pickerId={currentPickerId}
         onOpenPatent={setPreview}
@@ -3206,7 +3302,8 @@ export default function Game({
                 type="button"
                 style={{ ...places[i], "--deal-i": i, "--player": activePlayer.color }}
                 // w turze bota i gdy era się kończy, stół tylko się ogląda
-                disabled={!isMyTurn || tableClosed || rewardRound !== null}
+                // (ukryty wynalazek da się wtedy otworzyć, żeby robić notatki)
+                disabled={(!isMyTurn && !invention.secret) || tableClosed || rewardRound !== null}
                 className={[
                   "game-board__slot",
                   incoming?.inventionId === invention.id &&
@@ -3219,12 +3316,12 @@ export default function Game({
                 key={invention.id}
                 data-drop-invention={invention.id}
                 aria-label={
-                  isBoarded(invention)
-                    ? t("Wynalazek zabity dechami")
+                  invention.secret
+                    ? t("Wynalazek: {title}. Wymagania i żetony są ukryte", { title: inventionTitle(invention) })
                     : t("Wynalazek: {title}. Nagrody: {items}, punkty za kartę: {points}", {
                         title: inventionTitle(invention),
                         items: invention.rewardItems
-                          .map((item) => (invention.boarded ? t("Ukryty żeton") : item.name))
+                          .map((item) => item.name)
                           .join(", "),
                         points: inventionPoints(invention),
                       })
@@ -3241,7 +3338,7 @@ export default function Game({
                     {/* żetony, które dostanie ten, kto ukończy wynalazek */}
                     <span className="game-board__rewards">
                       {invention.rewardItems.map((item) =>
-                        invention.boarded ? (
+                        invention.secret ? (
                           <BoardedToken key={item.id} />
                         ) : (
                           <ItemToken item={item} as="span" key={item.id} />
@@ -3249,7 +3346,12 @@ export default function Game({
                       )}
                       <PointsToken points={inventionPoints(invention)} label={t("Punkty za kartę")} />
                     </span>
-                    <span className="boarded">
+                    {invention.secret ? (
+                      <InventionCard
+                        invention={hideNeeds(invention)}
+                        slots={noteSlots(myNotes[invention.id], colorOf)}
+                      />
+                    ) : (
                       <InventionCard
                         invention={invention}
                         slots={buildSlots(
@@ -3265,11 +3367,7 @@ export default function Game({
                             : undefined
                         )}
                       />
-                      {/* deski odpadają już przy zapowiedzi ruchu, przed lotem klocków */}
-                      {invention.boarded && (
-                        <Planks open={!isBoarded(invention) || incoming?.inventionId === invention.id} />
-                      )}
-                    </span>
+                    )}
                   </span>
                 </FitBox>
                 {dealing && <DustCloud />}
@@ -3453,6 +3551,8 @@ export default function Game({
         </p>
       )}
 
+      {blindResult && !burst && !timeUp && !openInvention && <BlindResult result={blindResult} color={blindResult.color} />}
+
       {wakeOffer && (
         <WakeDialog
           player={me}
@@ -3565,8 +3665,11 @@ export default function Game({
       {openInvention && (
         <InventionDialog
           invention={openInvention}
-          player={players[currentIndex]}
+          player={me}
           players={players}
+          canAct={isMyTurn && !tableClosed}
+          notes={myNotes[openInvention.id]}
+          onNote={(stat, index, markId) => changeNote(openInvention.id, stat, index, markId)}
           onClose={closeInvention}
           onConfirm={() => setPlacing(true)}
           onPlace={(inventor) => {

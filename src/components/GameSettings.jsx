@@ -161,7 +161,7 @@ export default function GameSettings({
   count, minCount, rules, hasBots, locked = false, onCount, onChange,
   onShuffleGroups, onShuffleTeams, children,
 }) {
-  const { eras, botLevel, timed, turnTime, quick = false, teamPlay = false, crafting = false, hidden = false } = rules;
+  const { eras, botLevel, timed, turnTime, quick = false, teamPlay = false, crafting = false, shady = false, eureka = false, shuffle = false } = rules;
   const modes = [
     {
       key: "quick",
@@ -178,17 +178,22 @@ export default function GameSettings({
       disabled: minCount > TEAM_SEATS,
     },
     {
-      key: "hidden",
-      on: hidden,
-      label: t("Ukryte wynalazki"),
-      about: t("Wynalazki są zabite dechami, więc nie wiesz, co to jest ani czego wymaga. Deski zrywa ten, kto włoży pierwsze klocki. Żetony-nagrody widać dopiero po ukończeniu wynalazku."),
+      key: "shady",
+      on: shady,
+      label: t("Szemrany"),
+      about: t("Przedmioty i patenty w panelach innych graczy są zabite dechami. Nie wiesz, co mają ani ile tego jest. W trybie drużynowym widzisz tylko rzeczy swojej drużyny."),
+    },
+    {
+      key: "eureka",
+      on: eureka,
+      label: t("Eureka"),
+      about: t("Nie widać, czego wymagają wynalazki ani jakie dają żetony. Klocki wkładasz w ciemno, a te, które się nie zmieszczą, przepadają. Inni nie widzą, co się zmieściło. Na karcie możesz robić notatki tylko dla siebie."),
     },
     {
       key: "shuffle",
-      on: false,
-      label: t("Shuffle"),
-      about: t("Co erę gracze zamieniają się wynalazcami. Ten tryb dopiero powstaje."),
-      soon: true,
+      on: shuffle,
+      label: t("Przeplatanka"),
+      about: t("Co erę Twój zestaw naukowców, razem z ulepszeniami, dostaje inny losowy gracz. Punkty za zadanie naukowca ma ten, kto je dokończył. Przedmioty i patenty zostają u Ciebie."),
     },
   ];
   const experiments = [
@@ -201,15 +206,13 @@ export default function GameSettings({
   ];
   // Serwer sprzed dodania trybów nie odsyła ich w ustawieniach pokoju i pominąłby każdą zmianę
   const known = (key) => rules[key] !== undefined;
-  const outdated = [...modes, ...experiments].some(({ key, soon }) => !soon && !known(key));
-  // soon: trybu jeszcze nie ma, więc nie da się go włączyć
+  const outdated = [...modes, ...experiments].some(({ key }) => !known(key));
   const checkboxes = (list) =>
-    list.map(({ key, on, label, about, disabled = false, soon = false }) => (
+    list.map(({ key, on, label, about, disabled = false }) => (
       <div className="setup__mode" key={key}>
         <label className="setup__era" inert={locked}>
           <input type="checkbox" checked={on} disabled={disabled || !known(key)} onChange={() => onChange({ [key]: !on })} />
           {label}
-          {soon && <small>{t("wkrótce")}</small>}
         </label>
         <Hint label={label}>{about}</Hint>
       </div>

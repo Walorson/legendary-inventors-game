@@ -1,86 +1,47 @@
-/* Karta wynalazku zabita dechami. Wymiary w pikselach karty (650 px), skaluje ją FitBox. */
+/* ---------- Zabity dechami ekwipunek gracza ---------- */
 
-.boarded {
+.boarded-stash {
   position: relative;
-  display: block;
-}
-
-.planks {
-  position: absolute;
-  inset: -4px;
-  z-index: 8; /* nad wszystkimi warstwami karty */
-  display: block;
-}
-
-/* ciemno pod deskami: przez szpary nic nie widać */
-.planks__back {
-  position: absolute;
-  inset: 0;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
   background: #120a05;
-  border-radius: 8px;
+  border-radius: 10px;
 }
 
-.planks__plank {
-  --nail: radial-gradient(circle, #d9d2c4 0 2px, #6d675d 3px 6px, #1b1008 7px 8px, transparent 9px);
+/* zwinięta karta: obok jest przycisk rozwijania, tak samo jak przy .game-summary */
+.game-opponent__footer > .boarded-stash {
+  margin-right: calc(25% + 4px);
+}
+
+.boarded-stash__plank {
+  --nail: radial-gradient(circle, #d9d2c4 0 1px, #6d675d 2px 3px, #1b1008 4px, transparent 5px);
 
   position: absolute;
-  right: -5px;
-  left: -5px;
-  height: 23.5%;
+  top: calc(100% / var(--rows) * var(--i));
+  right: -4px;
+  left: -4px;
+  height: calc(100% / var(--rows) - 2px);
   background:
-    var(--nail) 6px 25% / 22px 22px no-repeat,
-    var(--nail) 6px 78% / 22px 22px no-repeat,
-    var(--nail) calc(100% - 6px) 25% / 22px 22px no-repeat,
-    var(--nail) calc(100% - 6px) 78% / 22px 22px no-repeat,
+    var(--nail) 8px 50% / 12px 12px no-repeat,
+    var(--nail) calc(100% - 8px) 50% / 12px 12px no-repeat,
     linear-gradient(rgba(255, 226, 170, 0.28), transparent 14% 82%, rgba(0, 0, 0, 0.5)),
-    url("../assets/textures/wood.jpg") calc(var(--i) * -90px) calc(var(--i) * -82px - 4px) / 780px;
+    url("../assets/textures/wood.jpg") calc(var(--i) * -90px) calc(var(--i) * -47px - 4px) / 460px;
   border-radius: 3px;
   box-shadow:
     0 0 0 1px #1d1007,
-    0 5px 10px rgba(0, 0, 0, 0.7);
+    0 3px 6px rgba(0, 0, 0, 0.7);
   rotate: var(--tilt);
 }
 
-.planks__plank--cross {
-  right: 1%;
-  left: 1%;
-  height: 21%;
+.boarded-stash__plank--cross {
+  top: calc(50% - 11px);
+  right: 4%;
+  left: 4%;
+  height: 22px;
   filter: brightness(1.45);
-}
-
-/* zerwane: najpierw odpadają te z wierzchu */
-.planks--open {
-  pointer-events: none;
-}
-
-.planks--open .planks__plank {
-  animation: planks-fall 0.55s cubic-bezier(0.5, 0, 0.9, 0.6) calc((6 - var(--i)) * 0.055s) both;
-}
-
-.planks--open .planks__back {
-  animation: planks-back 0.4s ease-out 0.3s both;
-}
-
-@keyframes planks-fall {
-  25% {
-    translate: 0 -12px;
-    rotate: calc(var(--tilt) + var(--side) * 5deg);
-    opacity: 1;
-  }
-
-  to {
-    translate: calc(var(--side) * 60px) 260px;
-    rotate: calc(var(--tilt) + var(--side) * 38deg);
-    opacity: 0;
-    visibility: hidden;
-  }
-}
-
-@keyframes planks-back {
-  to {
-    opacity: 0;
-    visibility: hidden;
-  }
+  rotate: 5deg;
 }
 
 /* ---------- Ukryty żeton: mała skrzynka ---------- */
@@ -112,10 +73,4 @@
 
 .boarded-token__plank--cross {
   rotate: -45deg;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .planks--open {
-    display: none;
-  }
 }

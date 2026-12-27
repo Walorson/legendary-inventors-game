@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import FitBox from "./FitBox";
 import InventionCard from "./InventionCard";
 import ItemToken from "./ItemToken";
-import { BONUS_BLOCKS, emptySlots, inventionTitle } from "./gameLogic";
+import { BONUS_BLOCKS, emptySlots, hideNeeds, inventionTitle } from "./gameLogic";
 import { fitWindow } from "./fitWindow";
 import "./BonusBlocksDialog.css";
 import { SOUNDS, playEffect } from "../sounds";
@@ -11,7 +11,9 @@ import { t } from "../i18n";
 // Żeton "Dwa dowolne punkty wynalazku" upuszczony na wynalazek:
 // gracz klika do dwóch wolnych pól (dowolne statystyki). Tura się nie kończy.
 // Jeśli wybierze tylko jedno pole, drugi klocek przepada; żeton i tak zostaje zużyty.
-export default function BonusBlocksDialog({ invention, item, player, players, onConfirm, onCancel }) {
+// Eureka: pola są wszędzie, bo nie wiadomo, gdzie coś się zmieści.
+export default function BonusBlocksDialog({ invention: target, item, player, players, onConfirm, onCancel }) {
+  const invention = target.secret ? hideNeeds(target) : target;
   // ile klocków gracz dokłada do każdej statystyki
   const [selected, setSelected] = useState(() => invention.requirements.map(() => 0));
   const dialogRef = useRef(null);
@@ -78,6 +80,7 @@ export default function BonusBlocksDialog({ invention, item, player, players, on
         </header>
 
         <p className="bonus-dialog__hint">
+          {invention.secret && `${t("Wkładasz w ciemno: klocek, który się nie zmieści, przepadnie.")} `}
           {t(
             "Kliknij do {count} świecących pól, w dowolnych statystykach. Kliknięcie wybranego klocka cofa wybór. Tura się nie kończy.",
             { count: BONUS_BLOCKS }

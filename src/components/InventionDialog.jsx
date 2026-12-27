@@ -1,23 +1,25 @@
 import { useEffect, useRef, useState } from "react";
 import FitBox from "./FitBox";
-import Planks, { PLANKS_FALL } from "./Planks";
+import BlindBlocks from "./BlindBlocks";
 import PointsToken from "./PointsToken";
 import InventionCard from "./InventionCard";
 import InventorTile from "./InventorTile";
 import {
   STAT_KEYS,
   buildSlots,
+  canTry,
   contributionSize,
   emptySlots,
   getContribution,
   getShares,
+  hideNeeds,
   inventionPoints,
   inventionTitle,
-  isBoarded,
 } from "./gameLogic";
 import { STATS } from "../data/stats";
 import { fitWindow } from "./fitWindow";
 import { SOUL_FLIGHT, SOUL_STAGGER, centerOf, launchSoul } from "./souls";
+import { noteSlots } from "./notes";
 import "./InventionDialog.css";
 
 import { quality } from "../images";
@@ -49,9 +51,43 @@ function ContributionChips({ contribution }) {
   );
 }
 
+// Ile klocków i jaki udział ma tu każdy gracz
+function Shares({ invention, players }) {
+  const shares = getShares(invention);
+  const ownerOf = (playerId) => players.find((player) => player.id === playerId);
+  return (
+    <div className="invention-dialog__shares">
+      <h3 className="invention-dialog__label">{t("Udziały")}</h3>
+      {shares.length === 0 ? (
+        <p className="invention-dialog__none">{t("Nikt jeszcze nic nie włożył")}</p>
+      ) : (
+        <ul className="invention-dialog__share-list">
+          {shares.map(({ playerId, count, share }) => (
+            <li key={playerId} style={{ "--share-color": ownerOf(playerId)?.color }}>
+              <span className="invention-dialog__share-name">{ownerOf(playerId)?.name}</span>
+              <span className="invention-dialog__share-bar">
+                <span style={{ width: `${share * 100}%` }} />
+              </span>
+              <span className="invention-dialog__share-value">
+                {Math.round(share * 100)}% · {count}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 // Okno wynalazku: aktywny gracz wybiera wynalazcę i wkłada klocki w jego kolorze
 // onConfirm: ruch zatwierdzony (zaczyna się animacja), onPlace: klocki już włożone
-export default function InventionDialog({ invention, player, players, onConfirm, onPlace, onClose }) {
+// Eureka (invention.secret): wkłada się w ciemno, a zamiast pól wynalazku są notatki gracza
+// (notes, onNote: patrz notes.js). Okno otwiera się wtedy także poza swoją turą (canAct: false)
+export default function InventionDialog({
+  invention, player, players, notes, canAct = true, onNote, onConfirm, onPlace, onClose,
+}) {
+  const { secret } = invention;
+  const [brush, setBrush] = useState(player.id); // czyim kolorem stawia znaczniki
   const [selectedId, setSelectedId] = useState(null);
   const [phase, setPhase] = useState("choose"); // "choose" | "placing" | "closing"
   const dialogRef = useRef(null);
@@ -66,24 +102,22 @@ export default function InventionDialog({ invention, player, players, onConfirm,
   }, [onPlace]);
 
   const colorOf = (playerId) => players.find((p) => p.id === playerId)?.color;
-  const nameOf = (playerId) => players.find((p) => p.id === playerId)?.name;
 
   const options = player.inventors.map((inventor) => {
-    const contribution = getContribution(invention, inventor.stats);
-    return { inventor, contribution, size: contributionSize(contribution) };
+    // w ciemno próbuje włożyć wszystko, co ma
+    const contribution = secret ? inventor.stats : getContribution(invention, inventor.stats);
+    return { inventor, contribution, size: contributionSize(contribution), able: canTry(invention, inventor) };
   });
   const selected = options.find((option) => option.inventor.id === selectedId);
 
-  const slots = buildSlots(
-    invention,
-    colorOf,
-    selected && { contribution: selected.contribution, color: player.color }
-  );
-  // zabity dechami: gracz wybiera wynalazcę w ciemno, a deski odpadają po zatwierdzeniu
-  const boarded = isBoarded(invention);
-  const sealed = boarded && phase === "choose";
+  const slots = secret
+    ? noteSlots(notes, colorOf)
+    : buildSlots(
+        invention,
+        colorOf,
+        selected && { contribution: selected.contribution, color: player.color }
+      );
   const empty = emptySlots(invention).reduce((sum, count) => sum + count, 0);
-  const shares = getShares(invention);
 
   useEffect(() => {
     dialogRef.current?.querySelector(".invention-dialog__inventor:not(:disabled)")?.focus();
@@ -121,18 +155,17 @@ export default function InventionDialog({ invention, player, players, onConfirm,
     // pola statystyk z Stat.jsx; karta wynalazcy ma je w innej kolejności niż wynalazek,
     // więc szukamy ich po kluczu, a nie po pozycji
     const stats = STAT_KEYS.map((key) => source.querySelector(`.stat[data-stat="${key}"]`));
-    const targets = cardRef.current.querySelectorAll('[data-state="preview"]');
-
     // Pola podglądu są w kolejności statystyk, więc przypisujemy im kategorie po kolei
     const categories = placement.contribution.flatMap((count, i) => Array(count).fill(i));
-
-    // najpierw odpadają deski
-    const wait = boarded ? PLANKS_FALL : 0;
-    if (boarded) playEffect(SOUNDS.cardSlam);
+    // w ciemno: wszystkie klocki lecą do ikon swoich statystyk
+    const icons = cardRef.current.querySelectorAll(".invention-card__icon");
+    const targets = secret
+      ? categories.map((category) => icons[category])
+      : cardRef.current.querySelectorAll('[data-state="preview"]');
 
     targets.forEach((target, n) => {
       const from = centerOf(stats[categories[n]] ?? source);
-      const delay = wait + n * SOUL_STAGGER;
+      const delay = n * SOUL_STAGGER;
       // pole lekko drga, zanim dusza doleci
       target.classList.add("invention-card__slot--awaiting");
       launchSoul(layerRef.current, from, centerOf(target), player.color, delay, () => {
@@ -146,14 +179,14 @@ export default function InventionDialog({ invention, player, players, onConfirm,
     timers.push(
       setTimeout(
         () => playEffect(SOUNDS.puttingBlocks),
-        wait + Math.max(0, SOUL_FLIGHT - SOUNDS.puttingBlocks.peak * 1000)
+        Math.max(0, SOUL_FLIGHT - SOUNDS.puttingBlocks.peak * 1000)
       )
     );
 
-    const lastLanding = wait + SOUL_FLIGHT + (targets.length - 1) * SOUL_STAGGER;
+    const lastLanding = SOUL_FLIGHT + (targets.length - 1) * SOUL_STAGGER;
     timers.push(setTimeout(() => setPhase("closing"), Math.max(MIN_SHOW, lastLanding + 450)));
     return () => timers.forEach(clearTimeout);
-  }, [phase, player.color, boarded]);
+  }, [phase, player.color, secret]);
 
   // Okno gaśnie, a potem gra przechodzi dalej
   useEffect(() => {
@@ -162,7 +195,11 @@ export default function InventionDialog({ invention, player, players, onConfirm,
     return () => clearTimeout(timer);
   }, [phase]);
 
-  const title = sealed ? t("Co jest pod deskami?") : inventionTitle(invention);
+  let confirmLabel = t("Wybierz wynalazcę");
+  if (!canAct) confirmLabel = t("Poczekaj na swoją turę");
+  else if (isBusy) confirmLabel = t("Wkładanie klocków…");
+  else if (selected && secret) confirmLabel = t("Włóż w ciemno i zakończ turę");
+  else if (selected) confirmLabel = t("Włóż klocki ({count}) i zakończ turę", { count: selected.size });
 
   return (
     <div
@@ -189,20 +226,16 @@ export default function InventionDialog({ invention, player, players, onConfirm,
       >
         <header className="invention-dialog__header">
           <p className="invention-dialog__turn">
-            {tx("Tura: <strong>{name}</strong>", { name: player.name })}
+            {canAct
+              ? tx("Tura: <strong>{name}</strong>", { name: player.name })
+              : t("Poza swoją turą możesz robić notatki")}
           </p>
           <h2 className="invention-dialog__title" id="invention-dialog-title">
-            {title}
+            {inventionTitle(invention)}
           </h2>
           <p className="invention-dialog__left">
-            {sealed ? (
-              t("Zobaczysz po włożeniu klocków")
-            ) : (
-              <>
-                {t("Wolnych pól: {count}", { count: empty })} · {t("Za kartę:")}{" "}
-                <PointsToken points={inventionPoints(invention)} />
-              </>
-            )}
+            {secret ? t("Wolnych pól: {count}", { count: "?" }) : t("Wolnych pól: {count}", { count: empty })} · {t("Za kartę:")}{" "}
+            <PointsToken points={inventionPoints(invention)} />
           </p>
         </header>
 
@@ -210,46 +243,38 @@ export default function InventionDialog({ invention, player, players, onConfirm,
           <section className="invention-dialog__invention" aria-label={t("Wynalazek")}>
             <div className="invention-dialog__card" ref={cardRef}>
               <FitBox>
-                <div className="boarded">
-                  <InventionCard invention={invention} slots={slots} />
-                  {boarded && <Planks open={!sealed} />}
-                </div>
+                <InventionCard
+                  invention={secret ? hideNeeds(invention) : invention}
+                  slots={slots}
+                  onSlotClick={secret ? (stat, index) => onNote(stat, index, brush) : undefined}
+                />
               </FitBox>
             </div>
 
-            <div className="invention-dialog__shares">
-              <h3 className="invention-dialog__label">{t("Udziały")}</h3>
-              {shares.length === 0 ? (
-                <p className="invention-dialog__none">{t("Nikt jeszcze nic nie włożył")}</p>
-              ) : (
-                <ul className="invention-dialog__share-list">
-                  {shares.map(({ playerId, count, share }) => (
-                    <li key={playerId} style={{ "--share-color": colorOf(playerId) }}>
-                      <span className="invention-dialog__share-name">{nameOf(playerId)}</span>
-                      <span className="invention-dialog__share-bar">
-                        <span style={{ width: `${share * 100}%` }} />
-                      </span>
-                      <span className="invention-dialog__share-value">
-                        {Math.round(share * 100)}% · {count}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
+            {secret ? (
+              <BlindBlocks
+                invention={invention}
+                playerId={player.id}
+                players={players}
+                brush={brush}
+                onBrush={setBrush}
+              />
+            ) : (
+              <Shares invention={invention} players={players} />
+            )}
           </section>
 
           <section className="invention-dialog__inventors" aria-label={t("Twoi wynalazcy")}>
             <h3 className="invention-dialog__label">{t("Wybierz wynalazcę")}</h3>
             <div className="invention-dialog__grid">
-              {options.map(({ inventor, contribution, size }) => (
+              {options.map(({ inventor, contribution, able }) => (
                 <button
                   type="button"
                   key={inventor.id}
                   className="invention-dialog__inventor"
                   data-inventor={inventor.id}
                   aria-pressed={inventor.id === selectedId}
-                  disabled={inventor.asleep || size === 0 || isBusy}
+                  disabled={inventor.asleep || !able || !canAct || isBusy}
                   data-own-sound
                   onClick={() => {
                     // wybrany wynalazca mruczy "hmm" (męskie albo damskie)
@@ -262,8 +287,6 @@ export default function InventionDialog({ invention, player, players, onConfirm,
                   </span>
                   {inventor.asleep ? (
                     <span className="invention-dialog__none">{t("Śpi – obudzi go kawa albo tura odpoczynku")}</span>
-                  ) : sealed && size > 0 ? (
-                    <span className="invention-dialog__none">{t("Coś tu włoży")}</span>
                   ) : (
                     <ContributionChips contribution={contribution} />
                   )}
@@ -280,25 +303,19 @@ export default function InventionDialog({ invention, player, players, onConfirm,
             onClick={cancel}
             disabled={isBusy}
           >
-            {t("Anuluj")}
+            {canAct ? t("Anuluj") : t("Zamknij")}
           </button>
           <button
             type="button"
             className="invention-dialog__button invention-dialog__button--primary"
-            disabled={!selected || isBusy}
+            disabled={!selected || !canAct || isBusy}
             onClick={() => {
               placementRef.current = selected;
               setPhase("placing");
               onConfirm();
             }}
           >
-            {isBusy
-              ? t("Wkładanie klocków…")
-              : selected && sealed
-                ? t("Zerwij deski i zakończ turę")
-                : selected
-                ? t("Włóż klocki ({count}) i zakończ turę", { count: selected.size })
-                : t("Wybierz wynalazcę")}
+            {confirmLabel}
           </button>
         </footer>
       </div>

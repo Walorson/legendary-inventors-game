@@ -58,10 +58,12 @@ const DEFAULT_SETTINGS = {
   quick: false, // szybka gra
   teamPlay: false, // tryb drużynowy
   crafting: false, // kuźnia ulepszeń (funkcja eksperymentalna)
-  hidden: false, // ukryte wynalazki
+  shady: false, // szemrany: nie widać, co i ile mają inni
+  eureka: false, // ukryte wymagania i nagrody wynalazków
+  shuffle: false, // przeplatanka: co erę zestawy naukowców zmieniają gracza
 };
 // Tryby widoczne na liście pokoi
-const MODES = ["teamPlay", "quick", "hidden", "crafting"];
+const MODES = ["teamPlay", "quick", "shady", "eureka", "shuffle", "crafting"];
 
 // Sprawdzanie tego, co przysłał gracz: poprawna wartość albo undefined
 const isIn = (value, min, max) => Number.isInteger(value) && value >= min && value <= max;
@@ -78,7 +80,9 @@ const SETTINGS = {
   quick: (value) => (typeof value === "boolean" ? value : undefined),
   teamPlay: (value) => (typeof value === "boolean" ? value : undefined),
   crafting: (value) => (typeof value === "boolean" ? value : undefined),
-  hidden: (value) => (typeof value === "boolean" ? value : undefined),
+  shady: (value) => (typeof value === "boolean" ? value : undefined),
+  eureka: (value) => (typeof value === "boolean" ? value : undefined),
+  shuffle: (value) => (typeof value === "boolean" ? value : undefined),
 };
 
 // Numer drużyny należy do miejsca i zostaje, gdy zmienia się gracz
@@ -102,9 +106,9 @@ const sizeOf = (seats, number) => seats.filter(({ group }) => group === number).
 const teamsFit = ({ seats }) =>
   seats.length === TEAM_SEATS && [1, 2].every((number) => sizeOf(seats, number) <= TEAM_SEATS / 2);
 
-// Gracze bez drużyny zajmują wolne miejsca (tak samo jak fillGroups w gameLogic.js)
+// Gracze bez drużyny ("–") losowo zajmują wolne miejsca (tak samo jak fillGroups w gameLogic.js)
 function fillGroups(seats) {
-  for (const seat of seats) {
+  for (const seat of shuffled(seats)) {
     seat.group ??= [1, 2].find((number) => sizeOf(seats, number) < TEAM_SEATS / 2);
   }
 }
@@ -249,7 +253,7 @@ export function attachRooms(io) {
     room.phase = "game";
     room.startedAt = Date.now();
     room.log = [];
-    const { eras, botLevel, turnTime, timed, quick, teamPlay, crafting, hidden } = room.settings;
+    const { eras, botLevel, turnTime, timed, quick, teamPlay, crafting, shady, eureka, shuffle } = room.settings;
     if (teamPlay) {
       fillGroups(room.seats);
       room.seats = alternate(room.seats);
@@ -266,7 +270,9 @@ export function attachRooms(io) {
       })),
       quick,
       crafting,
-      hidden,
+      shady,
+      eureka,
+      shuffle,
       eras,
       botLevel,
       turnTime: timed ? turnTime : null,

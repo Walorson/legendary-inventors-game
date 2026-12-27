@@ -27,7 +27,14 @@ const stats = [
 // slots (opcjonalnie): dla każdej statystyki lista pól, np. [{ color: "#ef7a5f" }, { color, preview: true }]
 // Wypełnione pola dostają kolor gracza (style w Game.css), puste zostają jak były.
 // Pole z { hint: true } to podpowiedź: puste, ale można je wybrać.
-// onSlotClick (opcjonalnie): (statystyka, pole) => ..., pola z podpowiedzią i podglądem są wtedy klikalne
+// { blank: true } i { color, note: true }: miejsce na notatkę i notatka gracza (Eureka).
+// onSlotClick (opcjonalnie): (statystyka, pole) => ..., pola z podpowiedzią, podglądem i notatkami są wtedy klikalne
+
+const slotAction = (state) => {
+    if (state === "preview") return t("usuń klocek");
+    if (state === "hint") return t("dołóż klocek");
+    return state === "note" ? t("usuń znacznik") : t("postaw znacznik");
+};
 
 function InventionCard({ invention, slots, onSlotClick }) {
     // po zmianie jakości grafiki (np. w podglądzie w opcjach) obrazki przełączają się od razu
@@ -37,6 +44,8 @@ function InventionCard({ invention, slots, onSlotClick }) {
         if (!slot) return undefined;
         if (slot.preview) return "preview";
         if (slot.hint) return "hint";
+        if (slot.blank) return "blank";
+        if (slot.note) return "note";
         return "filled";
     };
 
@@ -66,7 +75,7 @@ function InventionCard({ invention, slots, onSlotClick }) {
                                 (_, index) => {
                                     const slot = slots?.[i]?.[index];
                                     const state = slotState(slot);
-                                    const clickable = onSlotClick && (state === "hint" || state === "preview");
+                                    const clickable = onSlotClick && state && state !== "filled";
                                     return (
                                         <div
                                             className="invention-card__slot"
@@ -76,7 +85,7 @@ function InventionCard({ invention, slots, onSlotClick }) {
                                             {...(clickable && {
                                                 role: "button",
                                                 tabIndex: 0,
-                                                "aria-label": `${STATS[i].name}: ${state === "preview" ? t("usuń klocek") : t("dołóż klocek")}`,
+                                                "aria-label": `${STATS[i].name}: ${slotAction(state)}`,
                                                 onClick: () => onSlotClick(i, index),
                                                 onKeyDown: (event) => {
                                                     if (event.key === "Enter" || event.key === " ") {

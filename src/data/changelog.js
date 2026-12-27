@@ -6,6 +6,24 @@ import { t } from "../i18n";
 
 export const RELEASES = [
   {
+    version: "1.1.3",
+    groups: [
+      {
+        get items() {
+          return [
+            t("Tryb „Ukryte wynalazki” zastąpiły dwa nowe: Szemrany i Eureka."),
+            t("Szemrany: przedmioty i patenty w panelach innych graczy są zabite dechami, więc nie wiesz, co mają ani ile. W trybie drużynowym widzisz rzeczy swojej drużyny."),
+            t("Eureka: wymagania i żetony wynalazków są ukryte aż do ukończenia, a klocki wkładasz w ciemno. Tylko Ty widzisz, co z Twoich klocków się zmieściło."),
+            t("W trybie Eureka na karcie są półprzezroczyste pola na notatki: stawiasz na nich znaczniki w kolorach graczy, także poza swoją turą. Inni ich nie widzą."),
+            t("Przeplatanka (dawniej zapowiadany Shuffle): co erę Twój zestaw naukowców, razem z ulepszeniami, przechodzi do innego losowego gracza. Zestawy przychodzą wypoczęte."),
+            t("W Przeplatance punkty za zadanie naukowca zostają u gracza, który je dokończył. Przedmioty i patenty nie zmieniają właściciela."),
+            t("Gracze, którzy zostawili „–” zamiast numeru drużyny, na starcie gry trafiają losowo na wolne miejsca w drużynach."),
+          ];
+        },
+      },
+    ],
+  },
+  {
     version: "1.1.2.1",
     groups: [
       {

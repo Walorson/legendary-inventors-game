@@ -13,8 +13,9 @@ const Arrow = () => (
   </span>
 );
 
-// Dokładane klocki: ikona statystyki i liczba
+// Dokładane klocki: ikona statystyki i liczba (w trybie Eureka ich nie widać)
 function Blocks({ contribution }) {
+  if (!contribution) return null;
   return contribution.map((count, i) =>
     count > 0 ? (
       <span className="turn-notice__chip" key={STATS[i].name}>

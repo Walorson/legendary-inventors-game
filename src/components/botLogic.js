@@ -37,9 +37,9 @@ import {
   growthLimit,
   canGrow,
   inventionPoints,
-  isBoarded,
   isInventionComplete,
   isMate,
+  knownBlocks,
   placeBlocks,
   putToSleep,
   upgradableStats,
@@ -140,24 +140,36 @@ const canWinNow = (invention, player) =>
     return own >= rival;
   });
 
-/* ---------- Ukryte wynalazki ---------- */
+/* ---------- Eureka: ukryte wymagania ---------- */
 
-// Stół oczami bota: żetonów nie zna, a zabity dechami wynalazek jest dla niego przeciętnym
-// wynalazkiem tej ery. sealed: prawdziwy, tylko do sprawdzenia, kto cokolwiek tu włoży
-// (to wiedzą też ludzie)
-const veil = (board, eraInventions) =>
+// Stół oczami bota. Żetonów, wymagań i cudzych klocków nie zna, więc zgaduje tyle, co człowiek:
+// przeciętny wynalazek tej ery, swoje klocki, statystyki, które okazały się pełne, i to,
+// jakich naukowców wysłali tu inni
+const veil = (board, eraInventions, playerId) =>
   board.map((invention) => {
-    if (!invention?.boarded) return invention;
-    const seen = { ...invention, rewardItems: invention.rewardItems.map(() => ({})) };
-    if (!isBoarded(invention)) return seen;
-    const average = (_, i) =>
-      Math.max(1, Math.round(sum(eraInventions.map(({ requirements }) => requirements[i])) / eraInventions.length));
-    return { ...seen, requirements: STAT_KEYS.map(average), category: undefined, sealed: invention };
+    if (!invention?.secret) return invention;
+    const filled = [];
+    const requirements = knownBlocks(invention, playerId).map(({ own, full }, i) => {
+      const average = Math.round(sum(eraInventions.map((entry) => entry.requirements[i])) / eraInventions.length);
+      const others = Object.entries(invention.tried ?? {})
+        .filter(([id]) => Number(id) !== playerId)
+        .flatMap(([id, tried]) => Array(tried[i]).fill(Number(id)))
+        .slice(0, Math.max(0, average - own));
+      filled.push([...Array(own).fill(playerId), ...others]);
+      // dopóki nic nie przepadło, może się tu zmieścić jeszcze co najmniej jeden klocek
+      return full ? filled[i].length : Math.max(filled[i].length + 1, average);
+    });
+    return {
+      ...invention,
+      secret: false,
+      requirements,
+      filled,
+      rewardItems: invention.rewardItems.map(() => ({})),
+    };
   });
 
 const canPut = (invention, inventor) =>
-  contributionSize(getContribution(invention, inventor.stats)) > 0 &&
-  (!invention.sealed || canPut(invention.sealed, inventor));
+  contributionSize(getContribution(invention, inventor.stats)) > 0;
 
 /* ---------- Wkładanie klocków ---------- */
 
@@ -582,7 +594,7 @@ function bonusMove({ player, players, board, level }) {
   if (!item) return null;
 
   const options = board.flatMap((invention) => {
-    if (!invention || isBoarded(invention)) return [];
+    if (!invention) return [];
     const before = standing(invention, player.id);
 
     let blocks = BONUS_BLOCKS;
@@ -658,7 +670,7 @@ function wakeMove(player, board) {
 export function decideBotMove({
   player, players, board: table, eraInventions, level, hurry = false, crafting = false, era, idle = [],
 }) {
-  const board = veil(table, eraInventions);
+  const board = veil(table, eraInventions, player.id);
   const state = { board, eraInventions, level };
   const tokenMove = hurry || errs(level, "tokens")
     ? null
@@ -666,7 +678,7 @@ export function decideBotMove({
       upgradeMove(player, state) ??
       bonusMove({ player, players, board, level }) ??
       giftMove({ player, players, era, idle }, state));
-  const early = tokenMove ?? wakeMove(player, table);
+  const early = tokenMove ?? wakeMove(player, board);
   if (early) return early;
 
   const placement = bestPlacement({ player, players, board, level });
@@ -682,7 +694,7 @@ export function decideBotMove({
 export function chooseBotReward({ player, round, board, eraInventions, level, crafting = false }) {
   const free = round.rewards.filter((reward) => round.picks[reward.id] === undefined);
   if (errs(level, "reward")) return randomOf(free).id;
-  const state = { board: veil(board, eraInventions), eraInventions, level };
+  const state = { board: veil(board, eraInventions, player.id), eraInventions, level };
   // czasem dolicza też to, ile nagroda wniesie do sekwencji
   const extra = thinksOfSequence(level) ? (gain) => sequenceGain(player, gain) : noBonus;
 

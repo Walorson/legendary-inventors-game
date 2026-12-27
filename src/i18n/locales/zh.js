@@ -660,4 +660,5 @@ export default {
   "Przycisk „Stwórz grę” w menu nazywa się teraz „Graj”.": "菜单中的“创建游戏”按钮现在叫“开始游戏”。",
   "W podsumowaniu gry widać, ile trwał mecz.": "游戏总结会显示对局时长。",
   "Na patencie jest numer do sekwencji, taki sam jak na karcie wynalazku.": "专利上显示序列编号，与发明卡上的相同。",
+  "Pokój i tworzenie gry mieszczą się na ekranie. Gdy opcji jest za dużo, przewija się tylko ich lista, a gracze, czat i przyciski zostają na miejscu.": "房间和创建游戏界面现在能完整显示在屏幕内。选项过多时只滚动选项列表，玩家、聊天和按钮保持不动。",
 };

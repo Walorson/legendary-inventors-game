@@ -685,4 +685,5 @@ export default {
   "Przycisk „Stwórz grę” w menu nazywa się teraz „Graj”.": "El botón «Crear partida» del menú ahora se llama «Jugar».",
   "W podsumowaniu gry widać, ile trwał mecz.": "El resumen muestra cuánto duró la partida.",
   "Na patencie jest numer do sekwencji, taki sam jak na karcie wynalazku.": "La patente muestra el número de secuencia, el mismo que la carta del invento.",
+  "Pokój i tworzenie gry mieszczą się na ekranie. Gdy opcji jest za dużo, przewija się tylko ich lista, a gracze, czat i przyciski zostają na miejscu.": "La sala y la creación de partida caben en la pantalla. Si hay demasiadas opciones, solo se desplaza su lista; jugadores, chat y botones se quedan en su sitio.",
 };

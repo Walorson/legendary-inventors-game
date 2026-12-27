@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, useState } from "react";
 import { Choice } from "./MenuControls";
 import { TEAM_NUMBERS, TEAM_SEATS, eraLabel, teamLabel } from "./gameLogic";
 import { BOT_LEVELS } from "./botLogic";
@@ -122,13 +122,31 @@ function ShuffleButtons({ teamPlay, onGroups, onTeams }) {
   );
 }
 
-// Pytajnik przy opcji: po najechaniu (albo kliknięciu) krótkie wyjaśnienie
+// Pytajnik przy opcji: po najechaniu (albo kliknięciu) krótkie wyjaśnienie.
+// Dymek jest przyklejony do ekranu (fixed), więc przewijana lista opcji go nie przycina.
+const TIP_SPACE = 230; // tyle miejsca nad pytajnikiem wystarcza na dymek; bez niego dymek jest pod spodem
+
 function Hint({ label, children }) {
   const id = useId();
+  const [place, setPlace] = useState();
+  const locate = (event) => {
+    const { top, right, bottom } = event.currentTarget.getBoundingClientRect();
+    setPlace({
+      right: window.innerWidth - right,
+      ...(top > TIP_SPACE ? { bottom: window.innerHeight - top + 6 } : { top: bottom + 6 }),
+    });
+  };
   return (
-    <button type="button" className="setup__hint" aria-label={t("Co to jest: {name}", { name: label })} aria-describedby={id}>
+    <button
+      type="button"
+      className="setup__hint"
+      aria-label={t("Co to jest: {name}", { name: label })}
+      aria-describedby={id}
+      onPointerEnter={locate}
+      onFocus={locate}
+    >
       ?
-      <span className="setup__tip" role="tooltip" id={id}>
+      <span className="setup__tip" role="tooltip" id={id} style={place}>
         {children}
       </span>
     </button>
@@ -207,81 +225,84 @@ export default function GameSettings({
         {!locked && <ShuffleButtons teamPlay={teamPlay} onGroups={onShuffleGroups} onTeams={onShuffleTeams} />}
       </fieldset>
 
-      {/* locked wyłącza same opcje: pytajniki działają dla wszystkich */}
-      <div className="setup__column">
-        <div inert={locked}>
-          <PlayerCount
-            value={count}
-            min={minCount}
-            only={teamPlay ? TEAM_SEATS : null}
-            onChange={onCount}
-          />
-        </div>
-        <fieldset className="setup__time" inert={locked}>
-          <legend className="main-menu__setting-label">{t("Czas na turę")}</legend>
-          <label className="setup__era">
-            <input type="checkbox" checked={timed} onChange={() => onChange({ timed: !timed })} />
-            {t("Limit czasu")}
-            <output>{timed ? timeLabel(turnTime) : t("bez limitu")}</output>
-          </label>
-          <div className="main-menu__slider">
-            <input
-              type="range"
-              aria-label={t("Czas na turę")}
-              aria-valuetext={timeLabel(turnTime)}
-              min={TURN_TIME.min}
-              max={TURN_TIME.max}
-              step={TURN_TIME.step}
-              value={turnTime}
-              disabled={!timed}
-              onChange={(event) => onChange({ turnTime: Number(event.target.value) })}
+      {/* locked wyłącza same opcje: pytajniki działają dla wszystkich.
+          Gdy opcje nie mieszczą się na ekranie, przewijają się tylko one */}
+      <div className="setup__options">
+        <div className="setup__column">
+          <div inert={locked}>
+            <PlayerCount
+              value={count}
+              min={minCount}
+              only={teamPlay ? TEAM_SEATS : null}
+              onChange={onCount}
             />
           </div>
-        </fieldset>
-        <fieldset className="setup__modes">
-          <legend className="main-menu__setting-label">{t("Tryb gry")}</legend>
-          {checkboxes(modes)}
-        </fieldset>
-        <fieldset className="setup__modes">
-          <legend className="main-menu__setting-label">{t("Funkcje eksperymentalne")}</legend>
-          {checkboxes(experiments)}
-        </fieldset>
-        {outdated && (
-          <p className="setup__outdated" role="alert">
-            {t("Serwer gry działa w starszej wersji, która nie zna części tych opcji. Uruchom go ponownie z najnowszą wersją gry.")}
-          </p>
-        )}
-      </div>
-
-      <div className="setup__column">
-        {/* bez botów przygasa, ale zostaje na miejscu, żeby panel nie skakał */}
-        <div className="setup__bot-level" inert={locked || !hasBots}>
-          <Choice
-            label={t("Poziom botów")}
-            options={BOT_LEVELS}
-            value={botLevel}
-            onChange={(value) => onChange({ botLevel: value })}
-          />
+          <fieldset className="setup__time" inert={locked}>
+            <legend className="main-menu__setting-label">{t("Czas na turę")}</legend>
+            <label className="setup__era">
+              <input type="checkbox" checked={timed} onChange={() => onChange({ timed: !timed })} />
+              {t("Limit czasu")}
+              <output>{timed ? timeLabel(turnTime) : t("bez limitu")}</output>
+            </label>
+            <div className="main-menu__slider">
+              <input
+                type="range"
+                aria-label={t("Czas na turę")}
+                aria-valuetext={timeLabel(turnTime)}
+                min={TURN_TIME.min}
+                max={TURN_TIME.max}
+                step={TURN_TIME.step}
+                value={turnTime}
+                disabled={!timed}
+                onChange={(event) => onChange({ turnTime: Number(event.target.value) })}
+              />
+            </div>
+          </fieldset>
+          <fieldset className="setup__modes">
+            <legend className="main-menu__setting-label">{t("Tryb gry")}</legend>
+            {checkboxes(modes)}
+          </fieldset>
+          <fieldset className="setup__modes">
+            <legend className="main-menu__setting-label">{t("Funkcje eksperymentalne")}</legend>
+            {checkboxes(experiments)}
+          </fieldset>
+          {outdated && (
+            <p className="setup__outdated" role="alert">
+              {t("Serwer gry działa w starszej wersji, która nie zna części tych opcji. Uruchom go ponownie z najnowszą wersją gry.")}
+            </p>
+          )}
         </div>
 
-        <fieldset className="setup__eras" inert={locked}>
-          <legend className="main-menu__setting-label">{t("Ery w rozgrywce")}</legend>
-          {ERAS.map((era) => {
-            const playable = PLAYABLE_ERAS.includes(era);
-            return (
-              <label className="setup__era" key={era}>
-                <input
-                  type="checkbox"
-                  checked={eras.includes(era)}
-                  disabled={!playable}
-                  onChange={() => toggleEra(era)}
-                />
-                {eraLabel(era)}
-                {!playable && <small>{t("wkrótce")}</small>}
-              </label>
-            );
-          })}
-        </fieldset>
+        <div className="setup__column">
+          {/* bez botów przygasa, ale zostaje na miejscu, żeby panel nie skakał */}
+          <div className="setup__bot-level" inert={locked || !hasBots}>
+            <Choice
+              label={t("Poziom botów")}
+              options={BOT_LEVELS}
+              value={botLevel}
+              onChange={(value) => onChange({ botLevel: value })}
+            />
+          </div>
+
+          <fieldset className="setup__eras" inert={locked}>
+            <legend className="main-menu__setting-label">{t("Ery w rozgrywce")}</legend>
+            {ERAS.map((era) => {
+              const playable = PLAYABLE_ERAS.includes(era);
+              return (
+                <label className="setup__era" key={era}>
+                  <input
+                    type="checkbox"
+                    checked={eras.includes(era)}
+                    disabled={!playable}
+                    onChange={() => toggleEra(era)}
+                  />
+                  {eraLabel(era)}
+                  {!playable && <small>{t("wkrótce")}</small>}
+                </label>
+              );
+            })}
+          </fieldset>
+        </div>
       </div>
     </div>
   );

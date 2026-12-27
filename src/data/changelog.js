@@ -6,6 +6,18 @@ import { t } from "../i18n";
 
 export const RELEASES = [
   {
+    version: "1.1.2.1",
+    groups: [
+      {
+        get items() {
+          return [
+            t("Pokój i tworzenie gry mieszczą się na ekranie. Gdy opcji jest za dużo, przewija się tylko ich lista, a gracze, czat i przyciski zostają na miejscu."),
+          ];
+        },
+      },
+    ],
+  },
+  {
     version: "1.1.2",
     groups: [
       {

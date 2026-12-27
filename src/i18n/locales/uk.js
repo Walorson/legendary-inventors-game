@@ -682,4 +682,5 @@ export default {
   "Przycisk „Stwórz grę” w menu nazywa się teraz „Graj”.": "Кнопка «Створити гру» в меню тепер називається «Грати».",
   "W podsumowaniu gry widać, ile trwał mecz.": "У підсумку гри видно, скільки тривав матч.",
   "Na patencie jest numer do sekwencji, taki sam jak na karcie wynalazku.": "На патенті є номер для послідовності, такий самий, як на картці винаходу.",
+  "Pokój i tworzenie gry mieszczą się na ekranie. Gdy opcji jest za dużo, przewija się tylko ich lista, a gracze, czat i przyciski zostają na miejscu.": "Кімната і створення гри вміщуються на екрані. Коли опцій забагато, прокручується лише їхній список, а гравці, чат і кнопки залишаються на місці.",
 };

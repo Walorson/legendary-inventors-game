@@ -686,4 +686,5 @@ export default {
   "Przycisk „Stwórz grę” w menu nazywa się teraz „Graj”.": "Der Menüknopf „Spiel erstellen“ heißt jetzt „Spielen“.",
   "W podsumowaniu gry widać, ile trwał mecz.": "Die Spielübersicht zeigt, wie lange die Partie gedauert hat.",
   "Na patencie jest numer do sekwencji, taki sam jak na karcie wynalazku.": "Auf dem Patent steht die Sequenznummer, dieselbe wie auf der Erfindungskarte.",
+  "Pokój i tworzenie gry mieszczą się na ekranie. Gdy opcji jest za dużo, przewija się tylko ich lista, a gracze, czat i przyciski zostają na miejscu.": "Der Raum und das Erstellen eines Spiels passen auf den Bildschirm. Bei zu vielen Optionen scrollt nur deren Liste, Spieler, Chat und Knöpfe bleiben an ihrem Platz.",
 };

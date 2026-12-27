@@ -290,7 +290,7 @@
 }
 
 /* zasady ustala twórca: pozostali widzą je wyszarzone */
-.setup--locked > .setup__column [inert] {
+.setup--locked .setup__column [inert] {
   opacity: 0.5;
   filter: grayscale(1);
 }

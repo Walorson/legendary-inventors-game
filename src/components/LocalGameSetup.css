@@ -16,6 +16,60 @@
   gap: 10px 28px;
 }
 
+/* obie kolumny zasad; na węższym ekranie układają się wprost w siatce .setup */
+.setup__options {
+  display: contents;
+}
+
+/* Szeroki ekran: panel nigdy nie jest wyższy niż okno. Nagłówek, gracze i przyciski
+   zostają na miejscu, a gdy zasad jest za dużo, przewijają się tylko one. */
+@media (min-width: 1051px) {
+  .main-menu:has(.main-menu__content--setup) {
+    padding-block: clamp(12px, 4vh, 80px);
+  }
+
+  .main-menu__content--setup {
+    max-height: 100%;
+  }
+
+  .main-menu__content--setup .main-menu__title {
+    flex: none;
+  }
+
+  /* przewija się dopiero, gdy nie mieszczą się nawet sami gracze */
+  .main-menu__content--setup .main-menu__panel {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+    min-height: 0;
+    overflow: hidden auto;
+  }
+
+  .main-menu__content--setup .main-menu__view {
+    min-height: 0;
+  }
+
+  .setup {
+    --teams-height: calc(5 * 48px + 38px * var(--font-scale, 1) + 66px);
+
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 4.6fr) minmax(0, 3.8fr);
+    flex: 0 1 auto;
+    min-height: var(--teams-height);
+  }
+
+  .setup__options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 28px;
+    align-content: start;
+    min-height: 0;
+    padding-right: 8px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(224, 168, 78, 0.6) transparent;
+  }
+}
+
 .setup__eras,
 .setup__modes,
 .setup__time {
@@ -89,12 +143,10 @@
   outline: none;
 }
 
-/* dymek nad wierszem, wyrównany do pytajnika */
+/* dymek nad pytajnikiem albo pod nim; miejsce ustawia Hint w GameSettings.jsx */
 .setup__tip {
-  position: absolute;
+  position: fixed;
   z-index: 20;
-  right: 0;
-  bottom: calc(100% + 6px);
   box-sizing: border-box;
   width: min(300px, 78vw);
   padding: 10px 14px;
@@ -462,6 +514,10 @@
 
   .setup__seat {
     height: 40px;
+  }
+
+  .setup {
+    --teams-height: calc(5 * 44px + 38px * var(--font-scale, 1) + 56px);
   }
 
   .setup__teams {

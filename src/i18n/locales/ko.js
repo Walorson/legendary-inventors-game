@@ -666,4 +666,5 @@ export default {
   "Przycisk „Stwórz grę” w menu nazywa się teraz „Graj”.": "메뉴의 “게임 만들기” 버튼 이름이 “플레이”로 바뀌었습니다.",
   "W podsumowaniu gry widać, ile trwał mecz.": "게임 요약에 경기 시간이 표시됩니다.",
   "Na patencie jest numer do sekwencji, taki sam jak na karcie wynalazku.": "특허에 발명품 카드와 같은 시퀀스 번호가 표시됩니다.",
+  "Pokój i tworzenie gry mieszczą się na ekranie. Gdy opcji jest za dużo, przewija się tylko ich lista, a gracze, czat i przyciski zostają na miejscu.": "방과 게임 만들기 화면이 화면 안에 다 들어옵니다. 옵션이 너무 많으면 옵션 목록만 스크롤되고 플레이어, 채팅, 버튼은 제자리에 있습니다.",
 };

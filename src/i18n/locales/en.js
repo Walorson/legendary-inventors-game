@@ -683,4 +683,5 @@ export default {
   "Przycisk „Stwórz grę” w menu nazywa się teraz „Graj”.": "The “Create game” button in the menu is now called “Play”.",
   "W podsumowaniu gry widać, ile trwał mecz.": "The game summary shows how long the match lasted.",
   "Na patencie jest numer do sekwencji, taki sam jak na karcie wynalazku.": "Patents show the sequence number, the same as on the invention card.",
+  "Pokój i tworzenie gry mieszczą się na ekranie. Gdy opcji jest za dużo, przewija się tylko ich lista, a gracze, czat i przyciski zostają na miejscu.": "The room and game setup fit on the screen. When there are too many options, only their list scrolls, while players, chat and buttons stay in place.",
 };

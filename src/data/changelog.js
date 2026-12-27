@@ -28,6 +28,7 @@ export const CHANGES = [
         t("W menu widać numer wersji i jest przycisk z listą zmian."),
         t("Dzwonek na początku tury jest o połowę cichszy."),
         t("Na liście pokoi widać, jakie tryby gry są włączone."),
+        t("Gdy serwer gry działa w starszej wersji, pokój o tym informuje, zamiast po cichu odznaczać tryby gry."),
         t("Przyciski w menu są trochę niższe, więc wszystko mieści się na ekranie."),
         t("Przy tworzeniu gry nazwy kategorii są wyróżnione, a pytajnik przy każdym trybie krótko wyjaśnia, co on robi."),
         t("Po ukończeniu wynalazku Leonardo nadlatuje za każdym razem inaczej: ma siedem różnych nalotów. Ląduje przy nazwie gracza, który go otrzymuje."),

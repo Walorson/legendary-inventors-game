@@ -168,11 +168,14 @@ export default function GameSettings({
       about: t("Z dwóch ulepszeń możesz wykuć jedno o sumie ich wartości, najwyżej 5, i dostać za nie tyle samo punktów. Kuźnię otwiera kowadło w rogu Twojego panelu albo klawisz C."),
     },
   ];
+  // Serwer sprzed dodania trybów nie odsyła ich w ustawieniach pokoju i pominąłby każdą zmianę
+  const known = (key) => rules[key] !== undefined;
+  const outdated = [...modes, ...experiments].some(({ key }) => !known(key));
   const checkboxes = (list) =>
     list.map(({ key, on, label, about, disabled = false }) => (
       <div className="setup__mode" key={key}>
         <label className="setup__era" inert={locked}>
-          <input type="checkbox" checked={on} disabled={disabled} onChange={() => onChange({ [key]: !on })} />
+          <input type="checkbox" checked={on} disabled={disabled || !known(key)} onChange={() => onChange({ [key]: !on })} />
           {label}
         </label>
         <Hint label={label}>{about}</Hint>
@@ -228,6 +231,11 @@ export default function GameSettings({
           <legend className="main-menu__setting-label">{t("Funkcje eksperymentalne")}</legend>
           {checkboxes(experiments)}
         </fieldset>
+        {outdated && (
+          <p className="setup__outdated" role="alert">
+            {t("Serwer gry działa w starszej wersji, która nie zna części tych opcji. Uruchom go ponownie z najnowszą wersją gry.")}
+          </p>
+        )}
       </div>
 
       <div className="setup__column">

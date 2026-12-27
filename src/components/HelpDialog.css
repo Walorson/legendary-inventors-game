@@ -1,0 +1,61 @@
+/* Wybór żetonów za ostatnie miejsce: okno jak w GrowthDialog.css, tylko węższe */
+
+.growth-dialog__window.help-dialog {
+  width: 640px;
+}
+
+.help-dialog__tokens {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.help-dialog__token {
+  --token: 68px;
+  --badge-ring: var(--socket);
+
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 10px;
+  place-items: center;
+  min-height: 146px;
+  padding: 14px 10px;
+  color: var(--text);
+  font: inherit;
+  font-size: calc(15px * var(--font-scale, 1));
+  line-height: 1.25;
+  text-align: center;
+  background: var(--socket);
+  border: 0;
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.help-dialog__token:hover:enabled {
+  box-shadow: 0 0 0 2px var(--lamp);
+}
+
+.help-dialog__token:focus-visible {
+  outline: 2px solid var(--lamp);
+  outline-offset: 3px;
+}
+
+.help-dialog__token[aria-pressed="true"] {
+  color: var(--ink);
+  background: var(--lamp);
+}
+
+.help-dialog__token:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.help-dialog__footer {
+  justify-content: center;
+}
+
+@media (max-width: 560px) {
+  .help-dialog__tokens {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

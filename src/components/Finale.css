@@ -120,6 +120,24 @@
   -webkit-line-clamp: 2;
 }
 
+/* gracze drużyny pod jej nazwą */
+.finale__name small {
+  display: block;
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: calc(13px * var(--font-scale, 1));
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+.finale__row:has(small) {
+  grid-template-columns: 220px minmax(0, 1fr) 84px;
+}
+
+.finale__name:has(small) {
+  -webkit-line-clamp: 3;
+}
+
 .finale__track {
   position: relative;
   display: flex;
@@ -410,6 +428,69 @@
   padding-bottom: 7px;
 }
 
+/* zwycięska drużyna: zestaw wynalazców każdego jej gracza */
+.finale__members {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 40px;
+  justify-content: center;
+}
+
+.finale__member-name {
+  margin: 0 0 8px;
+  color: var(--player);
+  font-family: var(--font-display);
+  font-size: calc(26px * var(--font-scale, 1));
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.finale__member-name span {
+  margin-left: 6px;
+  color: var(--text-muted);
+  font-size: 0.8em;
+}
+
+.finale__winner--team {
+  gap: 8px;
+  max-width: 1240px;
+}
+
+.finale__winner--team .finale__champion {
+  gap: 14px;
+}
+
+.finale__winner--team .finale__champion-name {
+  font-size: calc(clamp(40px, 8vh, 72px) * var(--font-scale, 1));
+}
+
+.finale__winner--team .finale__portraits figure {
+  width: clamp(64px, min(16vh, 9vw), 124px);
+}
+
+.finale__winner--team .finale__champion-points {
+  --points-size: clamp(58px, 10vh, 84px);
+}
+
+/* trzy zestawy i więcej (także przy remisie) */
+.finale__winner--crowd .finale__crown svg {
+  width: 60px;
+}
+
+.finale__winner--crowd .finale__portraits figure {
+  width: clamp(48px, min(11vh, 7vw), 92px);
+  padding: 5px;
+}
+
+.finale__winner--crowd .finale__portraits figcaption {
+  display: none;
+}
+
+.finale__winner--crowd .finale__member-name {
+  margin-bottom: 4px;
+  font-size: calc(20px * var(--font-scale, 1));
+}
+
 @media (prefers-reduced-motion: reduce) {
   .finale,
   .finale * {
@@ -423,6 +504,19 @@
   .finale__row {
     grid-template-columns: 84px minmax(0, 1fr) 40px;
     gap: 8px;
+  }
+
+  .finale__row:has(small) {
+    grid-template-columns: 96px minmax(0, 1fr) 40px;
+  }
+
+  .finale__name small,
+  .finale__winner--team .finale__portraits figcaption {
+    display: none;
+  }
+
+  .finale__winner--team .finale__portraits figure {
+    padding-bottom: 7px;
   }
 
   .finale__name {

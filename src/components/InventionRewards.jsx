@@ -44,7 +44,7 @@ export default function InventionRewards({
   currentPickerId,
   canPick, // false, gdy wybiera bot: okno tylko pokazuje, co się dzieje
   isSolo,
-  queue = [], // kolejność wybierania: [{ id, name, color, share }]
+  queue = [], // kolejność wybierania: [{ id, name, color, share, bonus }]; bonus: dostanie też niewybraną nagrodę
   onPick,
   onTakeAll,
 }) {
@@ -96,6 +96,7 @@ export default function InventionRewards({
                   style={{ "--player": entry.color }}
                 >
                   {entry.name} · {Math.round(entry.share * 100)}%
+                  {entry.bonus && ` · ${t("+ ostatnia nagroda")}`}
                   {index >= rewards.length && ` · ${t("bez nagrody")}`}
                 </li>
               ))}

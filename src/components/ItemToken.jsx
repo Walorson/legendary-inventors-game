@@ -1,8 +1,11 @@
 import upgradeIcon from "../assets/items/upgrade.svg";
+import hammerIcon from "../assets/items/hammer.svg";
 import { FLIPPED_UPGRADE, getItemLabel } from "./gameLogic";
+import { t } from "../i18n";
 
 // Okrągły mosiężny żeton z dwiema stronami: przód to przedmiot, rewers to ulepszenie 1.
 // Ulepszenie ma na sobie numer: do ilu podnosi statystykę.
+// Wykuty w kuźni (item.forged) ma inną obręcz i młotek w prawym górnym rogu, po obu stronach.
 // Z `onClick` staje się przyciskiem. Style (.game-token) są w Game.css.
 // onDragStart (opcjonalnie): żeton da się przeciągnąć (np. na statystykę wynalazcy)
 // isDragging: żeton jest właśnie przeciągany; na swoim miejscu zostaje jego cień
@@ -22,12 +25,16 @@ export default function ItemToken({
   onSeen,
   onHover,
 }) {
-  const label = getItemLabel(item);
+  const label = item.forged ? t("{name}, wykute w kuźni", { name: getItemLabel(item) }) : getItemLabel(item);
   const enter = (event) => {
     if (isFresh) onSeen?.();
     onHover?.(event.currentTarget);
   };
   const leave = onHover && (() => onHover(null));
+
+  const hammer = item.forged && (
+    <img className="game-token__hammer" src={hammerIcon} alt="" draggable={false} />
+  );
 
   // draggable={false}: obrazek nie może łapać przeciągania przeglądarki,
   // bo przerywa ono nasze przeciąganie żetonu
@@ -41,10 +48,12 @@ export default function ItemToken({
           <span className="game-token__badge game-token__badge--upgrade">{item.value}</span>
         )}
         {item.badge && <span className="game-token__badge">{item.badge}</span>}
+        {hammer}
       </span>
       <span className="game-token__face game-token__face--back" aria-hidden="true">
         <img className="game-token__icon" src={upgradeIcon} alt="" draggable={false} />
         <span className="game-token__badge game-token__badge--upgrade">{FLIPPED_UPGRADE}</span>
+        {hammer}
       </span>
     </>
   );
@@ -53,6 +62,7 @@ export default function ItemToken({
     "game-token",
     item.flipped && "game-token--flipped",
     item.points && "game-token--points",
+    item.forged && "game-token--forged",
     isOpen && "game-token--open",
     onDragStart && "game-token--draggable",
     isDragging && "game-token--dragging",

@@ -4,7 +4,7 @@
    a każdy gracz wykonuje je po kolei u siebie. Rozdanie jest to samo, bo wszyscy losują
    z tego samego ziarna (seed). Boty i zegar nieobecnych prowadzi jeden z graczy (driver).
 
-   Miejsce (seat): { kind: "open" | "bot" | "human", playerId, team, ready, enlightened,
+   Miejsce (seat): { kind: "open" | "bot" | "human", playerId, team, ready,
      away: gracza nie ma przy grze, bot: na razie gra za niego bot, paused: gra już raz na niego
      czekała, vacated: wyszedł na dobre }
 
@@ -12,7 +12,9 @@
    RETURN_WAIT, potem pozostali głosują: dalej z botem albo koniec (remis kończy grę). Za każdym
    następnym razem bot wchodzi od razu. Kto wróci, zastępuje swojego bota. Kto wyjdzie na dobre
    (game:abandon), dostaje karę PENALTY. Bez żadnego gracza przy stole pokój się zamyka.
-   Drużyna to jej nazwa z data/teams.js albo null (losowa). */
+   Drużyna (team) to nazwa zestawu wynalazców z data/teams.js albo null (losowa), a group to numer
+   drużyny graczy w trybie drużynowym (1, 2 albo null: przydzieli się przy starcie). Wtedy miejsc
+   jest zawsze TEAM_SEATS, a na starcie po równo w każdej drużynie. */
 
 import { randomInt, randomUUID, timingSafeEqual } from "node:crypto";
 
@@ -41,19 +43,24 @@ const PASSWORD_DELAY = 600; // ms po złym haśle, żeby nie dało się go szybk
 // Ruchy, które może przysłać gracz, i pola, które wolno mu podać
 const ACTIONS = new Set([
   "place", "bonus", "upgrade", "flip", "coffee", "rest", "end", "timeup", "pick", "lastDone", "lastEnd",
+  "growth", "gift", "forge", "help",
 ]);
 const ACTION_FIELDS = [
   "turn", "inventorId", "inventionId", "itemId", "statIndex", "contribution", "flipped", "reward", "reason",
+  "era", "upgrades", "to", "withId", "tokens",
 ];
 
 const DEFAULT_SETTINGS = {
   eras: [1, 2, 3, 4, 5, 6],
   botLevel: "easy",
-  turnTime: 60,
-  timed: false,
-  headStart: false,
-  questCounts: false,
+  turnTime: 45,
+  timed: true,
+  quick: false, // szybka gra
+  teamPlay: false, // tryb drużynowy
+  crafting: false, // kuźnia ulepszeń (funkcja eksperymentalna)
 };
+// Tryby widoczne na liście pokoi
+const MODES = ["teamPlay", "quick", "crafting"];
 
 // Sprawdzanie tego, co przysłał gracz: poprawna wartość albo undefined
 const isIn = (value, min, max) => Number.isInteger(value) && value >= min && value <= max;
@@ -67,11 +74,54 @@ const SETTINGS = {
   botLevel: (value) => (["easy", "hard"].includes(value) ? value : undefined),
   turnTime: (value) => (isIn(value, 5, 120) ? value : undefined),
   timed: (value) => (typeof value === "boolean" ? value : undefined),
-  headStart: (value) => (typeof value === "boolean" ? value : undefined),
-  questCounts: (value) => (typeof value === "boolean" ? value : undefined),
+  quick: (value) => (typeof value === "boolean" ? value : undefined),
+  teamPlay: (value) => (typeof value === "boolean" ? value : undefined),
+  crafting: (value) => (typeof value === "boolean" ? value : undefined),
 };
 
-const openSeat = () => ({ kind: "open", playerId: null, team: null, ready: false, enlightened: true, away: false, bot: false, paused: false });
+// Numer drużyny należy do miejsca i zostaje, gdy zmienia się gracz
+const MAX_GROUP = 2;
+const TEAM_SEATS = 4;
+const openSeat = (group) => ({ kind: "open", playerId: null, team: null, group, ready: false, away: false, bot: false, paused: false });
+const MAX_TEAMS = 30; // najwyżej tyle nazw drużyn wynalazców przyjmuje losowanie
+const groupFor = (index) => (index % 2) + 1; // na początku dwie drużyny na zmianę
+
+// Zmienia liczbę miejsc: najpierw znikają puste, potem boty, zawsze od końca
+function resize(room, size) {
+  while (room.seats.length < size) room.seats.push(openSeat(groupFor(room.seats.length)));
+  while (room.seats.length > size) {
+    const last = room.seats.findLastIndex(({ kind }) => kind === "open");
+    room.seats.splice(last >= 0 ? last : room.seats.findLastIndex(({ kind }) => kind === "bot"), 1);
+  }
+}
+
+// Czy drużyny są równe albo wyrównają się, gdy gracze bez drużyny zajmą wolne miejsca
+const sizeOf = (seats, number) => seats.filter(({ group }) => group === number).length;
+const teamsFit = ({ seats }) =>
+  seats.length === TEAM_SEATS && [1, 2].every((number) => sizeOf(seats, number) <= TEAM_SEATS / 2);
+
+// Gracze bez drużyny zajmują wolne miejsca (tak samo jak fillGroups w gameLogic.js)
+function fillGroups(seats) {
+  for (const seat of seats) {
+    seat.group ??= [1, 2].find((number) => sizeOf(seats, number) < TEAM_SEATS / 2);
+  }
+}
+
+// Miejsca w kolejności tur: drużyny grają na zmianę (tak samo jak alternateSeats w gameLogic.js)
+function alternate(seats) {
+  const first = seats.filter(({ group }) => group === seats[0].group);
+  const second = seats.filter(({ group }) => group !== seats[0].group);
+  return first.flatMap((seat, i) => [seat, second[i]]);
+}
+
+function shuffled(list) {
+  const mixed = [...list];
+  for (let i = mixed.length - 1; i > 0; i--) {
+    const j = randomInt(i + 1);
+    [mixed[i], mixed[j]] = [mixed[j], mixed[i]];
+  }
+  return mixed;
+}
 
 const samePassword = (a, b) => {
   const [left, right] = [Buffer.from(a), Buffer.from(b)];
@@ -108,6 +158,7 @@ export function attachRooms(io) {
       size: room.seats.length,
       locked: room.password !== "",
       playing: room.phase === "game",
+      modes: MODES.filter((mode) => room.settings[mode]),
     }));
   const sendList = () => io.to("browse").emit("rooms", listing());
 
@@ -144,8 +195,8 @@ export function attachRooms(io) {
       kind: seat.kind,
       name: seat.kind === "human" ? (memberOf(room, seat.playerId)?.nickname ?? "") : "",
       team: seat.team,
+      group: seat.group,
       ready: seat.kind === "bot" || seat.ready,
-      enlightened: seat.enlightened,
       away: seat.away,
       host: seat.playerId !== null && seat.playerId === room.hostId,
     })),
@@ -196,7 +247,11 @@ export function attachRooms(io) {
     room.phase = "game";
     room.startedAt = Date.now();
     room.log = [];
-    const { eras, botLevel, turnTime, timed, headStart, questCounts } = room.settings;
+    const { eras, botLevel, turnTime, timed, quick, teamPlay, crafting } = room.settings;
+    if (teamPlay) {
+      fillGroups(room.seats);
+      room.seats = alternate(room.seats);
+    }
     room.game = {
       id: randomUUID(),
       seed: randomUUID(),
@@ -205,12 +260,13 @@ export function attachRooms(io) {
         bot: seat.kind === "bot",
         name: seat.kind === "human" ? (memberOf(room, seat.playerId)?.nickname ?? "") : "",
         team: seat.team,
-        enlightened: headStart && seat.enlightened,
+        group: teamPlay ? seat.group : null,
       })),
+      quick,
+      crafting,
       eras,
       botLevel,
       turnTime: timed ? turnTime : null,
-      questCounts,
     };
     room.era = eras[0];
     for (const player of membersOf(room)) player.playing = Boolean(player.socket);
@@ -307,6 +363,7 @@ export function attachRooms(io) {
     const ready =
       room.phase === "lobby" &&
       room.settings.eras.length > 0 &&
+      (!room.settings.teamPlay || teamsFit(room)) &&
       room.seats.every((seat) => seat.kind === "bot" || (seat.kind === "human" && seat.ready && !seat.away));
     if (ready === Boolean(room.startTimer)) return;
     clearTimeout(room.startTimer);
@@ -326,7 +383,7 @@ export function attachRooms(io) {
     // kogo nie ma przy grze, nie ma już do czego wracać: jego miejsce jest wolne
     for (const player of membersOf(room).filter(({ playing }) => !playing)) release(player);
     room.seats = room.seats.map((seat) => {
-      if (seat.away || seat.vacated) return openSeat();
+      if (seat.away || seat.vacated) return openSeat(seat.group);
       return { ...seat, bot: false, paused: false };
     });
     const present = humansOf(room);
@@ -363,7 +420,7 @@ export function attachRooms(io) {
 
   const enterRoom = (player, room) => {
     const seat = room.seats.find(({ kind }) => kind === "open");
-    Object.assign(seat, { ...openSeat(), kind: "human", playerId: player.id, team: seat.team, enlightened: seat.enlightened });
+    Object.assign(seat, { ...openSeat(seat.group), kind: "human", playerId: player.id, team: seat.team });
     player.room = room;
     player.socket.leave("browse");
     player.socket.emit("chat", room.chat);
@@ -380,7 +437,7 @@ export function attachRooms(io) {
       // miejsce zostaje w grze i nikt już do niego nie wróci
       Object.assign(seat, { playerId: null, away: true, vacated: true });
       if (seat.bot) seat.kind = "bot";
-    } else if (seat) room.seats[index] = openSeat();
+    } else if (seat) room.seats[index] = openSeat(seat.group);
     const next = humansOf(room)[0];
     if (!next) {
       closeRoom(room);
@@ -487,7 +544,7 @@ export function attachRooms(io) {
         hostId: player.id,
         phase: "lobby", // "lobby" | "game"
         settings: { ...DEFAULT_SETTINGS },
-        seats: Array.from({ length: DEFAULT_SEATS }, openSeat),
+        seats: Array.from({ length: DEFAULT_SEATS }, (_, i) => openSeat(groupFor(i))),
         game: null,
         era: null, // epoka, w której jest gra
         startedAt: null,
@@ -556,21 +613,22 @@ export function attachRooms(io) {
       for (const [key, check] of Object.entries(SETTINGS)) {
         const value = key in data ? check(data[key]) : undefined;
         if (value === undefined) continue;
+        // drużyny są dwie po dwie osoby, więc piąty gracz nie miałby gdzie grać
+        if (key === "teamPlay" && value && humansOf(room).length > TEAM_SEATS) continue;
         room.settings = { ...room.settings, [key]: value };
         changed = true;
       }
       // zmienione zasady każdy zatwierdza od nowa
       if (changed) unreadyAll(room);
+      if (!room.settings.teamPlay || teamsFit(room)) return;
+      resize(room, TEAM_SEATS);
+      if (!teamsFit(room)) room.seats.forEach((seat, i) => (seat.group = groupFor(i)));
     });
 
     onHost("room:size", (room, { size }) => {
+      if (room.settings.teamPlay) return;
       if (!isIn(size, Math.max(MIN_SEATS, humansOf(room).length), MAX_SEATS)) return;
-      while (room.seats.length < size) room.seats.push(openSeat());
-      while (room.seats.length > size) {
-        // najpierw znikają puste miejsca, potem boty, zawsze od końca
-        const last = room.seats.findLastIndex(({ kind }) => kind === "open");
-        room.seats.splice(last >= 0 ? last : room.seats.findLastIndex(({ kind }) => kind === "bot"), 1);
-      }
+      resize(room, size);
       unreadyAll(room);
     });
 
@@ -579,12 +637,6 @@ export function attachRooms(io) {
       if (!seat || seat.kind === "human") return;
       seat.kind = bot ? "bot" : "open";
       seat.team = null;
-    });
-
-    onHost("room:enlightened", (room, { seat: index, enlightened }) => {
-      if (!room.seats[index]) return;
-      room.seats[index].enlightened = Boolean(enlightened);
-      unreadyAll(room);
     });
 
     // Wyrzucony gracz nie wejdzie już do tego pokoju
@@ -606,6 +658,41 @@ export function attachRooms(io) {
       seat.team = name;
     });
 
+    // Numer drużyny: każdy ustawia tylko swój, twórca pokoju też; null to na razie bez drużyny.
+    // Z pełnej drużyny na jego miejsce przechodzi puste miejsce albo bot, a gdy są w niej sami
+    // gracze, nie ma wolnego. Zmienia się skład, więc każdy zatwierdza od nowa
+    onLobby("room:group", (room, { seat: index, group }) => {
+      const seat = room.seats[index];
+      if (!seat || !(group === null || isIn(group, 1, MAX_GROUP)) || seat.group === group) return;
+      if (seat.playerId !== player.id) return;
+      const others = room.seats.filter((other) => other.group === group);
+      if (group !== null && others.length >= TEAM_SEATS / 2) {
+        const partner =
+          others.findLast(({ kind }) => kind === "open") ?? others.findLast(({ kind }) => kind === "bot");
+        if (!partner) return;
+        partner.group = seat.group;
+      }
+      seat.group = group;
+      unreadyAll(room);
+    });
+
+    // Losowanie dla wszystkich naraz; potem każdy może jeszcze zmienić swój wybór
+    onHost("room:shuffle-groups", (room) => {
+      if (!room.settings.teamPlay) return;
+      const numbers = shuffled(room.seats.map((_, i) => groupFor(i)));
+      room.seats.forEach((seat, i) => (seat.group = numbers[i]));
+      unreadyAll(room);
+    });
+    // teams: nazwy wszystkich drużyn wynalazców (serwer ich nie zna)
+    onHost("room:shuffle-teams", (room, { teams }) => {
+      if (!Array.isArray(teams)) return;
+      const names = [...new Set(teams.slice(0, MAX_TEAMS).map((team) => toText(team, 40)))].filter(Boolean);
+      if (names.length < room.seats.length) return;
+      const drawn = shuffled(names);
+      room.seats.forEach((seat, i) => (seat.team = drawn[i]));
+      unreadyAll(room);
+    });
+
     onLobby("room:ready", (room, { ready }) => {
       const seat = seatOf(player);
       if (seat) seat.ready = Boolean(ready);
@@ -617,8 +704,8 @@ export function attachRooms(io) {
       const seat = room.seats[data.seat];
       if (!seat || !player.playing || room.log.length >= MAX_LOG) return;
       const own = seat.playerId === player.id;
-      // za gracza, który nic nie robi, prowadzący może tylko zamknąć czas i wybrać nagrodę
-      const forBot = seat.kind === "bot" || seat.bot || ["timeup", "pick", "lastDone", "lastEnd"].includes(data.type);
+      // za gracza, który nic nie robi, prowadzący może tylko zamknąć czas (także ulepszeń i żetonów po erze) i wybrać nagrodę
+      const forBot = seat.kind === "bot" || seat.bot || ["timeup", "pick", "lastDone", "lastEnd", "growth", "help"].includes(data.type);
       if (!own && !(forBot && driverOf(room) === player.id)) return;
       const action = { type: data.type, seat: data.seat };
       for (const key of ACTION_FIELDS) if (data[key] !== undefined) action[key] = data[key];

@@ -291,7 +291,7 @@
 
 .emote-layer {
   position: fixed;
-  z-index: 920;
+  z-index: 45; /* pod otwartymi oknami (50 i wyżej) */
   inset: 0;
   overflow: hidden;
   pointer-events: none;

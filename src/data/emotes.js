@@ -2,6 +2,7 @@ import angry from "../assets/emotes/angry.png";
 import cry from "../assets/emotes/cry.png";
 import laugh from "../assets/emotes/laugh.png";
 import like from "../assets/emotes/like.png";
+import { isShortcut } from "../utilities/shortcut";
 import { t } from "../i18n";
 
 // Emotki w kolejności pól na kole: góra, prawo, dół, lewo
@@ -14,12 +15,6 @@ export const EMOTES = [
 
 export const emoteOf = (id) => EMOTES.find((emote) => emote.id === id);
 
-// Skrót klawiszowy koła; kod klawisza, więc działa przy każdym układzie klawiatury
+// Skrót klawiszowy koła
 const EMOTE_KEY = "KeyE";
-export const isEmoteKey = (event) =>
-  event.code === EMOTE_KEY &&
-  !event.repeat &&
-  !event.ctrlKey &&
-  !event.altKey &&
-  !event.metaKey &&
-  !event.target.closest?.("input, textarea, select");
+export const isEmoteKey = (event) => isShortcut(event, EMOTE_KEY);

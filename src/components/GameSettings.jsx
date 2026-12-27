@@ -1,5 +1,6 @@
+import { useId } from "react";
 import { Choice } from "./MenuControls";
-import { eraLabel } from "./gameLogic";
+import { TEAM_NUMBERS, TEAM_SEATS, eraLabel, teamLabel } from "./gameLogic";
 import { BOT_LEVELS } from "./botLogic";
 import { ERAS, PLAYABLE_ERAS } from "../data/inventions";
 import { TEAMS, TEAM_LABELS } from "../data/teams";
@@ -16,12 +17,12 @@ const PLAYER_COUNTS = Array.from({ length: TEAMS.length - MIN_PLAYERS + 1 }, (_,
   label: String(MIN_PLAYERS + i),
 }));
 
-// Ilu graczy przy stole. min: mniej się nie da, bo tylu już siedzi
-export function PlayerCount({ value, min = MIN_PLAYERS, onChange }) {
+// Ilu graczy przy stole. min: mniej się nie da, bo tylu już siedzi; only: tylko tylu może grać
+export function PlayerCount({ value, min = MIN_PLAYERS, only = null, onChange }) {
   return (
     <Choice
       label={t("Liczba graczy")}
-      options={PLAYER_COUNTS.map((option) => ({ ...option, disabled: option.value < min }))}
+      options={PLAYER_COUNTS.map((option) => ({ ...option, disabled: option.value < min || (only !== null && option.value !== only) }))}
       value={value}
       onChange={onChange}
     />
@@ -83,59 +84,122 @@ export function TeamPicker({ team, label, taken = [], disabled = false, onChange
   );
 }
 
-// rules: jak DEFAULT_RULES w LocalGameSetup, onChange({ …zmienione }); seats: [{ label, enlightened }];
-// children: miejsca graczy (.setup__seat); locked: widać, ale nie można zmieniać
+// Tryb drużynowy: numer drużyny gracza na danym miejscu albo null (jeszcze nie wybrał)
+// full: numery drużyn, w których nie ma już miejsca
+export function GroupPicker({ group, label, full = [], disabled = false, onChange }) {
+  return (
+    <select
+      className="setup__group"
+      aria-label={`${t("Numer drużyny")}: ${label}`}
+      title={group === null ? t("Bez drużyny: przydzieli się sama przed startem") : teamLabel(group)}
+      value={group ?? ""}
+      disabled={disabled}
+      onChange={({ target }) => onChange(target.value === "" ? null : Number(target.value))}
+    >
+      <option value="">–</option>
+      {TEAM_NUMBERS.map((number) => (
+        <option value={number} disabled={number !== group && full.includes(number)} key={number}>
+          {number}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+// Losowanie dla wszystkich graczy pod listą miejsc. teamPlay: jest też losowanie drużyn 2 na 2
+function ShuffleButtons({ teamPlay, onGroups, onTeams }) {
+  return (
+    <div className="setup__shuffle">
+      {teamPlay && (
+        <button type="button" onClick={onGroups}>
+          {t("Wylosuj drużyny")}
+        </button>
+      )}
+      <button type="button" onClick={onTeams}>
+        {t("Wylosuj wynalazców")}
+      </button>
+    </div>
+  );
+}
+
+// Pytajnik przy opcji: po najechaniu (albo kliknięciu) krótkie wyjaśnienie
+function Hint({ label, children }) {
+  const id = useId();
+  return (
+    <button type="button" className="setup__hint" aria-label={t("Co to jest: {name}", { name: label })} aria-describedby={id}>
+      ?
+      <span className="setup__tip" role="tooltip" id={id}>
+        {children}
+      </span>
+    </button>
+  );
+}
+
+// rules: jak DEFAULT_RULES w LocalGameSetup, onChange({ …zmienione });
+// children: miejsca graczy (.setup__seat); locked: widać, ale nie można zmieniać.
+// onShuffleGroups, onShuffleTeams: losowanie numerów drużyn i wynalazców dla wszystkich.
+// Od lewej według ważności: drużyny, liczba graczy i czas, na końcu boty i ery.
 export default function GameSettings({
-  count, minCount, rules, seats, hasBots, locked = false,
-  onCount, onChange, onEnlightened, children,
+  count, minCount, rules, hasBots, locked = false, onCount, onChange,
+  onShuffleGroups, onShuffleTeams, children,
 }) {
-  const { eras, botLevel, timed, turnTime, headStart, questCounts } = rules;
+  const { eras, botLevel, timed, turnTime, quick = false, teamPlay = false, crafting = false } = rules;
+  const modes = [
+    {
+      key: "quick",
+      on: quick,
+      label: t("Szybka gra"),
+      about: t("Na stole leży o jeden wynalazek więcej, niż jest graczy. Po każdej erze ulepszasz dwie statystyki. Zadania dają połowę punktów, a sekwencji możesz mieć kilka."),
+    },
+    {
+      key: "teamPlay",
+      on: teamPlay,
+      label: t("Tryb drużynowy"),
+      about: t("Dwie drużyny po dwie osoby grają na zmianę, a ich punkty się sumują. Żetony i patenty możesz wysyłać gołębiem do gracza ze swojej drużyny. Po każdej erze przegrywająca drużyna dostaje żetony."),
+      // piąty gracz nie miałby drużyny
+      disabled: minCount > TEAM_SEATS,
+    },
+  ];
+  const experiments = [
+    {
+      key: "crafting",
+      on: crafting,
+      label: t("Kuźnia ulepszeń"),
+      about: t("Z dwóch ulepszeń możesz wykuć jedno o sumie ich wartości, najwyżej 5, i dostać za nie tyle samo punktów. Kuźnię otwiera kowadło w rogu Twojego panelu albo klawisz C."),
+    },
+  ];
+  const checkboxes = (list) =>
+    list.map(({ key, on, label, about, disabled = false }) => (
+      <div className="setup__mode" key={key}>
+        <label className="setup__era" inert={locked}>
+          <input type="checkbox" checked={on} disabled={disabled} onChange={() => onChange({ [key]: !on })} />
+          {label}
+        </label>
+        <Hint label={label}>{about}</Hint>
+      </div>
+    ));
   const toggleEra = (era) =>
     onChange({ eras: PLAYABLE_ERAS.filter((entry) => eras.includes(entry) !== (entry === era)) });
 
   return (
-    <div className={`setup ${locked ? "setup--locked" : ""}`}>
-      <div className="setup__column" inert={locked}>
-        <PlayerCount value={count} min={minCount} onChange={onCount} />
-        {/* bez botów przygasa, ale zostaje na miejscu, żeby panel nie skakał */}
-        <div className="setup__bot-level" inert={!hasBots}>
-          <Choice
-            label={t("Poziom botów")}
-            options={BOT_LEVELS}
-            value={botLevel}
-            onChange={(value) => onChange({ botLevel: value })}
+    <div className={`setup ${locked ? "setup--locked" : ""} ${teamPlay ? "setup--groups" : ""}`}>
+      <fieldset className="setup__teams">
+        <legend>{teamPlay ? t("Gracze i drużyny") : t("Drużyny")}</legend>
+        {children}
+        {!locked && <ShuffleButtons teamPlay={teamPlay} onGroups={onShuffleGroups} onTeams={onShuffleTeams} />}
+      </fieldset>
+
+      {/* locked wyłącza same opcje: pytajniki działają dla wszystkich */}
+      <div className="setup__column">
+        <div inert={locked}>
+          <PlayerCount
+            value={count}
+            min={minCount}
+            only={teamPlay ? TEAM_SEATS : null}
+            onChange={onCount}
           />
         </div>
-
-        <fieldset className="setup__eras">
-          <legend className="main-menu__setting-label">{t("Ery w rozgrywce")}</legend>
-          {ERAS.map((era) => {
-            const playable = PLAYABLE_ERAS.includes(era);
-            return (
-              <label className="setup__era" key={era}>
-                <input
-                  type="checkbox"
-                  checked={eras.includes(era)}
-                  disabled={!playable}
-                  onChange={() => toggleEra(era)}
-                />
-                {eraLabel(era)}
-                {!playable && <small>{t("wkrótce")}</small>}
-              </label>
-            );
-          })}
-        </fieldset>
-      </div>
-
-      <div className="setup__column">
-        <fieldset className="setup__teams">
-          <legend className="main-menu__setting-label">{t("Drużyny")}</legend>
-          {children}
-        </fieldset>
-      </div>
-
-      <div className="setup__column" inert={locked}>
-        <fieldset className="setup__time">
+        <fieldset className="setup__time" inert={locked}>
           <legend className="main-menu__setting-label">{t("Czas na turę")}</legend>
           <label className="setup__era">
             <input type="checkbox" checked={timed} onChange={() => onChange({ timed: !timed })} />
@@ -156,48 +220,44 @@ export default function GameSettings({
             />
           </div>
         </fieldset>
+        <fieldset className="setup__modes">
+          <legend className="main-menu__setting-label">{t("Tryb gry")}</legend>
+          {checkboxes(modes)}
+        </fieldset>
+        <fieldset className="setup__modes">
+          <legend className="main-menu__setting-label">{t("Funkcje eksperymentalne")}</legend>
+          {checkboxes(experiments)}
+        </fieldset>
+      </div>
 
-        <fieldset className="setup__head-start">
-          <legend className="main-menu__setting-label">{t("Oświecenie")}</legend>
-          <label className="setup__era">
-            <input
-              type="checkbox"
-              checked={headStart}
-              onChange={() => onChange({ headStart: !headStart })}
-            />
-            {t("Start z oświeconymi wynalazcami")}
-          </label>
-          {/* wyłączone przygasa, ale zostaje na miejscu, żeby panel nie skakał */}
-          <div className="setup__head-start-options" inert={!headStart}>
-            <label className="setup__era">
-              <input
-                type="checkbox"
-                checked={questCounts}
-                onChange={() => onChange({ questCounts: !questCounts })}
-              />
-              {t("Licz za to punkty")}
-            </label>
-            <p className="setup__hint" id="setup-enlightened">
-              {t("Kto tak zaczyna:")}
-            </p>
-            <div role="group" aria-labelledby="setup-enlightened">
-              {/* zawsze pięć wierszy, wolne miejsca są niewidoczne: panel nie skacze */}
-              {TEAMS.map((_, seat) => (
-                <label
-                  className="setup__era"
-                  key={seat}
-                  style={{ visibility: seat < count ? "visible" : "hidden" }}
-                >
-                  <input
-                    type="checkbox"
-                    checked={seats[seat]?.enlightened ?? true}
-                    onChange={() => onEnlightened(seat)}
-                  />
-                  <span className="setup__name">{seats[seat]?.label}</span>
-                </label>
-              ))}
-            </div>
-          </div>
+      <div className="setup__column">
+        {/* bez botów przygasa, ale zostaje na miejscu, żeby panel nie skakał */}
+        <div className="setup__bot-level" inert={locked || !hasBots}>
+          <Choice
+            label={t("Poziom botów")}
+            options={BOT_LEVELS}
+            value={botLevel}
+            onChange={(value) => onChange({ botLevel: value })}
+          />
+        </div>
+
+        <fieldset className="setup__eras" inert={locked}>
+          <legend className="main-menu__setting-label">{t("Ery w rozgrywce")}</legend>
+          {ERAS.map((era) => {
+            const playable = PLAYABLE_ERAS.includes(era);
+            return (
+              <label className="setup__era" key={era}>
+                <input
+                  type="checkbox"
+                  checked={eras.includes(era)}
+                  disabled={!playable}
+                  onChange={() => toggleEra(era)}
+                />
+                {eraLabel(era)}
+                {!playable && <small>{t("wkrótce")}</small>}
+              </label>
+            );
+          })}
         </fieldset>
       </div>
     </div>

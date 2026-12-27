@@ -65,6 +65,12 @@
   text-overflow: ellipsis;
 }
 
+.turn-notice__help {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+}
+
 .turn-notice__arrow {
   color: var(--text-muted);
 }

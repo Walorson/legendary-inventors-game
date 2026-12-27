@@ -33,6 +33,11 @@
   --ring: #d8341f;
 }
 
+/* ostatnie sekundy mojej tury: wyraźny */
+.pocket-watch.pocket-watch--urgent {
+  opacity: 1;
+}
+
 .pocket-watch__picture {
   flex: 1;
   width: 100%;
@@ -71,8 +76,29 @@
   dominant-baseline: central;
 }
 
-.pocket-watch--low .pocket-watch__digits:first-of-type {
+.pocket-watch--low .pocket-watch__turn .pocket-watch__digits {
   fill: #a51f0d;
+}
+
+/* połówki stoją na wspólnej podstawie; --urgency (0–1) rośnie co sekundę */
+.pocket-watch__turn,
+.pocket-watch__match,
+.pocket-watch__hinge {
+  transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.pocket-watch__turn {
+  transform: scale(calc(1 + 0.26 * var(--urgency)));
+  transform-origin: 4px 147px;
+}
+
+.pocket-watch__match {
+  transform: scale(calc(1 - 0.32 * var(--urgency)));
+  transform-origin: 287px 147px;
+}
+
+.pocket-watch__hinge {
+  transform: translateX(calc(32px * var(--urgency)));
 }
 
 /* podpisy pod tarczami; cyfry są na tarczach, tu tylko dla czytników */
@@ -129,7 +155,12 @@
   border: 1px solid var(--player);
   border-radius: 99px;
   translate: -50% 0;
+  scale: calc(1 + 0.3 * var(--urgency, 0));
+  transform-origin: 50% 0;
+  width: max-content;
+  max-width: calc(100vw - 24px);
   pointer-events: none;
+  transition: scale 0.3s ease-out;
 }
 
 .turn-countdown strong {

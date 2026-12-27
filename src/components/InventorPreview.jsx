@@ -77,14 +77,8 @@ export default function InventorPreview({ inventor, player, onClose }) {
                 : t("Podnieś każdą wskazówkę do kolorowego pola. Ulepszenia idą po kolei: 1, 2, 3, 4.")}
             </span>
             <span className="inventor-preview__reward">
-              {inventor.questReward === 0 ? (
-                t("Oświecony od początku gry, bez punktów")
-              ) : (
-                <>
-                  {enlightened ? t("Zdobyta nagroda:") : t("Nagroda:")}
-                  <PointsToken points={inventor.questReward} />
-                </>
-              )}
+              {enlightened ? t("Zdobyta nagroda:") : t("Nagroda:")}
+              <PointsToken points={inventor.questReward} />
             </span>
           </p>
 

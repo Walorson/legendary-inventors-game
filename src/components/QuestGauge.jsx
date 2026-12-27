@@ -20,23 +20,18 @@ const arc = (from, to, radius) =>
 const HALF_STEP = SWEEP / MAX / 2;
 const LEVELS = Array.from({ length: MAX + 1 }, (_, i) => i);
 
-export default function QuestGauge({ name, icon, value, goal }) {
-  const needed = goal > 0;
-  const done = needed && value >= goal;
-  let state = t("nie jest w zadaniu");
-  if (needed) state = done ? t("spełnione, ma {value} z {goal}", { value, goal }) : t("ma {value} z {goal}", { value, goal });
+const gaugeClass = (value, goal) => {
+  if (goal === 0) return "quest-gauge quest-gauge--idle";
+  return `quest-gauge ${value >= goal ? "quest-gauge--done" : ""}`;
+};
 
+// Sam zegar z tabliczką, bez podpisu: leży też na przyciskach ulepszeń (GrowthDialog).
+// label: opis dla czytnika ekranu, bez niego zegar jest tylko ozdobą
+function Gauge({ icon, value, goal, label }) {
+  const needed = goal > 0;
   return (
-    <li
-      className={[
-        "quest-gauge",
-        !needed && "quest-gauge--idle",
-        done && "quest-gauge--done",
-      ]
-        .filter(Boolean)
-        .join(" ")}
-    >
-      <svg viewBox="0 0 100 100" role="img" aria-label={`${name}: ${state}`}>
+    <>
+      <svg viewBox="0 0 100 100" role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : "true"}>
         <circle className="quest-gauge__rim" cx="50" cy="50" r="47" />
         <circle className="quest-gauge__face" cx="50" cy="50" r="41" />
         <path className="quest-gauge__scale" d={arc(-SWEEP / 2, SWEEP / 2, 34)} />
@@ -63,10 +58,36 @@ export default function QuestGauge({ name, icon, value, goal }) {
         <circle className="quest-gauge__hub" cx="50" cy="50" r="5" />
         <image href={quality(icon)} x="39" y="67" width="22" height="22" />
       </svg>
+    </>
+  );
+}
+
+const Plate = ({ children }) => (
+  <span className="quest-gauge__plate" aria-hidden="true">
+    {children}
+  </span>
+);
+
+export default function QuestGauge({ name, icon, value, goal }) {
+  let state = t("nie jest w zadaniu");
+  if (goal > 0) {
+    state = value >= goal ? t("spełnione, ma {value} z {goal}", { value, goal }) : t("ma {value} z {goal}", { value, goal });
+  }
+  return (
+    <li className={gaugeClass(value, goal)}>
+      <Gauge icon={icon} value={value} goal={goal} label={`${name}: ${state}`} />
       <span className="quest-gauge__name">{name}</span>
-      <span className="quest-gauge__plate" aria-hidden="true">
-        {needed ? `${value} / ${goal}` : "–"}
-      </span>
+      <Plate>{goal > 0 ? `${value} / ${goal}` : "–"}</Plate>
     </li>
+  );
+}
+
+// Zegar na przycisku: wartość widać zawsze, także gdy zadanie tej umiejętności nie wymaga
+export function StatGauge({ icon, value, goal }) {
+  return (
+    <span className={gaugeClass(value, goal)}>
+      <Gauge icon={icon} value={value} goal={goal} />
+      <Plate>{goal > 0 ? `${value} / ${goal}` : value}</Plate>
+    </span>
   );
 }

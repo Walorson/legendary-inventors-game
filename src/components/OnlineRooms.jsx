@@ -157,6 +157,13 @@ export default function RoomList({ rooms, connected, busy, penaltyUntil, kicked,
     return room.taken >= room.size ? t("pełny") : "";
   };
 
+  // Włączone tryby: serwer podaje je w stałej kolejności
+  const modeNames = {
+    teamPlay: t("Drużynowy"),
+    quick: t("Szybka gra"),
+    crafting: t("Kuźnia"),
+  };
+
   let empty = null;
   if (!connected) empty = t("Łączę z serwerem gry… Gdy dawno nikt nie grał, serwer budzi się do minuty.");
   else if (rooms?.length === 0) empty = t("Nie ma jeszcze żadnego pokoju. Załóż pierwszy!");
@@ -198,6 +205,15 @@ export default function RoomList({ rooms, connected, busy, penaltyUntil, kicked,
                   >
                     <span className="rooms__name">{room.name}</span>
                     <span className="rooms__host">{room.host}</span>
+                    {room.modes?.length > 0 && (
+                      <span className="rooms__modes">
+                        {room.modes.map((mode) => (
+                          <span className="rooms__mode" key={mode}>
+                            {modeNames[mode]}
+                          </span>
+                        ))}
+                      </span>
+                    )}
                     <span className="rooms__state">{stateOf(room)}</span>
                     {room.locked && (
                       <svg className="rooms__lock" viewBox="0 0 24 24" role="img" aria-label={t("Pokój z hasłem")}>

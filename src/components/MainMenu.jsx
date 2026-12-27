@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import "./MainMenu.css";
 
 import background from "../assets/menu/menu-background.jpg";
@@ -15,6 +15,8 @@ import PenaltyBar from "./PenaltyBar";
 import ReturnToGame from "./ReturnToGame";
 import { connect, connectIfPlaying, disconnect, useOnline } from "../net/connection";
 import Biographies from "./Biographies";
+import Changelog from "./Changelog";
+import { VERSION } from "../version";
 import { MenuButton } from "./MenuControls";
 import { isTutorialDone } from "../tutorialProgress";
 import { t } from "../i18n";
@@ -347,7 +349,7 @@ function Title({ text }) {
 
 // startView: widok na początek ("online" po powrocie z gry sieciowej)
 export default function MainMenu({ startView = "main", onPlay }) {
-  // "main" | "create" | "local" | "online" | "bios" | "options" | "authors"
+  // "main" | "create" | "local" | "online" | "bios" | "options" | "changes" | "authors"
   const [view, setView] = useState(startView);
   // gra sieciowa: lista pokoi, panel hostowania albo pokój, w którym jestem
   const connection = useOnline();
@@ -377,7 +379,7 @@ export default function MainMenu({ startView = "main", onPlay }) {
   const setup = localSetup ?? (connection.game && { network: connection.game });
   const isLeaving = setup !== null;
   // widoki na cały ekran, zamiast tytułu i panelu
-  const isFullScreen = view === "bios" || view === "options";
+  const isFullScreen = ["bios", "options", "changes"].includes(view);
   const settings = useSettings();
 
   const glitch = useGlitch(glitchEnabled && !isLeaving);
@@ -391,6 +393,7 @@ export default function MainMenu({ startView = "main", onPlay }) {
     return () => clearTimeout(timer);
   }, [isLeaving]);
 
+  const backToMain = useCallback(() => setView("main"), []);
   const changeGlitch = (enabled) => {
     setGlitchEnabled(enabled);
     saveSetting(STORAGE.glitch, enabled);
@@ -428,9 +431,12 @@ export default function MainMenu({ startView = "main", onPlay }) {
       <Noise still={settings.graphics === "low"} />
       <div className="main-menu__tv" aria-hidden="true" />
       <CameraOverlay glitch={glitch} />
+      <span className="main-menu__version">release {VERSION}</span>
 
       {/* życiorysy i opcje zajmują cały ekran zamiast tytułu i panelu */}
       {view === "bios" && <Biographies onBack={() => setView("main")} />}
+
+      {view === "changes" && <Changelog onBack={backToMain} />}
 
       {view === "options" && (
         <OptionsScreen
@@ -472,6 +478,11 @@ export default function MainMenu({ startView = "main", onPlay }) {
               </MenuButton>
               <MenuButton onClick={() => setView("bios")}>{t("Życiorysy")}</MenuButton>
               <MenuButton onClick={() => setView("options")}>{t("Opcje")}</MenuButton>
+              <MenuButton onClick={() => setView("changes")}>
+                <span className="main-menu__release">
+                  {t("Zmiany: Release {version}", { version: VERSION })}
+                </span>
+              </MenuButton>
               <MenuButton onClick={() => setView("authors")}>{t("Autorzy")}</MenuButton>
             </nav>
           )}

@@ -1,7 +1,7 @@
 /* Zasady gry: zwykłe funkcje bez Reacta.
    Biorą dane i zwracają nowe dane, niczego nie zmieniają w miejscu. */
 
-import { findSequence, sequencePoints } from "./sequences";
+import { findFlexSequences, findSequence, sequencePoints } from "./sequences";
 import { inventionName, inventorName, t } from "../i18n";
 import { random, uniqueId } from "../utilities/random";
 
@@ -42,14 +42,13 @@ export const toStatArray = (stats) => STAT_KEYS.map((key) => stats[key] ?? 0);
 export const toStatObject = (values) =>
   Object.fromEntries(STAT_KEYS.map((key, i) => [key, values[i] ?? 0]));
 
+// W szybkiej grze zadania są warte połowę: 3, 6 i 9 zamiast 6, 12 i 18
+const QUICK_QUESTS = 0.5;
+
 // Wynalazcy gracza na podstawie wylosowanego zespołu.
-// enlightened: zaczynają już oświeceni, ze statystykami podniesionymi do zadania,
-// questCounts: czy za to Oświecenie są punkty
-export const createInventors = (team, playerId, { enlightened = false, questCounts = true } = {}) =>
+export const createInventors = (team, playerId, quick = false) =>
   team.inventors.map((inventor, i) => {
-    const base = toStatArray(inventor.stats);
-    const quest = toStatArray(inventor.quest);
-    const stats = enlightened ? base.map((value, k) => Math.max(value, quest[k])) : base;
+    const stats = toStatArray(inventor.stats);
     return {
       id: `${playerId}-${i + 1}`,
       name: inventor.name,
@@ -58,8 +57,8 @@ export const createInventors = (team, playerId, { enlightened = false, questCoun
       // aktualne statystyki (z ulepszeniami); modelu nie zmieniamy, bo ten sam zespół
       // może trafić do dwóch graczy
       stats,
-      upgrades: stats.map((value, k) => value - base[k]), // ile razy ulepszono każdą statystykę
-      questReward: enlightened && !questCounts ? 0 : inventor.questReward,
+      upgrades: stats.map(() => 0), // ile razy ulepszono każdą statystykę
+      questReward: inventor.questReward * (quick ? QUICK_QUESTS : 1),
       asleep: false,
     };
   });
@@ -72,6 +71,147 @@ export const getQuest = (inventor) => toStatArray(inventor.model.quest);
 // Zadanie wykonane: wynalazca doznał Oświecenia
 export const isEnlightened = (inventor) =>
   getQuest(inventor).every((goal, i) => inventor.stats[i] >= goal);
+
+/* ---------- Tryb drużynowy ---------- */
+
+// group: numer drużyny gracza (1 albo 2), null = każdy gra dla siebie.
+// Drużyny są zawsze równe, więc graczy jest dokładnie czterech
+export const TEAM_NUMBERS = [1, 2];
+export const TEAM_SEATS = 4;
+export const isMate = (player, other) =>
+  player.group !== null && player.group === other.group && player.id !== other.id;
+
+// Gracz na miejscu `seat` przechodzi do drużyny `group` (null = na razie bez drużyny). W pełnej
+// drużynie zamienia się miejscem z kimś z niej, najchętniej z botem (bots[i]). Zwraca nowe numery
+export function swapGroups(groups, seat, group, bots) {
+  if (groups[seat] === group) return groups;
+  const others = groups.flatMap((entry, i) => (entry === group ? [i] : []));
+  const isFull = group !== null && others.length >= TEAM_SEATS / 2;
+  const partner = isFull ? (others.findLast((i) => bots[i]) ?? others.at(-1)) : null;
+  return groups.map((entry, i) => {
+    if (i === seat) return group;
+    return i === partner ? groups[seat] : entry;
+  });
+}
+
+// Przed startem gracze bez drużyny zajmują wolne miejsca. To samo robi serwer (server/rooms.js)
+export function fillGroups(groups) {
+  const filled = [...groups];
+  filled.forEach((group, i) => {
+    if (group !== null) return;
+    filled[i] = TEAM_NUMBERS.find((number) => filled.filter((entry) => entry === number).length < TEAM_SEATS / 2);
+  });
+  return filled;
+}
+
+// Kolejność miejsc, w której drużyny grają na zmianę; zaczyna drużyna pierwszego miejsca.
+// To samo robi serwer przed startem gry sieciowej (server/rooms.js)
+export function alternateSeats(groups) {
+  const seats = groups.map((_, i) => i);
+  const first = seats.filter((i) => groups[i] === groups[0]);
+  const second = seats.filter((i) => groups[i] !== groups[0]);
+  return first.flatMap((seat, i) => (second[i] === undefined ? [seat] : [seat, second[i]]));
+}
+
+export const teamLabel = (number) => t("Drużyna {number}", { number });
+
+export const teamPoints = (players, group) =>
+  total(players.filter((player) => player.group === group).map((player) => getPoints(player).total));
+
+// Ile żetonów gracz może wysłać w jednej erze; patenty bez limitu
+export const GIFTS_PER_ERA = 2;
+export const giftsLeft = (player, era) => Math.max(0, GIFTS_PER_ERA - (player.gifts[era] ?? 0));
+
+// Poczta gołębia: żeton (itemId) albo patent (inventionId) przechodzi do gracza z drużyny
+// era: do limitu której ery liczy się wysłany żeton
+export function sendGift(players, fromId, toId, { itemId, inventionId, era }) {
+  const from = players.find((player) => player.id === fromId);
+  const items = from.equipment.filter((item) => item.id === itemId);
+  const patents = from.inventions.filter((invention) => invention.id === inventionId);
+  return players.map((player) => {
+    if (player.id === fromId) {
+      return {
+        ...player,
+        equipment: player.equipment.filter((item) => !items.includes(item)),
+        inventions: player.inventions.filter((invention) => !patents.includes(invention)),
+        gifts: { ...player.gifts, [era]: (player.gifts[era] ?? 0) + items.length },
+      };
+    }
+    if (player.id !== toId) return player;
+    return {
+      ...player,
+      equipment: [...player.equipment, ...items],
+      inventions: [...player.inventions, ...patents],
+    };
+  });
+}
+
+/* ---------- Pomoc dla przegrywających ---------- */
+
+// Po każdej erze oprócz ostatniej ostatni gracz (zwykła gra) wybiera z HELP_TYPES dwa różne
+// żetony, a w trybie drużynowym każdy z przegrywającej drużyny dostaje jeden losowy.
+// Szybka gra bez drużyn tego nie ma.
+export const HELP_CHOICE = 2;
+export const HELP_TYPES = ["upgrade-2", "upgrade-3", "upgrade-4", "coffee", "any-points", "chain"];
+
+// Wybrane rodzaje żetonów; niemożliwe i powtórzone numery odpadają
+export const getHelpTypes = (picks) =>
+  [...new Set(Array.isArray(picks) ? picks : [])]
+    .filter((index) => Number.isInteger(index) && index in HELP_TYPES)
+    .slice(0, HELP_CHOICE)
+    .map((index) => HELP_TYPES[index]);
+
+// Kto dostaje żetony: { ids: gracze, group: numer drużyny albo null }.
+// Przy remisie na końcu dostają wszyscy ostatni, a gdy remisują wszyscy, nikt (null)
+export function getHelp(players, quick) {
+  const teamPlay = players[0].group !== null;
+  if (quick && !teamPlay) return null;
+  const scores = players.map((player) =>
+    teamPlay ? teamPoints(players, player.group) : getPoints(player).total
+  );
+  const lowest = Math.min(...scores);
+  if (scores.every((score) => score === lowest)) return null;
+  const last = players.filter((_, i) => scores[i] === lowest);
+  return {
+    ids: last.map(({ id }) => id),
+    group: teamPlay ? last[0].group : null,
+  };
+}
+
+// gifts: [{ playerId, items }]
+export const giveItems = (players, gifts) =>
+  players.map((player) => {
+    const items = gifts.find(({ playerId }) => playerId === player.id)?.items;
+    return items ? { ...player, equipment: [...player.equipment, ...items] } : player;
+  });
+
+/* ---------- Szybka gra ---------- */
+
+// Po każdej erze gracz podnosi o 1 tyle różnych statystyk swoich wynalazców
+export const GROWTH_POINTS = 2;
+const MAX_STAT = 4;
+
+export const canGrow = (inventor, statIndex) => inventor.stats[statIndex] < MAX_STAT;
+
+// Ile ulepszeń gracz może teraz zrobić (mniej, gdy prawie wszystko jest już na maksimum)
+export const growthLimit = (player) =>
+  Math.min(
+    GROWTH_POINTS,
+    total(player.inventors.map(({ stats }) => stats.filter((value) => value < MAX_STAT).length))
+  );
+
+// picks: [[numer wynalazcy, numer statystyki]]; niemożliwe i powtórzone odpadają
+export function growInventors(players, playerId, picks) {
+  const seen = new Set();
+  return (Array.isArray(picks) ? picks : []).slice(0, GROWTH_POINTS).reduce((current, pick) => {
+    const [index, statIndex] = Array.isArray(pick) ? pick : [];
+    const inventor = current.find((player) => player.id === playerId)?.inventors[index];
+    const key = `${index}-${statIndex}`;
+    if (!inventor || !(statIndex in STAT_KEYS) || seen.has(key) || !canGrow(inventor, statIndex)) return current;
+    seen.add(key);
+    return upgradeInventor(current, playerId, inventor.id, statIndex);
+  }, players);
+}
 
 /* ---------- Punkty zwycięstwa ---------- */
 
@@ -92,22 +232,31 @@ const activeChains = (player) =>
 
 export const getCardNumbers = (player) => player.inventions.map(({ category }) => category);
 
-// Jedyna sekwencja gracza: [{ number, chain }], pusta, gdy jej nie ma
-export const getSequence = (player) =>
-  findSequence(getCardNumbers(player), activeChains(player).length);
-
-// Co uzupełnia dany łańcuch: { number, steps } albo null.
-// Pierwszy łańcuch w ekwipunku zajmuje najniższą lukę, następny kolejną
-export function getChainFill(player, itemId) {
-  const steps = getSequence(player);
-  const gaps = steps.filter((step) => step.chain);
-  const gap = gaps[activeChains(player).findIndex((item) => item.id === itemId)];
-  return gap ? { number: gap.number, steps } : null;
+// Sekwencje gracza, każda to [{ number, chain }]: najwyżej jedna, a w szybkiej grze
+// (player.flexSequences) może ich być kilka
+export function getSequences(player) {
+  const numbers = getCardNumbers(player);
+  const chains = activeChains(player).length;
+  if (player.flexSequences) return findFlexSequences(numbers, chains);
+  const steps = findSequence(numbers, chains);
+  return steps.length > 0 ? [steps] : [];
 }
 
-// Za co gracz ma punkty, od najcenniejszych: karty wynalazków, ich sekwencja, żetony i zadania.
+// Co uzupełnia dany łańcuch: { number, steps, points } albo null.
+// Pierwszy łańcuch w ekwipunku zajmuje najniższą lukę, następny kolejną
+export function getChainFill(player, itemId) {
+  const fills = getSequences(player).flatMap((steps) =>
+    steps
+      .filter(({ chain }) => chain)
+      .map(({ number }) => ({ number, steps, points: sequencePoints(steps, player.flexSequences) }))
+  );
+  return fills[activeChains(player).findIndex((item) => item.id === itemId)] ?? null;
+}
+
+// Za co gracz ma punkty, od najcenniejszych: karty wynalazków, sekwencje, żetony, zadania
+// i żetony wykute w kuźni.
 // Liczone z tego, co gracz ma, więc puli nie trzeba osobno zapisywać.
-//   [{ id, type: "invention" | "sequence" | "token" | "quest", name, points, era?, steps?, item? }]
+//   [{ id, type: "invention" | "sequence" | "token" | "quest" | "forge", name, points, era?, steps?, item? }]
 export function getPointSources(player) {
   const inventions = player.inventions.map((invention) => ({
     id: `invention-${invention.id}`,
@@ -133,15 +282,20 @@ export function getPointSources(player) {
       item,
       points: getItemPoints(item),
     }));
-  const steps = getSequence(player);
-  const sequence = {
-    id: "sequence",
+  const sequences = getSequences(player).map((steps) => ({
+    id: `sequence-${steps[0].number}`,
     type: "sequence",
     name: t("Sekwencja"),
     steps,
-    points: sequencePoints(steps),
-  };
-  return [...quests, ...(steps.length > 0 ? [sequence] : []), ...inventions, ...tokens].sort((a, b) => b.points - a.points);
+    points: sequencePoints(steps, player.flexSequences),
+  }));
+  const forged = player.forged.length === 0 ? [] : [{
+    id: "forge",
+    type: "forge",
+    name: t("Wykute żetony: {count}", { count: player.forged.length }),
+    points: total(player.forged),
+  }];
+  return [...quests, ...sequences, ...inventions, ...tokens, ...forged].sort((a, b) => b.points - a.points);
 }
 
 export function getPoints(player) {
@@ -152,12 +306,14 @@ export function getPoints(player) {
   const quests = pointsOf("quest");
   const tokens = pointsOf("token");
   const sequence = pointsOf("sequence");
+  const forge = pointsOf("forge");
   return {
     inventions,
     sequence,
     tokens,
     quests,
-    total: inventions + sequence + tokens + quests,
+    forge,
+    total: inventions + sequence + tokens + quests + forge,
   };
 }
 
@@ -241,8 +397,9 @@ export const upgradeInventor = (players, playerId, inventorId, statIndex) =>
     )
   );
 
-// Ile wynalazków leży na stole w każdej erze: przy 2 graczach 6, przy 5 graczach 9
-export const boardSize = (playerCount) => 4 + playerCount;
+// Ile wynalazków leży na stole w każdej erze: przy 2 graczach 6, przy 5 graczach 9,
+// a w szybkiej grze o jeden więcej, niż jest graczy (ostatni wynalazek ery nie powstaje)
+export const boardSize = (playerCount, quick = false) => (quick ? 1 : 4) + playerCount;
 
 export const REWARD_ITEMS = 2;
 
@@ -401,6 +558,21 @@ export function takeAllRewards(round, playerId) {
   return { ...round, picks };
 }
 
+// Wynalazek zrobiła sama jedna drużyna: nagrodę, której nikt nie wybrał, dostaje ten,
+// kto miał największy udział (wybierał jako pierwszy). Zwraca jego id albo null
+export function getTeamBonusId(round, players) {
+  const [first, ...rest] = round.pickOrder.map((id) => players.find((player) => player.id === id));
+  const isTeamWork = rest.length > 0 && rest.every((player) => isMate(first, player));
+  return isTeamWork && round.rewards.length > round.pickOrder.length ? first.id : null;
+}
+
+export function giveTeamBonus(round, players) {
+  const bonusId = getTeamBonusId(round, players);
+  if (bonusId === null) return round;
+  const picks = Object.fromEntries(leftoverRewards(round).map((reward) => [reward.id, bonusId]));
+  return { ...round, picks: { ...round.picks, ...picks } };
+}
+
 export const isRoundFinished = (round) => getCurrentPicker(round) === null;
 
 // Nagrody, których nikt nie wybrał (mniej chętnych niż nagród): trafią do odrzuconych
@@ -464,6 +636,51 @@ export const flipItem = (players, playerId, itemId) =>
 export const spendItem = (players, playerId, itemId) =>
   updateEquipment(players, playerId, (equipment) =>
     equipment.filter((item) => item.id !== itemId)
+  );
+
+/* ---------- Kuźnia (funkcja eksperymentalna) ---------- */
+
+// Z dwóch ulepszeń powstaje jedno o sumie ich wartości, najwyżej 5: 1+1=2, 1+2=3, 2+3=5…
+// Liczy się strona, która leży do góry, więc każdy odwrócony żeton to 1.
+// Wykuty żeton (forged) nie nadaje się już do dalszego kucia.
+export const FORGE_MAX = 5;
+
+const forgeValue = (item) => (item && !item.forged ? getUpgradeValue(item) : null);
+
+// Wartość ulepszenia z tych dwóch żetonów albo null, gdy nic z nich nie będzie
+export function getForgedValue(first, second) {
+  const [a, b] = [forgeValue(first), forgeValue(second)];
+  if (a === null || b === null || first.id === second.id || a + b > FORGE_MAX) return null;
+  return a + b;
+}
+
+// Przepisy możliwe z tego, co gracz ma, od najniższego ulepszenia:
+// [{ id: "1+2", value: 3, items: [żeton, żeton] }]. Jest ich najwyżej sześć
+export function getRecipes(equipment) {
+  const recipes = new Map();
+  equipment.forEach((first, i) =>
+    equipment.slice(i + 1).forEach((second) => {
+      const value = getForgedValue(first, second);
+      if (value === null) return;
+      const items = [first, second].sort((a, b) => getUpgradeValue(a) - getUpgradeValue(b));
+      const id = items.map(getUpgradeValue).join("+");
+      if (!recipes.has(id)) recipes.set(id, { id, value, items });
+    })
+  );
+  return [...recipes.values()].sort((a, b) => a.value - b.value || (a.id < b.id ? -1 : 1));
+}
+
+// Oba żetony znikają, a wykuty trafia na koniec ekwipunku. Za wykucie jest tyle punktów,
+// ile wynosi wartość nowego żetonu; zostają także po jego użyciu (player.forged)
+export const forgeItems = (players, playerId, usedIds, forged) =>
+  players.map((player) =>
+    player.id === playerId
+      ? {
+          ...player,
+          equipment: [...player.equipment.filter((item) => !usedIds.includes(item.id)), forged],
+          forged: [...player.forged, forged.value],
+        }
+      : player
   );
 
 /* ---------- Wyświetlanie ---------- */

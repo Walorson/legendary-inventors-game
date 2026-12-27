@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { MenuButton } from "./MenuControls";
 import MenuDialog from "./MenuDialog";
-import GameSettings, { TeamPicker } from "./GameSettings";
+import GameSettings, { GroupPicker, TeamPicker } from "./GameSettings";
+import { seatStyle } from "../data/playerColors";
 import RoomChat from "./RoomChat";
-import { seatName } from "./gameLogic";
+import { TEAM_NUMBERS, TEAM_SEATS, seatName } from "./gameLogic";
+import { TEAMS } from "../data/teams";
 import { changeRoom, leaveRoom } from "../net/connection";
 import { t } from "../i18n";
 
@@ -33,6 +35,11 @@ export default function OnlineLobby({ room, chat, disabled, onLeave }) {
     return seat.name || seatName(i, bots); // tak samo jak potem w grze
   };
 
+  // Drużynę każdy wybiera sobie sam. Pełna jest ta, w której siedzą już sami gracze
+  const fullGroups = TEAM_NUMBERS.filter(
+    (number) => humans.filter(({ group }) => group === number).length >= TEAM_SEATS / 2
+  );
+
   const statusOf = ({ away, ready }) => {
     if (away) return t("rozłączony");
     return ready ? t("gotowy") : t("czeka");
@@ -50,27 +57,45 @@ export default function OnlineLobby({ room, chat, disabled, onLeave }) {
   return (
     <>
       <section className="main-menu__view">
-        <h2 className="main-menu__heading lobby__heading">
-          <span>{room.name}</span>
-          {!host && <small>{t("Zasady ustala twórca pokoju")}</small>}
-        </h2>
+        <header className="lobby__header">
+          <h2 className="lobby__name">{room.name}</h2>
+          <div className="lobby__info">
+            <p
+              className={`lobby__status ${room.startsAt !== null ? "lobby__status--starting" : ""}`}
+              role="status"
+            >
+              {status}
+            </p>
+            {!host && <small>{t("Zasady ustala twórca pokoju")}</small>}
+          </div>
+        </header>
 
         <GameSettings
           count={seats.length}
           minCount={Math.max(2, humans.length)}
           rules={settings}
-          seats={seats.map((seat, i) => ({ label: seatLabel(seat, i), enlightened: seat.enlightened }))}
           hasBots={seats.some(({ kind }) => kind === "bot")}
           locked={!host}
           onCount={(size) => changeRoom("size", { size })}
           onChange={(patch) => changeRoom("settings", patch)}
-          onEnlightened={(seat) => changeRoom("enlightened", { seat, enlightened: !seats[seat].enlightened })}
+          onShuffleGroups={() => changeRoom("shuffle-groups", {})}
+          onShuffleTeams={() => changeRoom("shuffle-teams", { teams: TEAMS.map(({ name }) => name) })}
         >
           {seats.map((seat, i) => {
             const label = seatLabel(seat, i);
             const mine = i === mySeat;
             return (
-              <div className={`setup__seat lobby__seat ${mine ? "lobby__seat--mine" : ""}`} key={i}>
+              <div
+                className={[
+                  "setup__seat lobby__seat",
+                  mine && "lobby__seat--mine",
+                  host && "lobby__seat--host",
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
+                style={seatStyle(seat.team)}
+                key={i}
+              >
                 <div className="lobby__who">
                   {host && seat.kind !== "human" ? (
                     <button
@@ -91,18 +116,16 @@ export default function OnlineLobby({ room, chat, disabled, onLeave }) {
                       {statusOf(seat)}
                     </span>
                   )}
-                  {host && !mine && seat.kind === "human" && (
-                    <button
-                      type="button"
-                      className="lobby__kick"
-                      aria-label={t("Wyrzuć gracza: {name}", { name: label })}
-                      title={t("Wyrzuć gracza: {name}", { name: label })}
-                      onClick={() => setKicking(seat.id)}
-                    >
-                      ✕
-                    </button>
-                  )}
                 </div>
+                {settings.teamPlay && (
+                  <GroupPicker
+                    group={seat.group}
+                    label={label}
+                    full={fullGroups}
+                    disabled={!mine}
+                    onChange={(group) => changeRoom("group", { seat: i, group })}
+                  />
+                )}
                 <TeamPicker
                   team={seat.team}
                   label={label}
@@ -110,12 +133,20 @@ export default function OnlineLobby({ room, chat, disabled, onLeave }) {
                   disabled={!mine && !(host && seat.kind === "bot")}
                   onChange={(team) => changeRoom("team", { seat: i, team })}
                 />
+                {host && !mine && seat.kind === "human" && (
+                  <button
+                    type="button"
+                    className="lobby__kick"
+                    aria-label={t("Wyrzuć gracza: {name}", { name: label })}
+                    title={t("Wyrzuć gracza: {name}", { name: label })}
+                    onClick={() => setKicking(seat.id)}
+                  >
+                    ✕
+                  </button>
+                )}
               </div>
             );
           })}
-          <p className="lobby__status" role="status">
-            {status}
-          </p>
         </GameSettings>
 
         <div className="setup__actions">

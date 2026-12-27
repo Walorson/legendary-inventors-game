@@ -28,7 +28,7 @@ function itemHint(item, chainFill) {
   const value = getUpgradeValue(item);
   if (value !== null) {
     return t(
-      "Przeciągnij żeton na statystykę {value} swojego wynalazcy, także poza swoją turą. Ulepszenia idą po kolei: 1, 2, 3, 4.",
+      "Przeciągnij żeton na statystykę {value} swojego wynalazcy, także poza swoją turą. Ulepszenia idą po kolei: 1, 2, 3, 4, 5.",
       { value: value - 1 }
     );
   }
@@ -123,6 +123,11 @@ export default function ItemMenu({ item, chainFill, anchor, onFlip, onClose }) {
         {sides.map((side) => (
           <p className="game-item-menu__side" key={side.flipped} {...sideProps(side)}>
             {itemHint(side, chainFill)}
+            {item.forged && (
+              <span className="game-item-menu__note">
+                {t("Wykuty w kuźni: nie można go już kuć dalej.")}
+              </span>
+            )}
           </p>
         ))}
       </div>

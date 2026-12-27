@@ -12,14 +12,13 @@
 
 .setup {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) minmax(0, 2.2fr);
-  gap: 10px 36px;
+  grid-template-columns: minmax(0, 4.6fr) minmax(0, 1.8fr) minmax(0, 1.8fr);
+  gap: 10px 28px;
 }
 
 .setup__eras,
-.setup__time,
-.setup__head-start,
-.setup__teams {
+.setup__modes,
+.setup__time {
   min-width: 0;
   margin: 0;
   padding: 6px 0;
@@ -27,10 +26,90 @@
 }
 
 .setup__eras legend,
-.setup__time legend,
-.setup__head-start legend,
-.setup__teams legend {
+.setup__modes legend,
+.setup__time legend {
   margin-bottom: 6px;
+  line-height: 1.2;
+}
+
+/* nazwa kategorii: bursztynowy pasek jak przy ramce drużyn, żeby odróżniała się od opcji */
+.setup .main-menu__setting-label {
+  box-sizing: border-box;
+  padding: 3px 10px;
+  color: var(--lamp);
+  font-family: var(--font-osd);
+  font-size: calc(20px * var(--font-scale, 1));
+  line-height: 1.1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: linear-gradient(90deg, rgba(224, 168, 78, 0.24), rgba(224, 168, 78, 0.05));
+  border-left: 4px solid var(--amber);
+  border-radius: 6px;
+}
+
+/* ---------- Pytajniki przy trybach ---------- */
+
+.setup__mode {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.setup__hint {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  color: var(--lamp);
+  font: 700 13px/1 var(--font-digital);
+  background: rgba(224, 168, 78, 0.14);
+  border: 1px solid rgba(224, 168, 78, 0.6);
+  border-radius: 50%;
+  cursor: help;
+}
+
+.setup__hint:hover,
+.setup__hint:focus-visible {
+  color: #14181f;
+  background: var(--lamp);
+  outline: none;
+}
+
+/* dymek nad wierszem, wyrównany do pytajnika */
+.setup__tip {
+  position: absolute;
+  z-index: 20;
+  right: 0;
+  bottom: calc(100% + 6px);
+  box-sizing: border-box;
+  width: min(300px, 78vw);
+  padding: 10px 14px;
+  color: var(--text);
+  font-family: var(--font-digital);
+  font-size: calc(14px * var(--font-scale, 1));
+  font-weight: 400;
+  line-height: 1.4;
+  text-align: left;
+  background: #14181f;
+  border: 1px solid var(--amber);
+  border-radius: 10px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+  opacity: 0;
+  visibility: hidden;
+  translate: 0 4px;
+  transition: opacity 0.15s, translate 0.15s, visibility 0.15s;
+  pointer-events: none;
+}
+
+.setup__hint:hover .setup__tip,
+.setup__hint:focus .setup__tip {
+  opacity: 1;
+  visibility: visible;
+  translate: 0;
 }
 
 /* ---------- Ery ---------- */
@@ -39,7 +118,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 2px 0;
+  padding: 1px 0;
   font-family: var(--font-digital);
   font-size: calc(15px * var(--font-scale, 1));
   cursor: pointer;
@@ -72,38 +151,55 @@
   color: var(--amber);
 }
 
-/* ---------- Start z oświeconymi ---------- */
-
-.setup__head-start-options {
-  padding-left: 28px;
-}
-
-.setup__head-start-options[inert] {
-  opacity: 0.4;
-}
-
-.setup__hint {
-  margin: 8px 0 2px;
-  color: var(--text-muted);
-  font-family: var(--font-digital);
-  font-size: calc(14px * var(--font-scale, 1));
-}
-
 /* ---------- Drużyny ---------- */
 
-/* stałe miejsce na pięciu graczy: panel nie skacze przy zmianie ich liczby */
+/* Najważniejsza część panelu: własna ramka i większy nagłówek.
+   Stałe miejsce na pięciu graczy: panel nie skacze przy zmianie ich liczby */
 .setup__teams {
-  min-height: calc(5 * 46px + 34px);
+  display: flow-root;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: calc(5 * 48px + 38px * var(--font-scale, 1) + 66px);
+  margin: 0;
+  padding: 12px 14px;
+  background: rgba(224, 168, 78, 0.07);
+  border: 1px solid rgba(224, 168, 78, 0.55);
+  border-radius: 14px;
+  box-shadow: inset 0 0 26px rgba(224, 168, 78, 0.08);
 }
 
+/* float: nagłówek stoi w ramce, a nie na jej krawędzi */
+.setup__teams legend {
+  float: left;
+  width: 100%;
+  height: calc(38px * var(--font-scale, 1));
+  padding: 0;
+  color: var(--lamp);
+  font-family: var(--font-osd);
+  font-size: calc(30px * var(--font-scale, 1));
+  line-height: 1;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+/* pasek z lewej ma kolor drużyny */
 .setup__seat {
+  --team: rgba(255, 255, 255, 0.2);
+
   display: grid;
-  grid-template-columns: 6.2em minmax(0, 1fr) auto;
+  clear: both;
+  grid-template-columns: 8.4em minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px;
-  height: 46px;
+  box-sizing: border-box;
+  height: 44px;
+  margin-bottom: 4px;
+  padding: 0 8px 0 10px;
   font-family: var(--font-digital);
   font-size: calc(15px * var(--font-scale, 1));
+  background: rgba(0, 0, 0, 0.28);
+  border-left: 4px solid var(--team);
+  border-radius: 8px;
 }
 
 .setup__who {
@@ -168,6 +264,57 @@
   outline-offset: 2px;
 }
 
+/* tryb drużynowy: numer drużyny przy nazwie gracza */
+.setup--groups .setup__seat {
+  grid-template-columns: 8.4em 3.4em minmax(0, 1fr) auto;
+}
+
+.setup__seat .setup__group {
+  color: var(--lamp);
+  font-weight: 700;
+  border-color: rgba(224, 168, 78, 0.55);
+}
+
+/* losowanie dla wszystkich, na dole ramki */
+.setup__shuffle {
+  position: absolute;
+  right: 14px;
+  bottom: 12px;
+  left: 14px;
+  display: flex;
+  gap: 8px;
+}
+
+.setup__teams:has(.setup__shuffle) {
+  position: relative;
+  padding-bottom: 54px;
+}
+
+.setup__shuffle button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 36px;
+  padding: 4px 10px;
+  color: var(--lamp);
+  font-family: var(--font-digital);
+  font-size: calc(14px * var(--font-scale, 1));
+  line-height: 1.1;
+  background: rgba(224, 168, 78, 0.14);
+  border: 1px solid rgba(224, 168, 78, 0.55);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.setup__shuffle button:hover {
+  color: #14181f;
+  background: var(--lamp);
+}
+
+.setup__shuffle button:focus-visible {
+  outline: 2px solid var(--spark);
+  outline-offset: 2px;
+}
+
 .setup__faces {
   display: flex;
   gap: 4px;
@@ -195,16 +342,14 @@
   margin-top: 6px;
 }
 
-/* węższy ekran: zasady pod erami i drużynami */
+/* węższy ekran: zasady pod drużynami */
 @media (max-width: 1050px) {
   .setup {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 
-  .setup__column:last-child {
-    display: grid;
+  .setup__teams {
     grid-column: 1 / -1;
-    grid-template-columns: subgrid;
   }
 
   .main-menu__content--setup {
@@ -260,6 +405,28 @@
   }
 }
 
+/* telefon: drużyna pod nazwą gracza, bez portretów, żeby jej nazwa się mieściła */
+@media (max-width: 560px) {
+  .setup__seat {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    height: auto;
+    padding-block: 6px;
+  }
+
+  .setup--groups .setup__seat {
+    grid-template-columns: minmax(0, 1fr) 3.6em;
+  }
+
+  .setup--groups .setup__seat select:not(.setup__group) {
+    grid-column: 1 / 3;
+  }
+
+  .setup__faces {
+    display: none;
+  }
+}
+
 /* niskie okno i duża czcionka: przyciski zostają na ekranie */
 @media (max-height: 620px) and (min-width: 801px) {
   .main-menu:has(.main-menu__content--setup) {
@@ -283,15 +450,12 @@
     font-size: calc(26px * var(--font-scale, 1));
   }
 
-  :lang(uk) .setup__era {
-    font-size: calc(13px * var(--font-scale, 1));
-  }
-
   .setup__seat {
-    height: 41px;
+    height: 40px;
   }
 
   .setup__teams {
-    min-height: calc(5 * 41px + 34px);
+    min-height: calc(5 * 44px + 38px * var(--font-scale, 1) + 56px);
+    padding-block: 8px;
   }
 }

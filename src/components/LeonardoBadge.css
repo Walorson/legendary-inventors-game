@@ -1,8 +1,8 @@
-/* Znacznik Leonarda (LeonardoBadge.jsx): portret-aniołek, który lekko lata */
+/* Znacznik Leonarda (LeonardoBadge.jsx): stary mistrz na skrzydłach swojej machiny latającej */
 
 .leonardo {
   --leo-size: 34px;
-  --wing: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 40'%3E%3Cpath d='M58 30 C50 8 30 0 4 2 C12 6 14 9 10 11 C18 12 20 14 14 17 C22 18 24 20 18 24 C28 24 30 27 24 31 C36 30 46 34 58 30 Z'/%3E%3C/svg%3E");
+  --wing: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 44'%3E%3Cpath d='M57 20C46 5 24 1 3 6q7 8 4 17 9-2 14 8 9-5 16 4 8-7 20-6z' fill='%23e3c48c' stroke='%236b4220' stroke-width='1.6' stroke-linejoin='round'/%3E%3Cpath d='M56 24L3 6M56 24L7 23M56 24L21 31M56 24L37 35' stroke='%237a4a22' stroke-width='1.8' stroke-linecap='round'/%3E%3Ccircle cx='55' cy='24' r='4' fill='%23e8b04e' stroke='%235a3614' stroke-width='1.4'/%3E%3C/svg%3E");
 
   position: relative;
   display: inline-grid;
@@ -33,19 +33,31 @@
   }
 }
 
+/* mosiężna zębatka dookoła portretu, wolno się obraca */
+.leonardo__gear {
+  position: absolute;
+  z-index: 1;
+  inset: -9%;
+  background: linear-gradient(145deg, #ffe3a0, #d99a3c 45%, #7a4818);
+  -webkit-mask: var(--cog) center / contain no-repeat;
+  mask: var(--cog) center / contain no-repeat;
+  animation: leo-gear 14s linear infinite;
+}
+
+@keyframes leo-gear {
+  to {
+    rotate: 360deg;
+  }
+}
+
+/* bez przycinania: broda i beret wystają poza ramkę */
 .leonardo__portrait {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   display: block;
   width: 100%;
   height: 100%;
-  overflow: hidden;
-  border: 2px solid #f6d77f;
-  border-radius: 50%;
-  box-shadow:
-    0 0 0 1px rgba(80, 50, 10, 0.6),
-    0 0 12px rgba(255, 220, 130, 0.55),
-    0 4px 10px rgba(0, 0, 0, 0.5);
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.6));
 }
 
 .leonardo__portrait img,
@@ -53,63 +65,43 @@
   display: block;
   width: 100%;
   height: 100%;
+}
+
+.leonardo__portrait svg {
+  overflow: visible;
+}
+
+.leonardo__portrait img {
+  border-radius: 50%;
   object-fit: cover;
 }
 
-/* aureola nad głową, lekko pulsuje */
-.leonardo__halo {
-  position: absolute;
-  z-index: 2;
-  top: calc(var(--leo-size) * -0.3);
-  left: 50%;
-  width: calc(var(--leo-size) * 0.72);
-  height: calc(var(--leo-size) * 0.2);
-  border: 2px solid #ffe08a;
-  border-radius: 50%;
-  translate: -50% 0;
-  box-shadow:
-    0 0 8px rgba(255, 224, 138, 0.9),
-    inset 0 0 4px rgba(255, 224, 138, 0.7);
-  animation: leo-halo 1.6s ease-in-out infinite;
-}
-
-@keyframes leo-halo {
-  50% {
-    opacity: 0.65;
-    box-shadow:
-      0 0 14px rgba(255, 224, 138, 1),
-      inset 0 0 6px rgba(255, 224, 138, 0.9);
-  }
-}
-
-/* skrzydełka po bokach, machają (obracają się przy nasadzie, od strony portretu) */
+/* skrzydła machiny po bokach, machają (obracają się przy nasadzie, od strony portretu) */
 .leonardo__wing {
   position: absolute;
   top: 2%;
   width: calc(var(--leo-size) * 0.95);
-  height: calc(var(--leo-size) * 0.65);
-  filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.7));
+  height: calc(var(--leo-size) * 0.7);
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.6));
 }
 
 .leonardo__wing::before {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, #ffffff, #e9e2f5 60%, #c9bedc);
-  -webkit-mask: var(--wing) center / contain no-repeat;
-  mask: var(--wing) center / contain no-repeat;
+  background: var(--wing) center / contain no-repeat;
 }
 
 .leonardo__wing--left {
   right: 62%;
   transform-origin: 100% 80%;
-  animation: leo-flap-left 0.5s ease-in-out infinite alternate;
+  animation: leo-flap-left 0.9s ease-in-out infinite alternate;
 }
 
 .leonardo__wing--right {
   left: 62%;
   transform-origin: 0 80%;
-  animation: leo-flap-right 0.5s ease-in-out infinite alternate;
+  animation: leo-flap-right 0.9s ease-in-out infinite alternate;
 }
 
 /* prawe to lustrzane odbicie lewego */
@@ -136,8 +128,8 @@
 }
 
 /* ---------- Po najechaniu: akrobacje ----------
-   Aniołek robi pętlę w powietrzu (podlot, salto, ósemka), skrzydła trzepoczą jak szalone,
-   aureola wiruje, a za nim sypią się złote gwiazdki. Powtarza, dopóki kursor jest nad nim. */
+   Leonardo robi pętlę w powietrzu (podlot, salto, ósemka), skrzydła trzepoczą jak szalone,
+   zębatka wiruje, a za nim sypią się złote iskry. Powtarza, dopóki kursor jest nad nim. */
 
 .leonardo:hover {
   z-index: 5;
@@ -155,8 +147,8 @@
   animation-duration: 0.09s;
 }
 
-.leonardo:hover .leonardo__halo {
-  animation: leo-halo-spin 0.5s linear infinite;
+.leonardo:hover .leonardo__gear {
+  animation-duration: 1s;
 }
 
 @keyframes leo-stunt {
@@ -186,16 +178,7 @@
   }
 }
 
-@keyframes leo-halo-spin {
-  from {
-    transform: rotateY(0);
-  }
-  to {
-    transform: rotateY(360deg);
-  }
-}
-
-/* złote gwiazdki wokół aniołka */
+/* złote iskry wokół Leonarda */
 .leonardo::before,
 .leonardo::after {
   content: "";
@@ -240,7 +223,7 @@
 
 .leonardo--still .leonardo__flight,
 .leonardo--still .leonardo__wing,
-.leonardo--still .leonardo__halo {
+.leonardo--still .leonardo__gear {
   animation: none;
 }
 
@@ -251,11 +234,11 @@ html[data-graphics="low"] .leonardo__wing {
 @media (prefers-reduced-motion: reduce) {
   .leonardo__flight,
   .leonardo__wing,
-  .leonardo__halo,
+  .leonardo__gear,
   .leonardo:hover .leonardo__flight,
   .leonardo:hover .leonardo__wing--left,
   .leonardo:hover .leonardo__wing--right,
-  .leonardo:hover .leonardo__halo,
+  .leonardo:hover .leonardo__gear,
   .leonardo::before,
   .leonardo::after {
     animation: none;

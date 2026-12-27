@@ -16,6 +16,7 @@ export const INVENTIONS = {
   wheel: ["Koło", "Wheel", "Rad", "Rueda", "Колесо", "轮子", "바퀴"],
   hut: ["Chata", "Hut", "Hütte", "Choza", "Хатина", "小屋", "움집"],
   sickle: ["Sierp", "Sickle", "Sichel", "Hoz", "Серп", "镰刀", "낫"],
+  flute: ["Flet", "Flute", "Flöte", "Flauta", "Флейта", "长笛", "피리"],
   // Era 2
   bronze: ["Brąz", "Bronze", "Bronze", "Bronce", "Бронза", "青铜", "청동"],
   glass: ["Szkło", "Glass", "Glas", "Vidrio", "Скло", "玻璃", "유리"],
@@ -28,6 +29,10 @@ export const INVENTIONS = {
   porcelain: ["Porcelana", "Porcelain", "Porzellan", "Porcelana", "Порцеляна", "瓷器", "백자"],
   "water-clock": ["Zegar wodny", "Water Clock", "Wasseruhr", "Reloj de agua", "Водяний годинник", "水钟", "물시계"],
   "water-mill": ["Młyn wodny", "Water Mill", "Wassermühle", "Molino de agua", "Водяний млин", "水磨", "물레방아"],
+  dices: ["Kości do gry", "Dice", "Würfel", "Dados", "Гральні кості", "骰子", "주사위"],
+  "oil-lamp": ["Kaganek", "Oil Lamp", "Öllampe", "Lámpara de aceite", "Каганець", "油灯", "기름등"],
+  plow: ["Pług", "Plow", "Pflug", "Arado", "Плуг", "犁", "쟁기"],
+  sundial: ["Zegar słoneczny", "Sundial", "Sonnenuhr", "Reloj de sol", "Сонячний годинник", "日晷", "해시계"],
   // Era 3
   "blast-furnace": ["Wielki piec", "Blast Furnace", "Hochofen", "Alto horno", "Доменна піч", "高炉", "용광로"],
   compass: ["Kompas", "Compass", "Kompass", "Brújula", "Компас", "指南针", "나침반"],
@@ -39,6 +44,10 @@ export const INVENTIONS = {
   reel: ["Kołowrotek", "Reel", "Spinnrad", "Rueca", "Прядка", "纺车", "물레"],
   wheelbarrow: ["Taczka", "Wheelbarrow", "Schubkarre", "Carretilla", "Тачка", "独轮车", "외바퀴 수레"],
   windmill: ["Wiatrak", "Windmill", "Windmühle", "Molino de viento", "Вітряк", "风车", "풍차"],
+  "candle-clock": ["Zegar świecowy", "Candle Clock", "Kerzenuhr", "Reloj de vela", "Свічковий годинник", "蜡烛钟", "양초 시계"],
+  cards: ["Karty do gry", "Playing Cards", "Spielkarten", "Naipes", "Гральні карти", "纸牌", "카드"],
+  fireworks: ["Sztuczne ognie", "Fireworks", "Feuerwerk", "Fuegos artificiales", "Феєрверк", "烟花", "불꽃놀이"],
+  mirror: ["Lustro szklane", "Glass Mirror", "Glasspiegel", "Espejo de vidrio", "Скляне дзеркало", "玻璃镜", "유리 거울"],
   // Era 4
   balloon: ["Balon", "Balloon", "Ballon", "Globo", "Повітряна куля", "热气球", "열기구"],
   "diving-bell": ["Dzwon nurkowy", "Diving Bell", "Taucherglocke", "Campana de buceo", "Водолазний дзвін", "潜水钟", "잠수종"],
@@ -52,6 +61,10 @@ export const INVENTIONS = {
   submarine: ["Okręt podwodny", "Submarine", "U-Boot", "Submarino", "Підводний човен", "潜水艇", "잠수함"],
   telescope: ["Teleskop", "Telescope", "Teleskop", "Telescopio", "Телескоп", "望远镜", "망원경"],
   thermometer: ["Termometr", "Thermometer", "Thermometer", "Termómetro", "Термометр", "温度计", "온도계"],
+  battery: ["Bateria", "Battery", "Batterie", "Pila", "Батарея", "电池", "전지"],
+  "canned-food": ["Konserwa", "Canned Food", "Konserve", "Conserva", "Консерва", "罐头", "통조림"],
+  chronometer: ["Chronometr morski", "Marine Chronometer", "Schiffschronometer", "Cronómetro marino", "Морський хронометр", "航海钟", "해상 시계"],
+  "reinforced-concrete": ["Żelbeton", "Reinforced Concrete", "Stahlbeton", "Hormigón armado", "Залізобетон", "钢筋混凝土", "철근 콘크리트"],
   // Era 5
   airplane: ["Samolot", "Airplane", "Flugzeug", "Avión", "Літак", "飞机", "비행기"],
   "atomic-clock": ["Zegar atomowy", "Atomic Clock", "Atomuhr", "Reloj atómico", "Атомний годинник", "原子钟", "원자시계"],
@@ -66,6 +79,8 @@ export const INVENTIONS = {
   telephone: ["Telefon", "Telephone", "Telefon", "Teléfono", "Телефон", "电话", "전화기"],
   tv: ["Telewizor", "TV", "Fernseher", "Televisor", "Телевізор", "电视", "텔레비전"],
   zeppelin: ["Sterowiec", "Zeppelin", "Zeppelin", "Zepelín", "Дирижабль", "飞艇", "비행선"],
+  gramophone: ["Gramofon", "Gramophone", "Grammophon", "Gramófono", "Грамофон", "留声机", "축음기"],
+  "quartz-clock": ["Zegar kwarcowy", "Quartz Clock", "Quarzuhr", "Reloj de cuarzo", "Кварцовий годинник", "石英钟", "쿼츠 시계"],
   // Era 6
   "autonomous-car": ["Auto autonomiczne", "Autonomous Car", "Autonomes Auto", "Coche autónomo", "Безпілотне авто", "自动驾驶汽车", "자율주행차"],
   drone: ["Dron", "Drone", "Drohne", "Dron", "Дрон", "无人机", "드론"],
@@ -80,6 +95,8 @@ export const INVENTIONS = {
   smartphone: ["Smartfon", "Smartphone", "Smartphone", "Smartphone", "Смартфон", "智能手机", "스마트폰"],
   "super-resilient-plant": ["Superodporna roślina", "Super Resilient Plant", "Superpflanze", "Planta superresistente", "Суперстійка рослина", "超级抗逆植物", "초강인 식물"],
   vr: ["VR", "VR", "VR", "VR", "VR", "虚拟现实", "VR"],
+  "photovoltaic-panel": ["Panele słoneczne", "Solar Panels", "Solarmodule", "Paneles solares", "Сонячні панелі", "太阳能板", "태양광 패널"],
+  smartwatch: ["Smartwatch", "Smartwatch", "Smartwatch", "Reloj inteligente", "Смартгодинник", "智能手表", "스마트워치"],
 };
 
 // Klucz: nazwa wynalazcy (data/teams.js)

@@ -6,6 +6,8 @@
    Uruchom z katalogu projektu:
      node scripts/simulate-games.mjs [liczba gier = 50] [easy|hard = hard] [liczba graczy = 2,3,4,5]
    np. node scripts/simulate-games.mjs 200 hard 3
+   Tryby gry (można je łączyć): --quick szybka gra, --teams drużynowy (zawsze 4 graczy, drużyny
+   1 i 2 na zmianę), --forge z kuźnią ulepszeń. --no-help: bez żetonów za ostatnie miejsce.
    Dopisek --json wypisuje surowe wyniki zamiast tabel, a --seed=7 rozdaje inne gry.
    Trudne boty liczą długo, więc gry rozkładają się na kilka procesów (połowa rdzeni).
    Ta sama gra (numer i ziarno) wychodzi zawsze tak samo, więc dwa zestawy kart
@@ -20,7 +22,11 @@ const args = process.argv.slice(2).filter((arg) => !arg.startsWith("--"));
 const asJson = process.argv.includes("--json");
 const GAMES = Number(args[0] ?? 50);
 const LEVEL = args[1] ?? "hard";
-const COUNTS = (args[2] ?? "2,3,4,5").split(",").map(Number);
+const QUICK = process.argv.includes("--quick");
+const TEAM_PLAY = process.argv.includes("--teams");
+const CRAFTING = process.argv.includes("--forge");
+const NO_HELP = process.argv.includes("--no-help"); // bez żetonów za ostatnie miejsce, do porównania
+const COUNTS = (TEAM_PLAY ? "4" : (args[2] ?? "2,3,4,5")).split(",").map(Number);
 const SEED = Number(process.argv.find((arg) => arg.startsWith("--seed="))?.slice(7) ?? 1);
 const MAX_TURNS = 3000; // bezpiecznik: gra, która się zacięła
 
@@ -56,7 +62,11 @@ const toItem = (type) => {
   };
 };
 const dealEra = (era, playerCount) =>
-  logic.dealBoard(eraPool(era), logic.boardSize(playerCount), eraTokens(era, logic.boardSize(playerCount)).map(toItem));
+  logic.dealBoard(
+    eraPool(era),
+    logic.boardSize(playerCount, QUICK),
+    eraTokens(era, logic.boardSize(playerCount, QUICK)).map(toItem)
+  );
 
 /* ---------- Jedna gra ---------- */
 
@@ -65,11 +75,19 @@ function playGame(teams) {
     id: i + 1,
     name: `Bot ${i + 1}`,
     team: team.name,
-    inventors: logic.createInventors(team, i + 1),
+    inventors: logic.createInventors(team, i + 1, QUICK),
     equipment: [],
     inventions: [],
+    group: TEAM_PLAY ? (i % 2) + 1 : null,
+    flexSequences: QUICK,
+    forged: [],
+    gifts: {},
   }));
   let turn = 0;
+  let forged = 0;
+  let gifts = 0;
+  const forgedValues = {};
+  const heldSince = new Map(); // id żetonu i gracza → tura, od której go ma
   let turns = 0;
   const eras = [];
   const cards = [];
@@ -78,6 +96,12 @@ function playGame(teams) {
     const key = item.flipped ? "flipped" : item.type;
     tokensUsed[key] = (tokensUsed[key] ?? 0) + 1;
     players = logic.spendItem(players, player.id, item.id);
+  };
+  const forge = (player, move) => {
+    const value = logic.getForgedValue(move.item, move.other);
+    const made = { ...toItem(`upgrade-${value}`), id: `forged-${++forged}`, flipped: false, forged: true };
+    players = logic.forgeItems(players, player.id, [move.item.id, move.other.id], made);
+    forgedValues[value] = (forgedValues[value] ?? 0) + 1;
   };
   const upgrade = (player, move) => {
     players = logic.upgradeInventor(players, player.id, move.inventorId, move.statIndex);
@@ -114,10 +138,11 @@ function playGame(teams) {
           board,
           eraInventions: eraPool(era),
           level: LEVEL,
+          crafting: CRAFTING,
         });
         round = logic.pickReward(round, pickerId, reward);
       }
-      players = logic.giveRewards(players, round);
+      players = logic.giveRewards(players, logic.giveTeamBonus(round, players));
       board = logic.removeFromBoard(board, invention.id);
       stat.created++;
       cards.push({
@@ -148,7 +173,16 @@ function playGame(teams) {
 
       for (let turnOver = false; !turnOver && !eraOver; ) {
         player = players[turn];
+        const heldKey = ({ id }) => `${player.id}:${id}`;
+        for (const item of player.equipment) {
+          if (!heldSince.has(heldKey(item))) heldSince.set(heldKey(item), turns);
+        }
         const move = bot.decideBotMove({
+          crafting: CRAFTING,
+          era,
+          idle: player.equipment
+            .filter((item) => turns - heldSince.get(heldKey(item)) >= bot.GIFT_AFTER * players.length)
+            .map(({ id }) => id),
           player,
           players,
           board,
@@ -172,7 +206,11 @@ function playGame(teams) {
           if (logic.isInventionComplete(after)) eraOver = complete(after, player.id);
         } else if (move.type === "upgrade") upgrade(player, move);
         else if (move.type === "flip") players = logic.flipItem(players, player.id, move.item.id);
-        else if (move.type === "coffee") {
+        else if (move.type === "forge") forge(player, move);
+        else if (move.type === "gift") {
+          players = logic.sendGift(players, player.id, move.toId, { itemId: move.item.id, era });
+          gifts++;
+        } else if (move.type === "coffee") {
           players = logic.wakeAll(players, player.id);
           spend(player, move.item);
         } else {
@@ -185,6 +223,38 @@ function playGame(teams) {
         if (turnOver) turn = (turn + 1) % players.length;
       }
     }
+    // żetony dla ostatniego gracza albo przegrywającej drużyny
+    const next = ERAS[ERAS.indexOf(era) + 1];
+    const help = next === undefined || NO_HELP ? null : logic.getHelp(players, QUICK);
+    if (help) {
+      const pool = eraTokens(next, logic.boardSize(players.length, QUICK));
+      const random = logic.drawRandom(pool, help.ids.length);
+      const choose = (playerId) =>
+        logic.getHelpTypes(
+          bot.chooseHelp({
+            player: players.find(({ id }) => id === playerId),
+            items: logic.HELP_TYPES.map(toItem),
+            eraInventions: eraPool(next),
+            level: LEVEL,
+            crafting: CRAFTING,
+          })
+        );
+      players = logic.giveItems(
+        players,
+        help.ids.map((playerId, i) => ({
+          playerId,
+          items: (help.group === null ? choose(playerId) : [random[i]]).map((type) => logic.newToken(toItem(type))),
+        }))
+      );
+    }
+    // szybka gra: po każdej erze dwa ulepszenia
+    if (QUICK) {
+      for (const { id } of players) {
+        const player = players.find((entry) => entry.id === id);
+        const picks = bot.decideGrowth(player, next === undefined ? [] : eraPool(next), LEVEL);
+        players = logic.growInventors(players, id, picks);
+      }
+    }
     eras.push({ ...stat, points: players.map((player) => logic.getPoints(player).total) });
   }
 
@@ -192,9 +262,10 @@ function playGame(teams) {
   for (const { id } of players) {
     for (;;) {
       const player = players.find((entry) => entry.id === id);
-      const move = bot.decideLastUpgrade(player, LEVEL);
+      const move = bot.decideLastUpgrade(player, LEVEL, CRAFTING);
       if (!move) break;
       if (move.type === "flip") players = logic.flipItem(players, id, move.item.id);
+      else if (move.type === "forge") forge(player, move);
       else upgrade(player, move);
     }
   }
@@ -202,22 +273,29 @@ function playGame(teams) {
   const results = players.map((player, seat) => ({
     seat: seat + 1,
     team: player.team,
+    group: player.group,
     points: logic.getPoints(player),
     patents: player.inventions.length,
     enlightened: player.inventors.filter(logic.isEnlightened).map(({ name }) => name),
     left: player.equipment.length,
   }));
-  const top = Math.max(...results.map(({ points }) => points.total));
-  const winners = results.filter(({ points }) => points.total === top).length;
+  // w trybie drużynowym liczy się suma drużyny, a wygrywają obaj jej gracze
+  const scoreOf = ({ group, points }) =>
+    group === null ? points.total : logic.teamPoints(players, group);
+  const top = Math.max(...results.map(scoreOf));
+  const winners = results.filter((row) => scoreOf(row) === top).length;
   return {
     playerCount: players.length,
     turns,
     eras,
     cards,
     tokensUsed,
+    forged,
+    forgedValues,
+    gifts,
     results: results.map((row) => ({
       ...row,
-      win: row.points.total === top ? 1 / winners : 0, // remis: dzielona wygrana
+      win: scoreOf(row) === top ? 1 / winners : 0, // remis: dzielona wygrana
     })),
   };
 }
@@ -293,7 +371,10 @@ const groupBy = (list, key) => {
 
 if (asJson) console.log(JSON.stringify(games));
 else {
-  console.log(`${GAMES} gier, boty: ${LEVEL}, graczy: ${COUNTS.join(", ")}\n`);
+  const modes = [QUICK && "szybka gra", TEAM_PLAY && "drużynowy", CRAFTING && "kuźnia"].filter(Boolean);
+  console.log(
+    `${GAMES} gier, boty: ${LEVEL}, graczy: ${COUNTS.join(", ")}, tryby: ${modes.join(", ") || "zwykła gra"}\n`
+  );
 
   console.log("Ery (tempo: ruchy na wynalazek = włożenia klocków / ukończone wynalazki)");
   console.table(
@@ -342,7 +423,7 @@ else {
 
   console.log("Za co są punkty (średnio na gracza)");
   console.table(
-    ["inventions", "sequence", "tokens", "quests", "total"].map((key) => ({
+    ["inventions", "sequence", "tokens", "quests", "forge", "total"].map((key) => ({
       za: key,
       punkty: round(mean(seats.map(({ points }) => points[key]))),
       udział: percent(sum(seats.map(({ points }) => points[key])) / sum(seats.map(({ points }) => points.total))),

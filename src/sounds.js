@@ -12,6 +12,9 @@ import cardSlam from "./assets/sounds/card-slam.mp3";
 import fireIntro from "./assets/sounds/fire-intro.mp3";
 import eraStart from "./assets/sounds/era-start.mp3";
 import discardToken from "./assets/sounds/discard-token.mp3";
+import tick from "./assets/sounds/turn/tick.wav";
+import forge from "./assets/sounds/turn/forge.wav";
+import yourTurn from "./assets/sounds/turn/your-turn.wav";
 import fanfare from "./assets/sounds/finale/fanfare.wav";
 import drumRoll from "./assets/sounds/finale/drum-roll.wav";
 import scoreCount from "./assets/sounds/finale/score-count.wav";
@@ -51,6 +54,11 @@ export const SOUNDS = {
   fireIntro: { url: fireIntro },
   // nagranie ma prawie 7 s: gra przez napis i pierwsze karty, potem cichnie
   eraStart: { url: eraStart, maxDuration: 4200, fade: 1500 },
+  // tura (pliki robi scripts/make-turn-sounds.mjs): dzwonek na jej początku i tykanie pod koniec
+  yourTurn: { url: yourTurn, volume: 0.3 },
+  tick: { url: tick },
+  // kuźnia: trzy uderzenia młota równo z animacją (ForgeDialog.css)
+  forge: { url: forge, volume: 0.6 },
   // finał gry (pliki robi scripts/make-finale-sounds.mjs, można je podmienić na nagrania):
   // podliczanie punktów, werbel (uderzenie 2,2 s od początku) i fanfary zwycięzcy
   scoreCount: { url: scoreCount, volume: 0.7 },

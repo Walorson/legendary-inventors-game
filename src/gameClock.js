@@ -28,7 +28,7 @@ const createStopwatch = () => {
 export const createGameClock = () => ({
   turn: createStopwatch(),
   match: createStopwatch(),
-  pick: createStopwatch(), // wybór nagrody w grze sieciowej
+  pick: createStopwatch(), // wybór nagrody
 });
 
 // 75 → "1:15", 3675 → "1:01:15"

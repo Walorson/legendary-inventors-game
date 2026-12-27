@@ -4,7 +4,9 @@
 
    Każdy bot gra wyłącznie dla siebie: ruch ocenia po tym, ile sam na nim zyska. Każdy inny
    gracz, człowiek tak samo jak bot, jest dla niego po prostu konkurentem do nagród. Nikomu
-   nie przeszkadza dla samego przeszkadzania i nikomu nie pomaga.
+   nie przeszkadza dla samego przeszkadzania i nikomu nie pomaga. W trybie drużynowym
+   trudny bot nie broni wynalazków przed graczami ze swojej drużyny, a każdy oddaje im żetony,
+   których sam od kilku tur nie używa.
    Boty zbierają punkty zwycięstwa: karty wynalazków i Oświecenie swoich naukowców.
    Poziomy trudności:
      "easy" – patrzy tylko na siebie i często się myli: zapomina o żetonach, wysyła
@@ -14,6 +16,7 @@
               licząc nagrody, które sam zdobędzie. */
 
 import {
+  HELP_CHOICE,
   BONUS_BLOCKS,
   FLIPPED_UPGRADE,
   STAT_KEYS,
@@ -23,14 +26,19 @@ import {
   countContributions,
   emptySlots,
   getContribution,
+  getForgedValue,
   getItemAction,
   getPickOrder,
   getPoints,
   getQuest,
   getShares,
   getUpgradeValue,
+  giftsLeft,
+  growthLimit,
+  canGrow,
   inventionPoints,
   isInventionComplete,
+  isMate,
   placeBlocks,
   putToSleep,
   upgradableStats,
@@ -82,6 +90,7 @@ function sequenceGain(player, { invention, item }) {
   };
   const gain = getPoints(after).sequence - getPoints(player).sequence;
   const opens =
+    !player.flexSequences &&
     invention?.category === 0 && player.inventions.every(({ category }) => category !== 0);
   return opens ? Math.max(gain, FIRST_ZERO) : gain;
 }
@@ -251,7 +260,7 @@ function bestPlacement({ player, players, board, level }) {
   const bonus = thinksOfSequence(level) ? sequenceBonus(player) : noBonus;
   if (level !== "hard") return greedyPlacement(player, board, bonus);
 
-  const rivals = players.filter((other) => other.id !== player.id);
+  const rivals = players.filter((other) => other.id !== player.id && !isMate(player, other));
   const candidates = placements(player, board)
     .map((option) => ({
       option,
@@ -362,13 +371,140 @@ function upgradeMove(player, state) {
   return spare ? { type: "flip", item: spare } : null;
 }
 
+/* ---------- Kuźnia ---------- */
+
+const FORGE_COST = 0.3; // żeton jeszcze nic nie da, ale zaraz może się przydać sam
+
+// Wykuwa, jeśli punkty za wykucie i nowe ulepszenie dadzą mu więcej niż oba żetony osobno.
+// Czasem trzeba najpierw odwrócić któryś z nich na 1.
+//   { type: "flip", item } albo { type: "forge", item, other } albo null
+function forgeMove(player, state) {
+  // ile żeton o tej wartości dałby sam
+  const alone = (value) =>
+    bestUpgrade(player, value, state)?.worth ?? (worthKeeping(player, value, state) ? FORGE_COST : 0);
+  const sides = player.equipment
+    // kawa i dwa klocki więcej dają same
+    .filter((item) => !item.forged && ["upgrade", null].includes(getItemAction(item)))
+    .flatMap((item) => {
+      const value = getUpgradeValue(item);
+      const cost = value === null ? 0 : alone(value);
+      const front = value === null ? [] : [{ item, side: item, cost }];
+      // odwrócony przestaje dawać punkty (żeton punktów, łańcuch)
+      const back = item.flipped
+        ? []
+        : [{
+            item,
+            side: { ...item, flipped: true },
+            cost: pointsHeld(player, item) + Math.max(cost, alone(FLIPPED_UPGRADE)),
+          }];
+      return [...front, ...back];
+    });
+  const plan = best(
+    sides.flatMap((first, i) =>
+      sides.slice(i + 1).flatMap((second) => {
+        const value = getForgedValue(first.side, second.side);
+        if (value === null) return [];
+        const worth = bestUpgrade(player, value, state)?.worth ?? 0;
+        return [{ first, second, gain: value + worth - first.cost - second.cost }];
+      })
+    ),
+    ({ gain }) => gain
+  );
+  if (!plan || plan.gain <= 0) return null;
+  const { first, second } = plan;
+  const turned = [first, second].find(({ item, side }) => item !== side);
+  return turned
+    ? { type: "flip", item: turned.item }
+    : { type: "forge", item: first.item, other: second.item };
+}
+
+/* ---------- Tryb drużynowy: poczta gołębia ---------- */
+
+// Po tylu swoich turach bez użycia żetonu bot może go oddać komuś z drużyny
+export const GIFT_AFTER = 3;
+
+// Ile ten żeton da od razu komuś innemu (0 = też go nie użyje)
+function giftWorth(mate, item, state) {
+  const action = getItemAction(item);
+  if (action === "upgrade") return bestUpgrade(mate, getUpgradeValue(item), state)?.worth ?? 0;
+  if (action === "coffee") return mate.inventors.filter(({ asleep }) => asleep).length >= 2 ? 0.5 : 0;
+  if (action === "bonus") return 0.3;
+  return item.type === "chain" ? sequenceGain(mate, { item }) : 0;
+}
+
+// idle: id żetonów, których bot od dawna nie używa. Tych, które dają mu punkty, nie oddaje
+function giftMove({ player, players, era, idle }, state) {
+  if (player.group === null || giftsLeft(player, era) === 0) return null;
+  const options = player.equipment
+    .filter((item) => idle.includes(item.id) && pointsHeld(player, item) <= 0)
+    .flatMap((item) =>
+      players
+        .filter((other) => isMate(player, other))
+        .map((mate) => ({ type: "gift", item, toId: mate.id, worth: giftWorth(mate, item, state) }))
+    )
+    .filter(({ worth }) => worth > 0);
+  return best(options, ({ worth }) => worth);
+}
+
+/* ---------- Szybka gra: ulepszenia po erze ---------- */
+
+// Najlepsze ulepszenia na następną erę: [[numer wynalazcy, numer statystyki]].
+// eraInventions: wynalazki następnej ery (po ostatniej liczą się już tylko zadania)
+export function decideGrowth(player, eraInventions, level) {
+  const state = { board: [], eraInventions, level };
+  const noise = level === "easy" ? 1.5 : 0.01;
+  return player.inventors
+    .flatMap((inventor, index) =>
+      STAT_KEYS.flatMap((_, statIndex) =>
+        canGrow(inventor, statIndex)
+          ? [{
+              pick: [index, statIndex],
+              worth: upgradeWorth(inventor, statIndex, inventor.stats[statIndex] + 1, state) + Math.random() * noise,
+            }]
+          : []
+      )
+    )
+    .sort((a, b) => b.worth - a.worth)
+    .slice(0, growthLimit(player))
+    .map(({ pick }) => pick);
+}
+
 /* ---------- Dogrywka po ostatniej erze ---------- */
+
+// Żetony, które już się nie przydadzą, bot przekuwa na punkty: para o najwyższej wartości
+// po odjęciu tego, co straci na odwróceniu
+function lastForge(player, level) {
+  const sides = player.equipment
+    .filter((item) => !item.forged)
+    .flatMap((item) => [
+      ...(getUpgradeValue(item) === null ? [] : [{ item, side: item, cost: 0 }]),
+      ...(item.flipped || level !== "hard"
+        ? []
+        : [{ item, side: { ...item, flipped: true }, cost: pointsHeld(player, item) }]),
+    ]);
+  const plan = best(
+    sides.flatMap((first, i) =>
+      sides.slice(i + 1).flatMap((second) => {
+        const value = getForgedValue(first.side, second.side);
+        return value === null ? [] : [{ first, second, gain: value - first.cost - second.cost }];
+      })
+    ),
+    ({ gain }) => gain
+  );
+  if (!plan || plan.gain <= 0) return null;
+  const { first, second } = plan;
+  const turned = [first, second].find(({ item, side }) => item !== side);
+  return turned
+    ? { type: "flip", item: turned.item }
+    : { type: "forge", item: first.item, other: second.item };
+}
 
 // Przed podliczeniem liczą się już tylko punkty: bot ulepsza wynalazcę, którego zdąży oświecić,
 // jeśli zyska na tym więcej, niż straci na odwróconych żetonach (punktów i łańcucha).
 // Łatwy bot sam nie wpada na odwracanie żetonów.
-// Zwraca kolejny ruch ("flip" albo "upgrade") albo null, gdy nic już nie zyska.
-export function decideLastUpgrade(player, level) {
+// Zwraca kolejny ruch ("flip", "upgrade", a z kuźnią (crafting) też "forge") albo null,
+// gdy nic już nie zyska.
+export function decideLastUpgrade(player, level, crafting = false) {
   const plans = player.inventors.flatMap((inventor) => {
     // brakujące ulepszenia po kolei: { statIndex, value }
     const missing = getQuest(inventor).flatMap((goal, statIndex) =>
@@ -413,7 +549,7 @@ export function decideLastUpgrade(player, level) {
     plans.filter(({ gain }) => gain > 0),
     ({ gain }) => gain
   );
-  if (!plan) return null;
+  if (!plan) return crafting ? lastForge(player, level) : null;
   const { item, statIndex, value } = plan.step;
   return getUpgradeValue(item) === value
     ? { type: "upgrade", item, inventorId: plan.inventor.id, statIndex }
@@ -446,7 +582,7 @@ function bonusMove({ player, players, board, level }) {
     const gift =
       level === "hard" &&
       !complete &&
-      players.some((other) => other.id !== player.id && canWinNow(after, other));
+      players.some((other) => other.id !== player.id && !isMate(player, other) && canWinNow(after, other));
     if (gift) return [];
     const overtakes = before.rival > 0 && before.own <= before.rival;
     const share = own / sum(invention.requirements);
@@ -498,13 +634,20 @@ function wakeMove(player, board) {
 //   { type: "upgrade", item, inventorId, statIndex } | { type: "flip", item }
 //   { type: "bonus", item, inventionId, contribution } | { type: "coffee", item }
 //   { type: "place", inventor, inventionId } | { type: "rest" } | { type: "end" }
+//   { type: "forge", item, other } | { type: "gift", item, toId }
 // eraInventions: wszystkie wynalazki tej ery (z nich bot wie, jakie statystyki się przydadzą)
 // hurry: kończy się czas tury, więc bez żetonów od razu ruch, który ją zamyka
-export function decideBotMove({ player, players, board, eraInventions, level, hurry = false }) {
+// crafting: działa kuźnia; era i idle (id dawno nieużywanych żetonów): do poczty gołębiej
+export function decideBotMove({
+  player, players, board, eraInventions, level, hurry = false, crafting = false, era, idle = [],
+}) {
+  const state = { board, eraInventions, level };
   const tokenMove = hurry || errs(level, "tokens")
     ? null
-    : (upgradeMove(player, { board, eraInventions, level }) ??
-      bonusMove({ player, players, board, level }));
+    : ((crafting ? forgeMove(player, state) : null) ??
+      upgradeMove(player, state) ??
+      bonusMove({ player, players, board, level }) ??
+      giftMove({ player, players, era, idle }, state));
   const early = tokenMove ?? wakeMove(player, board);
   if (early) return early;
 
@@ -518,7 +661,7 @@ export function decideBotMove({ player, players, board, eraInventions, level, hu
 
 // Którą z wolnych nagród bierze bot. Karta daje punkty od razu; trudny weźmie zamiast niej
 // ulepszenie tylko wtedy, gdy da mu więcej (np. dopełni zadanie warte 9)
-export function chooseBotReward({ player, round, board, eraInventions, level }) {
+export function chooseBotReward({ player, round, board, eraInventions, level, crafting = false }) {
   const free = round.rewards.filter((reward) => round.picks[reward.id] === undefined);
   if (errs(level, "reward")) return randomOf(free).id;
   const state = { board, eraInventions, level };
@@ -529,17 +672,35 @@ export function chooseBotReward({ player, round, board, eraInventions, level }) 
     if (reward.type === "invention") {
       return (level === "hard" ? inventionPoints(reward.invention) + 1 : 100) + extra(reward);
     }
-    if (level !== "hard") return Math.random() + extra(reward);
-    const action = getItemAction(reward.item);
-    // żeton punktów: tyle, ile jest wart
-    if (reward.item.points) return reward.item.points;
-    if (action === "bonus") return 0.9;
-    if (action === "coffee") return 0.6;
-    // ulepszenie: przodem albo odwrócone na +1
-    const flipped = bestUpgrade(player, FLIPPED_UPGRADE, state)?.worth ?? 0;
-    if (action !== "upgrade") return Math.max(flipped, extra(reward));
-    const front = bestUpgrade(player, getUpgradeValue(reward.item), state)?.worth ?? 0;
-    return Math.max(front, flipped, 0.1);
+    return tokenWorth(player, reward.item, state, crafting, extra(reward));
   };
   return best(free, score).id;
+}
+
+// Ile wart jest dla bota nowy żeton. forSequence: ile punktów doda do sekwencji
+function tokenWorth(player, item, state, crafting, forSequence) {
+  if (state.level !== "hard") return Math.random() + forSequence;
+  const action = getItemAction(item);
+  // żeton punktów: tyle, ile jest wart
+  if (item.points) return item.points;
+  // w kuźni z każdego żetonu jest co najmniej punkt
+  if (crafting && (action === "bonus" || action === "coffee")) return 1;
+  if (action === "bonus") return 0.9;
+  if (action === "coffee") return 0.6;
+  // ulepszenie: przodem albo odwrócone na +1
+  const flipped = bestUpgrade(player, FLIPPED_UPGRADE, state)?.worth ?? 0;
+  if (action !== "upgrade") return Math.max(flipped, forSequence);
+  const front = bestUpgrade(player, getUpgradeValue(item), state)?.worth ?? 0;
+  return Math.max(front, flipped, crafting ? 1 : 0.1);
+}
+
+// Pomoc za ostatnie miejsce: numery dwóch najlepszych żetonów z listy items (HELP_TYPES).
+// eraInventions: wynalazki następnej ery
+export function chooseHelp({ player, items, eraInventions, level, crafting = false }) {
+  const state = { board: [], eraInventions, level };
+  return items
+    .map((item, index) => ({ index, worth: tokenWorth(player, item, state, crafting, sequenceGain(player, { item })) }))
+    .sort((a, b) => b.worth - a.worth)
+    .slice(0, HELP_CHOICE)
+    .map(({ index }) => index);
 }

@@ -4,12 +4,14 @@
 const MARGIN = 12;
 
 export function fitWindow(overlay) {
+  // zasłona może zostawić u góry więcej miejsca, na przykład na odliczanie czasu
+  const top = Math.max(MARGIN, parseFloat(getComputedStyle(overlay).paddingTop) || 0);
   const dialog = overlay.querySelector('[role="dialog"]');
 
   const update = () => {
     const scale = Math.min(
       1,
-      (overlay.clientHeight - 2 * MARGIN) / dialog.offsetHeight,
+      (overlay.clientHeight - top - MARGIN) / dialog.offsetHeight,
       (overlay.clientWidth - 2 * MARGIN) / dialog.offsetWidth
     );
     dialog.style.scale = String(scale);

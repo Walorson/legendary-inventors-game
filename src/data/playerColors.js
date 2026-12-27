@@ -1,17 +1,20 @@
-/* Kolory graczy: jasne na ciemny stół i te same barwy jako atrament na papier. */
+/* Kolory graczy: każda drużyna ma swój, w barwie tła jej kart (team-themes.css), więc kolor gracza
+   zawsze zgadza się z jego wynalazcami. Jasny jest na ciemny stół, a ink to ta sama barwa jako
+   atrament na papier. Klucz: Team.name. */
 
-const COLORS = [
-  { color: "#ef7a5f", ink: "#b23a1c" }, // miedziany czerwony
-  { color: "#63b3ed", ink: "#1f6aa8" }, // stalowy niebieski
-  { color: "#8bd17c", ink: "#4c7d22" }, // patyna
-  { color: "#b794f4", ink: "#7440b8" }, // fiolet
-  { color: "#4fd1c5", ink: "#008876" }, // morski
-  { color: "#f687b3", ink: "#b02a66" }, // róż
-  { color: "#f6ad55", ink: "#a55a08" }, // pomarańcz
-  { color: "#e8d27a", ink: "#80680c" }, // słoma
-];
+const TEAM_COLORS = {
+  "XX Century": { color: "#f2695c", ink: "#b02a1c" }, // czerwony
+  "Modern": { color: "#dc8cf0", ink: "#8e2f9e" }, // purpura
+  "Early Modern": { color: "#efcf48", ink: "#80680c" }, // żółty
+  "Medieval": { color: "#6ba6ff", ink: "#1f5fb0" }, // niebieski
+  "Anquity": { color: "#6fd67f", ink: "#2f7a35" }, // zielony
+};
 
-export const PLAYER_COLORS = COLORS.map(({ color }) => color);
+export const teamColor = (teamName) => TEAM_COLORS[teamName].color;
+
+// Miejsce przy stole w panelu tworzenia gry: kolor wybranej drużyny (losowa jeszcze go nie ma)
+export const seatStyle = (teamName) => (teamName ? { "--team": teamColor(teamName) } : undefined);
 
 // Kolor gracza czytelny na papierze (podsumowanie gry)
-export const inkOf = (color) => COLORS.find((entry) => entry.color === color)?.ink ?? color;
+export const inkOf = (color) =>
+  Object.values(TEAM_COLORS).find((entry) => entry.color === color)?.ink ?? color;

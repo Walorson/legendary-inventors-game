@@ -66,6 +66,26 @@ function Move({ notice }) {
           {t("odwraca żeton na ulepszenie 1")}
         </>
       );
+    case "forge":
+      return (
+        <>
+          {t("wykuwa w kuźni")}
+          <ItemToken item={item} as="span" />
+          +
+          <ItemToken item={notice.other} as="span" />
+          <Arrow />
+          <ItemToken item={notice.forged} as="span" />
+        </>
+      );
+    case "gift":
+      return (
+        <>
+          {t("wysyła gołębiem")}
+          {item ? <ItemToken item={item} as="span" /> : <b>{title}</b>}
+          <Arrow />
+          <b>{notice.to}</b>
+        </>
+      );
     case "coffee":
       return (
         <>
@@ -78,6 +98,26 @@ function Move({ notice }) {
     default:
       return t("kończy turę");
   }
+}
+
+// Pomoc po erze: kto i jakie żetony dostaje (bez żetonów: dopiero wybiera). notice: { group, gifts: [{ name, color, items }] }
+function Help({ notice }) {
+  return (
+    <>
+      {notice.group === null
+        ? t("Pomoc za ostatnie miejsce:")
+        : t("Pomoc dla przegrywającej drużyny:")}
+      {notice.gifts.map(({ name, color, items }) => (
+        <span className="turn-notice__help" style={{ "--player": color }} key={name}>
+          <strong>{name}</strong>
+          {items.length === 0 && t("wybiera 2 żetony…")}
+          {items.map((item) => (
+            <ItemToken item={item} as="span" key={item.id} />
+          ))}
+        </span>
+      ))}
+    </>
+  );
 }
 
 // player: kto ma turę; notice: jego ruch albo null
@@ -101,6 +141,8 @@ export default function TurnNotice({ player, notice, resting, mine, hotseat, hid
         </span>
       </>
     );
+  } else if (notice?.type === "help") {
+    content = <Help notice={notice} />;
   } else if (notice) {
     content = (
       <>

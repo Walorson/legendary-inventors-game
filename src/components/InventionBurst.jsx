@@ -16,6 +16,16 @@ const EXPLODE = 1150; // wybuch, odłamki i błysk
 const REVEAL_AT = 500; // po ilu ms od wybuchu pokazuje się, kto wynalazł
 const REVEAL = 3600; // jak długo widać wynalazcę, zanim otworzy się okno nagród
 
+// Skąd i jak nadlatuje Leonardo (burst-leonardo-* w InventionBurst.css). Losowo, ale nigdy
+// dwa razy z rzędu tak samo
+const FLIGHTS = ["loop", "swoop", "rocket", "parachute", "depth", "zigzag", "spiral"];
+let lastFlight = null;
+const drawFlight = () => {
+  const others = FLIGHTS.filter((name) => name !== lastFlight);
+  lastFlight = others[Math.floor(Math.random() * others.length)];
+  return lastFlight;
+};
+
 const COLS = 5;
 const ROWS = 3;
 const SPARKS = 44;
@@ -146,6 +156,7 @@ export default function InventionBurst({ invention, slots, colors, player, inven
   const [cracks] = useState(makeCracks);
   const [embers] = useState(makeEmbers);
   const [smoke] = useState(makeSmoke);
+  const [flight] = useState(drawFlight);
 
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -346,10 +357,15 @@ export default function InventionBurst({ invention, slots, colors, player, inven
             )}
           </p>
           <p className="burst__leonardo">
-            <LeonardoBadge size={34} />
-            <span>
-              {t("Znacznik Leonarda da Vinci")} → <b>{player.name}</b>
-              <small>{t("wygrywa remisy przy nagrodach")}</small>
+            <span className="burst__leonardo-landing">
+              <span className="burst__leonardo-ring" aria-hidden="true" />
+              <span className="burst__leonardo-ring burst__leonardo-ring--late" aria-hidden="true" />
+              <span className="burst__leonardo-flight" style={{ "--flight": `burst-leonardo-${flight}` }}>
+                <LeonardoBadge size={58} />
+              </span>
+            </span>
+            <span className="burst__leonardo-text">
+              {tx("{player} otrzymuje Leonarda da Vinci", { player: <b>{player.name}</b> })}
             </span>
           </p>
         </div>

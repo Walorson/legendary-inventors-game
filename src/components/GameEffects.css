@@ -624,6 +624,203 @@
   width: 240px;
 }
 
+/* gołąb z przesyłką (MailFx) */
+.fx-mail__bird,
+.fx-mail__gift {
+  position: fixed;
+  top: 0;
+  left: 0;
+  will-change: transform;
+}
+
+.fx-mail__bird {
+  width: 120px;
+  height: 120px;
+  filter: drop-shadow(0 10px 12px rgba(0, 0, 0, 0.5));
+}
+
+.fx-mail__bird--echo {
+  filter: blur(3px) opacity(0.35);
+}
+
+.fx-mail__gift {
+  --token: 58px;
+  --badge-ring: var(--panel);
+
+  opacity: 0;
+  filter: drop-shadow(0 0 10px var(--player));
+}
+
+.fx-mail__patent {
+  display: block;
+  width: 120px;
+}
+
+/* zderzenie z ekwipunkiem, zaczyna się w chwili --crash */
+.fx-mail__crash {
+  position: fixed;
+  z-index: 1;
+}
+
+.fx-mail__crash > * {
+  position: absolute;
+  border-radius: 50%;
+  opacity: 0;
+}
+
+.fx-mail__ring {
+  width: 90px;
+  height: 90px;
+  margin: -45px;
+  border: 4px solid #fff0cf;
+  box-shadow: 0 0 26px var(--player);
+  animation: fx-mail-ring 0.45s ease-out var(--crash);
+}
+
+.fx-mail__smoke {
+  width: var(--size);
+  height: var(--size);
+  margin: calc(var(--size) / -2);
+  background: radial-gradient(circle, rgba(226, 214, 196, 0.85), rgba(150, 134, 116, 0.55) 45%, transparent 70%);
+  animation: fx-mail-smoke 1.05s ease-out calc(var(--crash) + var(--late)) both;
+}
+
+.fx-mail__dust {
+  width: var(--size);
+  height: var(--size);
+  background: #b89b74;
+  animation: fx-mail-dust 0.8s linear calc(var(--crash) + var(--late));
+}
+
+@keyframes fx-mail-ring {
+  from {
+    opacity: 1;
+    transform: scale(0.3);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(2.6, 1.6);
+  }
+}
+
+@keyframes fx-mail-smoke {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+
+  18% {
+    opacity: 0.95;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(var(--x), var(--y)) scale(1.7);
+  }
+}
+
+@keyframes fx-mail-dust {
+  0% {
+    opacity: 1;
+    transform: none;
+    animation-timing-function: ease-out;
+  }
+
+  45% {
+    opacity: 1;
+    transform: translate(calc(var(--x) * 0.7), var(--up));
+    animation-timing-function: ease-in;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(var(--x), 50px) scale(0.5);
+  }
+}
+
+/* zdenerwowany gołąb (AngryBirdFx) */
+.fx-angry {
+  position: fixed;
+}
+
+.fx-angry__bird {
+  position: absolute;
+  width: 130px;
+  height: 130px;
+  margin: -65px;
+  filter: drop-shadow(0 0 14px rgba(255, 70, 40, 0.8));
+  animation:
+    fx-angry-pop 1.7s ease-out both,
+    fx-angry-shake 0.11s linear infinite;
+}
+
+@keyframes fx-angry-pop {
+  0%,
+  100% {
+    opacity: 0;
+    scale: 0.3;
+  }
+
+  12%,
+  88% {
+    opacity: 1;
+    scale: 1;
+  }
+
+  50% {
+    scale: 1.15;
+  }
+}
+
+@keyframes fx-angry-shake {
+  0%,
+  100% {
+    transform: translate(-3px, 1px) rotate(-7deg);
+  }
+
+  50% {
+    transform: translate(3px, -3px) rotate(6deg);
+  }
+}
+
+/* pióro z płótna na drewnianej listwie */
+.fx-angry__feather {
+  position: absolute;
+  width: 11px;
+  height: 26px;
+  background: linear-gradient(90deg, #f0d9a6 44%, #7a4a22 44% 56%, #d3b47c 56%);
+  border-radius: 90% 10% 90% 10%;
+  opacity: 0;
+  animation: fx-angry-feather 0.95s linear var(--late);
+}
+
+@keyframes fx-angry-feather {
+  0% {
+    opacity: 1;
+    transform: none;
+    animation-timing-function: ease-out;
+  }
+
+  35% {
+    opacity: 1;
+    transform: translate(calc(var(--x) * 0.8), var(--up)) rotate(calc(var(--spin) * 0.5));
+    animation-timing-function: ease-in-out;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(var(--x), var(--fall)) rotate(var(--spin));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-angry__bird,
+  .fx-angry__feather {
+    animation: none;
+  }
+}
+
 /* błysk w miejscu, gdzie nagroda wpada do ekwipunku */
 .fx-loot__burst {
   position: fixed;

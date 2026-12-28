@@ -6,6 +6,15 @@ import { shuffled } from "./sounds";
 
 const FILES = import.meta.glob("./assets/music/*.mp3", { eager: true, import: "default" });
 
+// WebView2 traktuje osadzone nagrania jak strumienie bez czasu trwania.
+// Lokalny Blob pozwala gramofonowi odczytać długość i pokazywać postęp.
+if (import.meta.env.MODE === "desktop") {
+  await Promise.all(Object.entries(FILES).map(async ([name, url]) => {
+    const response = await fetch(url);
+    if (response.ok) FILES[name] = URL.createObjectURL(await response.blob());
+  }));
+}
+
 // Głośność względem suwaka Muzyka. Nagrania są nierówno głośne, więc niektóre mają własną
 const DEFAULT_LEVEL = 0.6;
 const LEVELS = {

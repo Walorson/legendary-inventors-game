@@ -1,7 +1,7 @@
-import { copyFile, mkdir, writeFile } from "node:fs/promises";
+import { copyFile, mkdir } from "node:fs/promises";
 import { build, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
-import { VERSION } from "../src/version.js";
+import { optimize } from "./optimize.mjs";
 
 const mode = "desktop";
 const env = loadEnv(mode, process.cwd());
@@ -19,20 +19,25 @@ const policy = [
   "base-uri 'none'",
 ].join("; ");
 
-const dir = "dist-desktop";
+const dir = "dist-desktop/renderer";
 await build({
   configFile: false,
   mode,
   base: "/",
   define: { "import.meta.env.VITE_SERVER_URL": JSON.stringify(server.origin) },
-  build: { outDir: dir + "/renderer", reportCompressedSize: false },
+  build: {
+    outDir: dir,
+    reportCompressedSize: false,
+    // Nazwy bez spacji i znaków wymagających kodowania w URL.
+    rolldownOptions: { output: { assetFileNames: "assets/[hash][extname]" } },
+  },
   plugins: [
     react(),
     {
       name: "desktop",
       enforce: "pre",
       transform(code, id) {
-        if (id.endsWith("/src/main.jsx")) return 'import "/desktop/fonts.css";\n' + code;
+        if (id.endsWith("/src/main.jsx")) return 'import "/desktop/fonts.css";\nimport "/desktop/window.js";\n' + code;
         if (id.endsWith(".css")) return code.replace(/@import url\("https:\/\/fonts\.googleapis\.com\/[^"]+"\);/g, "");
       },
       transformIndexHtml() {
@@ -46,17 +51,7 @@ await build({
   ],
 });
 
-// Do paczki trafia tylko klient. Serwer i zależności narzędzi zostają w repozytorium.
-const manifest = {
-  name: "legendary-inventors-game",
-  productName: "Legendary Inventors",
-  description: "Legendary Inventors",
-  author: "Szymon Gniadek, Mateusz Gniadek",
-  version: VERSION.replace(/^(\d+\.\d+\.\d+)\.(\d+)$/, "$1-$2"),
-  main: "main.cjs",
-};
-await writeFile(dir + "/package.json", JSON.stringify(manifest, null, 2));
-await copyFile("desktop/main.cjs", dir + "/main.cjs");
+await optimize(dir + "/assets");
 await mkdir(dir + "/licenses", { recursive: true });
 for (const font of ["barlow", "poltawski-nowy", "cinzel", "vt323", "share-tech-mono"]) {
   await copyFile(`node_modules/@fontsource/${font}/LICENSE`, `${dir}/licenses/${font}.txt`);

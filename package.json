@@ -11,8 +11,8 @@
     "preview": "vite preview",
     "deploy": "gh-pages -d dist",
     "desktop:build": "node desktop/build.mjs",
-    "desktop": "npm run desktop:build && node desktop/start.mjs",
-    "desktop:dist": "npm run desktop:build && electron-builder --config desktop/builder.cjs --win --x64"
+    "desktop": "node desktop/start.mjs dev",
+    "desktop:dist": "node desktop/start.mjs build"
   },
   "dependencies": {
     "express": "^5.3.0",
@@ -23,21 +23,22 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@ffmpeg-installer/ffmpeg": "^1.1.0",
     "@fontsource/barlow": "^6.0.1",
     "@fontsource/cinzel": "^6.0.0",
     "@fontsource/poltawski-nowy": "^6.0.1",
     "@fontsource/share-tech-mono": "^6.0.0",
     "@fontsource/vt323": "^6.0.1",
+    "@tauri-apps/cli": "^2.13.1",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
-    "electron": "^45.8.2",
-    "electron-builder": "^26.18.0",
     "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.8",
     "gh-pages": "^6.3.0",
     "globals": "^17.15.0",
+    "sharp": "^0.35.6",
     "vite": "^8.4.3"
   }
 }

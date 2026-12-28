@@ -1,0 +1,41 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "Legendary Inventors",
+  "identifier": "com.walorson.legendaryinventors",
+  "build": {
+    "frontendDist": "../dist-desktop/renderer",
+    "beforeBuildCommand": "npm run desktop:build",
+    "beforeDevCommand": "npm run desktop:build"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Legendary Inventors",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 800,
+        "minHeight": 540,
+        "maximized": true,
+        "dragDropEnabled": false
+      }
+    ]
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "icon": [
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "nsis": {
+        "compression": "lzma",
+        "languages": [
+          "Polish",
+          "English"
+        ]
+      }
+    }
+  }
+}

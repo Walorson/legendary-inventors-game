@@ -8,13 +8,16 @@ npm run dev      # gra: http://localhost:5173
 npm run server   # serwer gry sieciowej: port 3000
 ```
 
-## Aplikacja na Windows x64
+## Aplikacja na Windows x64 (Tauri 2)
 
-Po `npm install` uruchom `npm run desktop`, żeby zbudować grę i otworzyć ją w Electronie. F11 przełącza pełny ekran. Alt+F4 zamyka okno.
+Do budowania potrzebujesz Node.js, Rust stable (MSVC), Visual Studio Build Tools z C++ i Windows SDK oraz WebView2. Po instalacji zależności przez `npm ci` uruchom w katalogu projektu:
 
-Polecenie `npm run desktop:dist` tworzy instalator `release/Legendary-Inventors-Setup-<wersja>.exe`. Wersję bez instalacji uruchomisz przez `release/win-unpacked/Legendary Inventors.exe`. Przy przenoszeniu zachowaj cały folder `win-unpacked`.
+- `npm run desktop` buduje interfejs i otwiera okno deweloperskie. F11 przełącza pełny ekran, Alt+F4 zamyka okno.
+- `npm run desktop:dist` tworzy instalator `release/Legendary-Inventors-Setup-<wersja>.exe`. Numer wydania pochodzi z `src/version.js`.
+- `npm run desktop:build` przygotowuje sam interfejs w `dist-desktop/renderer`. Sharp i FFmpeg kompresują kopie większych obrazów i dłuższych nagrań. Oryginały w `src/assets` pozostają bez zmian.
 
-Gra lokalna i samouczek działają bez serwera. Ustawienia i postęp samouczka zapisują się w profilu aplikacji, osobno od przeglądarki. Dodatkowe fonty dla języków ukraińskiego, chińskiego i koreańskiego są pobierane online.
+Gra korzysta z systemowego WebView2. Jeśli go brakuje, instalator potrzebuje internetu do pobrania środowiska. Gra lokalna i samouczek działają bez serwera. Ustawienia i postęp są przechowywane oddzielnie od przeglądarki i poprzedniej wersji Electron. Dodatkowe fonty dla języków ukraińskiego, chińskiego i koreańskiego są pobierane online.
+
 
 Domyślnie gra sieciowa używa tego samego serwera co wersja WWW (`https://legendarni-wynalazcy.onrender.com`). Żeby przetestować własny serwer, uruchom `npm run server`, wpisz `VITE_SERVER_URL=http://localhost:3000` do `.env.desktop.local` i ponownie zbuduj aplikację. Usuń ten wpis przed zbudowaniem wydania dla serwera publicznego.
 

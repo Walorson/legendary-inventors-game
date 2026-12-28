@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { DEFAULT_SETTINGS, FONT_SIZES, GRAPHICS, setSetting, useSettings } from "../settings";
 import { SOUNDS, playEffect } from "../sounds";
 import { Choice, MenuButton } from "./MenuControls";
+import { changeDisplay, defaults, desktop, useDisplay } from "../../desktop/display";
 import SettingsPreview from "./SettingsPreview";
 import { LANGUAGES, t } from "../i18n";
 import { NICKNAME_LENGTH, randomNickname } from "../nickname";
@@ -72,13 +73,16 @@ function Nickname({ value }) {
 // glitch: zakłócenia obrazu, jedyne ustawienie trzymane w MainMenu
 export default function OptionsScreen({ glitch, defaultGlitch, onGlitchChange, onBack }) {
   const settings = useSettings();
+  const display = useDisplay();
   const isDefault =
+    (!desktop || (!display.fullscreen && display.resolution === defaults.resolution)) &&
     glitch === defaultGlitch &&
     Object.entries(DEFAULT_SETTINGS).every(([key, value]) => settings[key] === value);
 
   const restoreDefaults = () => {
     Object.entries(DEFAULT_SETTINGS).forEach(([key, value]) => setSetting(key, value));
     onGlitchChange(defaultGlitch);
+    if (desktop) changeDisplay(defaults);
   };
 
   // klawiatura zaczyna od góry listy, więc opcje nie otwierają się przewinięte na dół
@@ -109,6 +113,24 @@ export default function OptionsScreen({ glitch, defaultGlitch, onGlitchChange, o
             />
           </div>
           <Nickname value={settings.nickname} />
+          {desktop && <>
+            <Switch checked={display.fullscreen} onChange={() => changeDisplay({ fullscreen: !display.fullscreen })}>
+              {t("Pełny ekran")} (F11)
+            </Switch>
+            <label className="desktop-size">
+              <span className="main-menu__setting-label">{t("Rozdzielczość okna")}</span>
+              <select
+                disabled={display.fullscreen}
+                value={display.resolution}
+                onChange={event => changeDisplay({ resolution: event.target.value })}
+              >
+                <option value="max">{t("Zmaksymalizowane")}</option>
+                {display.sizes.map(size => (
+                  <option key={size} value={size}>{size.replace("x", " × ")}</option>
+                ))}
+              </select>
+            </label>
+          </>}
           <VolumeSlider
             label={t("Muzyka")}
             value={settings.volume}

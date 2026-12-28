@@ -1,5 +1,12 @@
 // 한국어. Klucz: polski tekst z kodu
 export default {
+  "Wyjście": "종료",
+  "Czy na pewno chcesz wyjść z gry?": "게임을 종료하시겠습니까?",
+  "Tak": "예",
+  "Nie": "아니요",
+  "Pełny ekran": "전체 화면",
+  "Rozdzielczość okna": "창 해상도",
+  "Zmaksymalizowane": "최대화",
   "Mała": "작게",
   "Średnia": "보통",
   "Duża": "크게",

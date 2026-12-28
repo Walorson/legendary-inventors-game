@@ -1,5 +1,12 @@
 // 中文. Klucz: polski tekst z kodu
 export default {
+  "Wyjście": "退出",
+  "Czy na pewno chcesz wyjść z gry?": "确定要退出游戏吗？",
+  "Tak": "是",
+  "Nie": "否",
+  "Pełny ekran": "全屏",
+  "Rozdzielczość okna": "窗口分辨率",
+  "Zmaksymalizowane": "最大化",
   "Mała": "小",
   "Średnia": "中",
   "Duża": "大",

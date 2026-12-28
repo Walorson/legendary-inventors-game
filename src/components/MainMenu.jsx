@@ -7,6 +7,8 @@ import backgroundScary2 from "../assets/menu/menu-background-scary2.jpg";
 import menuMusic from "../assets/menu/menu-music.mp3";
 import { useSettings, volumeFactor } from "../settings";
 import { quality } from "../images";
+import { desktop } from "../../desktop/display";
+import { showExit } from "./DesktopExit";
 import OptionsScreen from "./OptionsScreen";
 import LocalGameSetup from "./LocalGameSetup";
 import OnlineLobby from "./OnlineLobby";
@@ -484,6 +486,7 @@ export default function MainMenu({ startView = "main", onPlay }) {
                 </span>
               </MenuButton>
               <MenuButton onClick={() => setView("authors")}>{t("Autorzy")}</MenuButton>
+              {desktop && <MenuButton data-quit="" onClick={showExit}>{t("Wyjście")}</MenuButton>}
             </nav>
           )}
 

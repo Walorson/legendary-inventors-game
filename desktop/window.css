@@ -1,0 +1,48 @@
+.desktop-exit {
+  width: min(390px, 85vw);
+  box-sizing: border-box;
+  padding: 28px;
+  color: #f1ece2;
+  background: linear-gradient(155deg, #1d2229, #0d1117);
+  border: 1px solid #80613d;
+  border-radius: 16px;
+  box-shadow: 0 20px 70px #000b;
+}
+.desktop-exit::backdrop { background: #030406bf; }
+.desktop-exit h2 {
+  margin: 0 0 24px;
+  text-align: center;
+  font: 500 25px/1.3 "Poltawski Nowy", Georgia, serif;
+  text-wrap: balance;
+}
+.desktop-exit__actions, .desktop-size {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.desktop-exit button, .desktop-size select {
+  color-scheme: dark;
+  color: #f1ece2;
+  background: #232931;
+  border: 1px solid #ffffff36;
+  border-radius: 8px;
+  padding: 9px 12px;
+  font: 18px "Share Tech Mono", monospace;
+  cursor: pointer;
+}
+.desktop-exit button { flex: 1; }
+.desktop-exit button:is(:hover, :focus-visible), .desktop-size select:focus-visible {
+  outline: 2px solid #e0a84e;
+  color: #ffcf80;
+}
+.desktop-size select:disabled { opacity: .55; cursor: default; }
+.main-menu__panel:has([data-quit]) {
+  max-height: 68vh;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+@media (max-height: 780px) {
+  .main-menu__panel:has([data-quit]) .main-menu__view { gap: 6px; }
+  .main-menu__panel:has([data-quit]) .main-menu__button { height: 36px; }
+}

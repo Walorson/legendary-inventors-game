@@ -14,7 +14,7 @@ const policy = [
   "font-src 'self' data: https://fonts.gstatic.com",
   "img-src 'self' data: blob:",
   "media-src 'self' data: blob:",
-  `connect-src 'self' ${server.origin} ${socket}`,
+  `connect-src 'self' ipc: http://ipc.localhost ${server.origin} ${socket}`,
   "object-src 'none'",
   "base-uri 'none'",
 ].join("; ");

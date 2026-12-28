@@ -1,5 +1,12 @@
 // English. Klucz: polski tekst z kodu
 export default {
+  "Wyjście": "Exit",
+  "Czy na pewno chcesz wyjść z gry?": "Are you sure you want to exit the game?",
+  "Tak": "Yes",
+  "Nie": "No",
+  "Pełny ekran": "Fullscreen",
+  "Rozdzielczość okna": "Window resolution",
+  "Zmaksymalizowane": "Maximized",
   "Mała": "Small",
   "Średnia": "Medium",
   "Duża": "Large",

@@ -1,5 +1,12 @@
 // Українська. Klucz: polski tekst z kodu
 export default {
+  "Wyjście": "Вихід",
+  "Czy na pewno chcesz wyjść z gry?": "Ви впевнені, що хочете вийти з гри?",
+  "Tak": "Так",
+  "Nie": "Ні",
+  "Pełny ekran": "На весь екран",
+  "Rozdzielczość okna": "Роздільність вікна",
+  "Zmaksymalizowane": "Розгорнуте",
   "Mała": "Малий",
   "Średnia": "Середній",
   "Duża": "Великий",

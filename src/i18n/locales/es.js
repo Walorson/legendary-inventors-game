@@ -1,5 +1,12 @@
 // Español. Klucz: polski tekst z kodu
 export default {
+  "Wyjście": "Salir",
+  "Czy na pewno chcesz wyjść z gry?": "¿Seguro que quieres salir del juego?",
+  "Tak": "Sí",
+  "Nie": "No",
+  "Pełny ekran": "Pantalla completa",
+  "Rozdzielczość okna": "Resolución de ventana",
+  "Zmaksymalizowane": "Maximizada",
   "Mała": "Pequeña",
   "Średnia": "Mediana",
   "Duża": "Grande",

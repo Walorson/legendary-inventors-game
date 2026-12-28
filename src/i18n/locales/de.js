@@ -1,5 +1,12 @@
 // Deutsch. Klucz: polski tekst z kodu
 export default {
+  "Wyjście": "Beenden",
+  "Czy na pewno chcesz wyjść z gry?": "Möchtest du das Spiel wirklich beenden?",
+  "Tak": "Ja",
+  "Nie": "Nein",
+  "Pełny ekran": "Vollbild",
+  "Rozdzielczość okna": "Fensterauflösung",
+  "Zmaksymalizowane": "Maximiert",
   "Mała": "Klein",
   "Średnia": "Mittel",
   "Duża": "Groß",

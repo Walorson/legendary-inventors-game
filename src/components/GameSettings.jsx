@@ -219,7 +219,7 @@ export default function GameSettings({
       key: "gamble",
       on: gamble,
       label: t("Hazard"),
-      about: t("Postaw swój patent na ruletce. Masz 1/5 szans, że będzie wart dwa razy więcej, 1/5 na losowe ulepszenie od 2 do 4 i 3/5 na to, że Galileusz Cię wyśmieje, a patent przepadnie. Kasyno otwiera ruletka na dole Twojego panelu albo klawisz H."),
+      about: t("Postaw swój patent na ruletce. Masz 1/5 szans, że będzie wart dwa razy więcej, 1/5 na losowe ulepszenie od 2 do 4 i 3/5 na to, że Galileusz Cię wyśmieje, a patent trafi na rynek. Tam każdy może go wykupić za 2 dowolne żetony, podwojony za 3, a poczwórny za 4. Kasyno otwiera ruletka na dole Twojego panelu albo klawisz H."),
     },
     {
       key: "partialQuests",

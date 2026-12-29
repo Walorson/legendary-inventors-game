@@ -50,7 +50,7 @@ const PASSWORD_DELAY = 600; // ms po złym haśle, żeby nie dało się go szybk
 // Ruchy, które może przysłać gracz, i pola, które wolno mu podać
 const ACTIONS = new Set([
   "place", "bonus", "upgrade", "flip", "coffee", "rest", "end", "timeup", "pick", "lastDone", "lastEnd",
-  "growth", "gift", "forge", "help", "spin",
+  "growth", "gift", "forge", "help", "spin", "buy",
 ]);
 const ACTION_FIELDS = [
   "turn", "inventorId", "inventionId", "itemId", "statIndex", "contribution", "flipped", "reward", "reason",

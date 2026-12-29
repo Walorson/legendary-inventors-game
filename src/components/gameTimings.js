@@ -11,9 +11,10 @@ export const BOT_PICK = 1300; // zanim wybierze nagrodę
 
 export const BOT_EMOTE_DELAY = 1100; // ms po rozdaniu nagród, żeby emotka nie zlała się z ich lotem
 
-export const LAST_CALL = 10; // s, dogrywka po ostatniej erze: czas każdego człowieka na ulepszenia
+export const LAST_CALL = 15; // s, dogrywka po ostatniej erze: czas każdego człowieka na ulepszenia
 export const LAST_CALL_SHOW = 1000; // ms, jak długo widać ulepszenie bota w dogrywce
 export const LAST_CALL_BOT = 1400; // ms przed każdym ulepszeniem bota w dogrywce
+export const LAST_SPIN = 1600; // ms, jak długo widać wynik ruletki, która kręciła się jeszcze po czasie
 export const LAST_CALL_END = 1800; // ms, żeby ostatnie punkty zdążyły dolecieć przed podliczeniem
 
 export const EMOTE_PAUSE = 5000; // ms, zanim ten sam gracz wyśle następną emotkę

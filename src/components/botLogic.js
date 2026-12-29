@@ -21,6 +21,7 @@ import {
   FLIPPED_UPGRADE,
   STAT_KEYS,
   allAsleep,
+  buyPatent,
   canAnyoneContribute,
   contributionSize,
   countContributions,
@@ -37,6 +38,7 @@ import {
   inventionPoints,
   isInventionComplete,
   isMate,
+  patentPrice,
   placeBlocks,
   questEarned,
   questPart,
@@ -475,7 +477,7 @@ const FORGE_COST = 0.3; // żeton jeszcze nic nie da, ale zaraz może się przyd
 // Najlepsza para żetonów z listy items. Czasem trzeba najpierw odwrócić któryś z nich na 1.
 //   alone: ile żeton o tej wartości dałby sam, worth: ile (poza punktami) da wykuty
 //   canFlip: czy bot bierze pod uwagę odwracanie
-//   { type: "flip", item } albo { type: "forge", item, other } albo null, gdy nic na tym nie zyska
+//   { type: "flip", item, gain } albo { type: "forge", item, other, gain } albo null, gdy nic na tym nie zyska
 function bestForge(player, items, { alone, worth, canFlip = true }) {
   const sides = items.flatMap((item) => {
     const value = getUpgradeValue(item);
@@ -496,11 +498,11 @@ function bestForge(player, items, { alone, worth, canFlip = true }) {
     ({ gain }) => gain
   );
   if (!plan || plan.gain <= 0) return null;
-  const { first, second } = plan;
+  const { first, second, gain } = plan;
   const turned = [first, second].find(({ item, side }) => item !== side);
   return turned
-    ? { type: "flip", item: turned.item }
-    : { type: "forge", item: first.item, other: second.item };
+    ? { type: "flip", item: turned.item, gain }
+    : { type: "forge", item: first.item, other: second.item, gain };
 }
 
 // Wykuwa, jeśli punkty za wykucie i nowe ulepszenie dadzą mu więcej niż oba żetony osobno
@@ -515,6 +517,36 @@ const forgeMove = (player, state) =>
       worth: (value) => bestUpgrade(player, value, state)?.worth ?? 0,
     }
   );
+
+/* ---------- Rynek przegranych patentów ---------- */
+
+// Najlepszy zakup: { type: "buy", inventionId, patent, items, gain } albo null, gdy bot nic nie zyska.
+// Płaci żetonami, których najmniej mu szkoda. worth(żeton): ile dałby mu jeszcze poza punktami,
+// które ma za niego teraz
+function buyMove(player, market, worth) {
+  if (market.length === 0) return null;
+  const cost = new Map(player.equipment.map((item) => [item, pointsHeld(player, item) + worth(item)]));
+  const spare = [...player.equipment].sort((a, b) => cost.get(a) - cost.get(b));
+  const points = getPoints(player).total;
+  const offers = market
+    .filter((patent) => patentPrice(patent) <= spare.length)
+    .map((patent) => {
+      const items = spare.slice(0, patentPrice(patent));
+      const [after] = buyPatent([player], player.id, patent, items.map(({ id }) => id));
+      const gain = getPoints(after).total - points - sum(items.map(worth));
+      return { type: "buy", inventionId: patent.id, patent, items, gain };
+    });
+  const offer = best(offers, ({ gain }) => gain);
+  return offer?.gain > 0 ? offer : null;
+}
+
+// Ile żeton może jeszcze dać w trakcie gry
+const futureWorth = (player, state) => (item) => {
+  if (state.expiring) return 0;
+  const value = getUpgradeValue(item);
+  if (value !== null) return Math.max(bestUpgrade(player, value, state)?.worth ?? 0, FORGE_COST);
+  return item.points ? 0 : TOKEN_WORTH;
+};
 
 /* ---------- Tryb drużynowy: poczta gołębia ---------- */
 
@@ -581,10 +613,10 @@ const lastForge = (player, level) =>
 // Przed podliczeniem liczą się już tylko punkty: bot ulepsza wynalazcę, którego zdąży oświecić,
 // jeśli zyska na tym więcej, niż straci na odwróconych żetonach (punktów i łańcucha).
 // Łatwy bot sam nie wpada na odwracanie żetonów.
-// Zwraca kolejny ruch ("flip", "upgrade", a z kuźnią (crafting) też "forge") albo null,
-// gdy nic już nie zyska.
+// Zwraca kolejny ruch ("flip", "upgrade", a z kuźnią (crafting) też "forge" i z patentami na rynku
+// (market) "buy") albo null, gdy nic już nie zyska.
 // W częściowych zadaniach opłaca się też dokończyć samą jedną statystykę.
-export function decideLastUpgrade(player, level, crafting = false) {
+export function decideLastUpgrade(player, level, crafting = false, market = []) {
   const goals = player.inventors.flatMap((inventor) => {
     // brakujące ulepszenia po kolei: { statIndex, value }
     const byStat = getQuest(inventor)
@@ -635,7 +667,12 @@ export function decideLastUpgrade(player, level, crafting = false) {
     plans.filter(({ gain }) => gain > 0),
     ({ gain }) => gain
   );
-  if (!plan) return crafting ? lastForge(player, level) : null;
+  const offer = buyMove(player, market, () => 0);
+  if (!plan) {
+    const forged = crafting ? lastForge(player, level) : null;
+    return best([offer, forged].filter(Boolean), ({ gain }) => gain);
+  }
+  if (offer?.gain > plan.gain) return offer;
   const { item, statIndex, value } = plan.step;
   return getUpgradeValue(item) === value
     ? { type: "upgrade", item, inventorId: plan.inventor.id, statIndex }
@@ -735,19 +772,27 @@ function spinMove(player, level) {
 //   { type: "bonus", item, inventionId, contribution } | { type: "coffee", item }
 //   { type: "place", inventor, inventionId } | { type: "rest" } | { type: "end" }
 //   { type: "forge", item, other } | { type: "gift", item, toId } | { type: "spin", inventionId, patent }
+//   { type: "buy", inventionId, patent, items }
 // eraInventions: wszystkie wynalazki tej ery (z nich bot wie, jakie statystyki się przydadzą)
 // hurry: kończy się czas tury, więc bez żetonów od razu ruch, który ją zamyka
 // crafting: działa kuźnia; era i idle (id dawno nieużywanych żetonów): do poczty gołębiej
 // expiring: „Brak zmian”, nieużyte żetony znikają z końcem tury; gamble: Hazard, działa kasyno
+// market: przegrane patenty do wykupienia
 export function decideBotMove({
   player, players, board: table, eraInventions, level, hurry = false, crafting = false, gamble = false, era, idle = [],
-  expiring = false,
+  expiring = false, market = [],
 }) {
   const board = veil(table, eraInventions);
   const state = { board, eraInventions, level, expiring };
+  // kuźnia albo zakup z rynku, zależnie od tego, co da więcej
+  const trade = () => {
+    const forged = crafting ? forgeMove(player, state) : null;
+    const offer = buyMove(player, market, futureWorth(player, state));
+    return best([forged, offer].filter(Boolean), ({ gain }) => gain);
+  };
   const tokenMove = hurry || errs(level, "tokens")
     ? null
-    : ((crafting ? forgeMove(player, state) : null) ??
+    : (trade() ??
       upgradeMove(player, state) ??
       bonusMove({ player, players, board, level, expiring }) ??
       giftMove({ player, players, era, idle }, state));

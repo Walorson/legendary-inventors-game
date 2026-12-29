@@ -17,6 +17,7 @@ export function noticeOf(move, player, board, turn) {
     type: move.type,
     item: move.item,
     other: move.other,
+    items: move.items,
     forged:
       move.type === "forge"
         ? forgedItem(getForgedValue(move.item, move.other), move.item, move.other)

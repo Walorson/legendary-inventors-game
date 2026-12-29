@@ -142,7 +142,8 @@ export function TurnCountdown({ clock, limit, color, urgent = false, label = t("
 
 // Dogrywka po ostatniej erze: kartka na pustym stole z czasem na ostatnie ulepszenia.
 // player: czyja kolej (null: kończą już tylko boty), onDone: gracz nie chce więcej czasu
-export function LastCall({ clock, limit, player, onDone }) {
+// onForge, onCasino: otwiera kuźnię, kasyno (undefined: gra jest bez nich)
+export function LastCall({ clock, limit, player, onDone, onForge, onCasino }) {
   const { seconds, part, low } = useTurnTime(clock, limit);
   return (
     <section
@@ -160,6 +161,20 @@ export function LastCall({ clock, limit, player, onDone }) {
             {seconds}
           </p>
           <span className="last-call__bar" style={{ "--left": part }} />
+          {(onForge || onCasino) && (
+            <div className="last-call__places">
+              {onForge && (
+                <button type="button" onClick={onForge}>
+                  {t("Kuźnia")}
+                </button>
+              )}
+              {onCasino && (
+                <button type="button" onClick={onCasino}>
+                  {t("Kasyno")}
+                </button>
+              )}
+            </div>
+          )}
           <button type="button" className="last-call__done" onClick={onDone}>
             {t("Gotowe")}
           </button>

@@ -6,6 +6,20 @@ import { t } from "../i18n";
 
 export const RELEASES = [
   {
+    version: "1.2.1",
+    groups: [
+      {
+        get items() {
+          return [
+            t("Funkcja eksperymentalna Hazard: patenty przegrane na ruletce trafiają na rynek w kasynie. Każdy może tam wykupić także patent przegrany przez innego gracza: zwykły za 2 dowolne żetony, podwojony za 3, poczwórny za 4 i tak dalej."),
+            t("Na ostatnie ulepszenia przed podliczeniem punktów jest 15 sekund zamiast 10. W tym czasie można kręcić ruletką i kuć w kuźni, a przyciski do nich są na kartce z odliczaniem."),
+            t("Ruletka puszczona przed końcem tego czasu kręci się do końca. Swój czas dostaje też gracz bez żetonów, jeśli ma patent do postawienia."),
+          ];
+        },
+      },
+    ],
+  },
+  {
     version: "1.2",
     groups: [
       {

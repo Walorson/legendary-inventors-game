@@ -796,8 +796,8 @@ export const forgeItems = (players, playerId, usedIds, forged) =>
 /* ---------- Hazard (funkcja eksperymentalna) ---------- */
 
 /* Gracz stawia patent na ruletce: 1/5 na podwojenie jego punktów, 1/5 na losowe ulepszenie od 2 do 4
-   (patent zostaje), a 3/5 na to, że patent przepada. Kręcić można, dopóki ma się patenty, także
-   tym samym patentem jeszcze raz (×2, ×4…). */
+   (patent zostaje), a 3/5 na to, że patent trafia na rynek (patentPrice). Kręcić można, dopóki ma się
+   patenty, także tym samym patentem jeszcze raz (×2, ×4…). */
 
 // Przegródki koła po kolei: cztery razy ta sama piątka
 export const WHEEL = Array(4).fill(["double", "lose", "token", "lose", "lose"]).flat();
@@ -825,6 +825,28 @@ export const settleSpin = (players, playerId, inventionId, outcome, token) =>
             ),
     };
   });
+
+// Rynek: patenty przegrane przez wszystkich graczy. Każdy może je wykupić, płacąc dowolnymi żetonami:
+// 2 za zwykły patent, 3 za podwojony, 4 za poczwórny… Podwojenie zostaje na patencie
+export const patentPrice = (patent) => 2 + Math.log2(patent.boost ?? 1);
+
+// Czy to różne żetony tego gracza i jest ich dokładnie tyle, ile trzeba
+export const canPay = (player, patent, itemIds) =>
+  Array.isArray(itemIds) &&
+  itemIds.length === patentPrice(patent) &&
+  new Set(itemIds).size === itemIds.length &&
+  itemIds.every((id) => player.equipment.some((item) => item.id === id));
+
+export const buyPatent = (players, playerId, patent, itemIds) =>
+  players.map((player) =>
+    player.id === playerId
+      ? {
+          ...player,
+          equipment: player.equipment.filter(({ id }) => !itemIds.includes(id)),
+          inventions: [...player.inventions, patent],
+        }
+      : player
+  );
 
 /* ---------- Wyświetlanie ---------- */
 

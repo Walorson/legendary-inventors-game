@@ -38,7 +38,7 @@
 }
 
 .emote-button:hover svg {
-  rotate: 72deg;
+  rotate: var(--tooth);
 }
 
 .emote-button__gear {
@@ -140,7 +140,7 @@
 /* całe koło obraca się o ząb razem z emotkami i środkiem */
 @keyframes emote-wheel-turn {
   from {
-    rotate: -72deg;
+    rotate: calc(-1 * var(--tooth));
   }
 }
 
@@ -163,7 +163,7 @@
   stroke-linecap: round;
 }
 
-/* pole emotki: ćwiartka tarczy, klikalna w całości */
+/* pole emotki: równy wycinek tarczy (fieldStyle w Emotes.jsx), klikalny w całości */
 .emote-wheel__field {
   position: absolute;
   inset: 12.4%;
@@ -172,34 +172,6 @@
   border: 0;
   border-radius: 50%;
   cursor: pointer;
-}
-
-.emote-wheel__field[data-side="top"] {
-  --x: 50%;
-  --y: 15%;
-
-  clip-path: polygon(50% 50%, 0 0, 100% 0);
-}
-
-.emote-wheel__field[data-side="right"] {
-  --x: 85%;
-  --y: 50%;
-
-  clip-path: polygon(50% 50%, 100% 0, 100% 100%);
-}
-
-.emote-wheel__field[data-side="bottom"] {
-  --x: 50%;
-  --y: 85%;
-
-  clip-path: polygon(50% 50%, 100% 100%, 0 100%);
-}
-
-.emote-wheel__field[data-side="left"] {
-  --x: 15%;
-  --y: 50%;
-
-  clip-path: polygon(50% 50%, 0 100%, 0 0);
 }
 
 .emote-wheel__field:hover,
@@ -364,6 +336,41 @@
 
 .emote-layer__image--like {
   animation-name: emote-like;
+}
+
+.emote-layer__image--disagree {
+  animation-name: emote-disagree;
+}
+
+.emote-layer__image--question {
+  animation-name: emote-question;
+}
+
+.emote-layer__image--rude {
+  animation-name: emote-rude;
+  animation-duration: 0.22s;
+  animation-iteration-count: 12;
+}
+
+@keyframes emote-disagree {
+  to {
+    transform: translateY(8px) rotate(3deg);
+  }
+}
+
+@keyframes emote-question {
+  from {
+    transform: rotate(-4deg);
+  }
+  to {
+    transform: rotate(4deg) translateY(-3px);
+  }
+}
+
+@keyframes emote-rude {
+  to {
+    transform: translateY(-7px) scale(1.04);
+  }
 }
 
 @keyframes emote-angry {

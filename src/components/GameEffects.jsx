@@ -8,6 +8,7 @@ import upgradeIcon from "../assets/items/upgrade.svg";
 import "./GameEffects.css";
 import { particleFactor } from "../settings";
 import { SOUNDS, playEffect } from "../sounds";
+import { reducedMotion } from "../utilities/reducedMotion";
 
 /* Efekty na całym ekranie, nad grą. Każdy efekt to obiekt { id, type, ... };
    po zakończeniu animacji wywołuje onDone(effect), a Game usuwa go z listy. */
@@ -15,14 +16,11 @@ import { SOUNDS, playEffect } from "../sounds";
 const random = (min, max) => min + Math.random() * (max - min);
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
-const prefersReducedMotion = () =>
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
 // Kończy efekt po `duration` ms
 function useFinish(duration, onDone) {
   const finish = useEffectEvent(onDone);
   useEffect(() => {
-    const timer = setTimeout(finish, prefersReducedMotion() ? 300 : duration);
+    const timer = setTimeout(finish, reducedMotion() ? 300 : duration);
     return () => clearTimeout(timer);
   }, [duration]);
 }
@@ -269,7 +267,7 @@ function CrumpleFx({ effect, onDone }) {
 
   useLayoutEffect(() => {
     const outer = outerRef.current;
-    const reduced = prefersReducedMotion();
+    const reduced = reducedMotion();
     const DURATION = reduced ? 1 : 1750;
 
     const target = document.querySelector(".game-discard__slot")?.getBoundingClientRect();
@@ -358,7 +356,7 @@ function LootFx({ effect, onDone }) {
   useLayoutEffect(() => {
     const outer = outerRef.current;
     const burst = burstRef.current;
-    const DURATION = prefersReducedMotion() ? 1 : 1350;
+    const DURATION = reducedMotion() ? 1 : 1350;
 
     const goal = document.querySelector(target)?.getBoundingClientRect();
     const size = outer.getBoundingClientRect();
@@ -392,7 +390,7 @@ function LootFx({ effect, onDone }) {
         { opacity: 1, transform: "translate(-50%, -50%) scale(1)", offset: 0.3 },
         { opacity: 0, transform: "translate(-50%, -50%) scale(1.7)" },
       ],
-      { duration: prefersReducedMotion() ? 1 : 650, delay: delay + DURATION * 0.95, fill: "both" }
+      { duration: reducedMotion() ? 1 : 650, delay: delay + DURATION * 0.95, fill: "both" }
     );
 
     landing.onfinish = finish;
@@ -515,7 +513,7 @@ function MailFx({ effect, onDone, onLand }) {
   });
 
   useLayoutEffect(() => {
-    const reduced = prefersReducedMotion();
+    const reduced = reducedMotion();
     const timers = [
       setTimeout(land, reduced ? 0 : MAIL_TIME * CRASH),
       setTimeout(finish, reduced ? 300 : MAIL_TIME * CRASH + 1300),
@@ -599,7 +597,7 @@ function MailFx({ effect, onDone, onLand }) {
     };
   }, [from, perches, panel, target]);
 
-  if (prefersReducedMotion()) return null;
+  if (reducedMotion()) return null;
   return (
     <>
       <span className="fx-mail__crash" ref={crashRef} style={{ "--player": color }}>

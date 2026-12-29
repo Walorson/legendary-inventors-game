@@ -7,12 +7,12 @@ import { t } from "../i18n";
 import "./PointsDialog.css";
 
 // Skąd są punkty: podpis po prawej stronie wiersza
-const kindLabel = ({ type, era }) => {
-  if (type === "quest") return t("Oświecenie");
+const kindLabel = ({ type, era, boost, partial }) => {
+  if (type === "quest") return partial ? t("Część zadania") : t("Oświecenie");
   if (type === "token") return t("Żeton");
   if (type === "sequence") return t("Sekwencja");
   if (type === "forge") return t("Kuźnia");
-  return `${t("Karta")} · ${eraLabel(era)}`;
+  return `${t("Karta")} · ${eraLabel(era)}${boost > 1 ? ` · ×${boost}` : ""}`;
 };
 
 // Lista: za co gracz ma punkty zwycięstwa, od najcenniejszych

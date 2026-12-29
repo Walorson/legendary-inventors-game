@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { memo, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { setSetting, useSettings } from "../settings";
 import { t } from "../i18n";
+import useBeat from "./useBeat";
 import "./Gramophone.css";
 
 // Tuba od przodu: płatki dookoła środka (cx, cy)
@@ -20,103 +21,88 @@ const HORN_FOLDS = Array.from(
   (_, i) => `M${point(9, petalAngle(i))}L${point(HORN.dip, petalAngle(i))}`
 ).join("");
 
+// Rysunek to kilka warstw jedna na drugiej (300×100). Płyta, odblaski i tuba są osobno, więc
+// ruszają się bez malowania reszty od nowa
+function Layer({ className = "", children }) {
+  return (
+    <svg className={`gramophone__layer ${className}`} viewBox="0 0 300 100">
+      {children}
+    </svg>
+  );
+}
+
+// Odblaski na płycie i na naklejce: parts to ile ich jedzie naraz, w równych odstępach
+const Shines = ({ className, parts }) => (
+  <div className={className}>
+    {Array.from({ length: parts }, (_, i) => (
+      <span className="gramophone__shine" key={i} style={{ "--turn-part": i / parts }} />
+    ))}
+  </div>
+);
+
 // Płyta dokładnie z profilu: widać tylko jej brzeg. Obrót zdradzają odblaski, które jadą
 // po przedniej krawędzi z lewej na prawą (wolniej przy końcach, jak na walcu), i lekkie bujanie
-const RECORD = { cx: 84, r: 78, label: 26 };
-const SHINES = [0, 1, 2, 3];
-const LABEL_MARKS = [0, 1];
-
 function Record() {
-  const { cx, r, label } = RECORD;
   return (
-    <g transform={`translate(${cx} 0)`}>
-      <clipPath id="gramophone-rim">
-        <rect x={-r} y="73" width={2 * r} height="9" rx="3" />
-      </clipPath>
-      <clipPath id="gramophone-label">
-        <rect x={-label} y="69" width={2 * label} height="4" />
-      </clipPath>
-      {/* oś i talerz pod płytą */}
-      <rect x="-7" y="86" width="14" height="14" fill="#8a5a26" stroke="#2a1608" />
-      <rect x="-62" y="82" width="124" height="5" rx="2" fill="#b97a30" stroke="#2a1608" />
-      <g className="gramophone__record">
-        <rect x={-r} y="73" width={2 * r} height="9" rx="3" fill="#1b1410" stroke="#6b5138" />
-        <g clipPath="url(#gramophone-rim)">
-          {SHINES.map((i) => (
-            <rect
-              className="gramophone__shine"
-              key={i}
-              x="-4.5"
-              y="73"
-              width="9"
-              height="9"
-              fill="#c9a274"
-              style={{ "--reach": `${r}px`, "--turn-part": i / SHINES.length }}
-            />
-          ))}
-        </g>
+    <div className="gramophone__layer gramophone__record">
+      <Layer>
+        <rect x="6" y="73" width="156" height="9" rx="3" fill="#1b1410" stroke="#6b5138" />
         {/* naklejka i czubek osi */}
-        <rect x={-label} y="69" width={2 * label} height="4" fill="#b8432c" />
-        <g clipPath="url(#gramophone-label)">
-          {LABEL_MARKS.map((i) => (
-            <rect
-              className="gramophone__shine"
-              key={i}
-              x="-7"
-              y="69"
-              width="14"
-              height="4"
-              fill="#ffd27a"
-              style={{ "--reach": `${label}px`, "--turn-part": i / LABEL_MARKS.length }}
-            />
-          ))}
-        </g>
-        <rect x="-2" y="63" width="4" height="6" rx="1.5" fill="#d99f4a" />
-      </g>
-    </g>
+        <rect x="58" y="69" width="52" height="4" fill="#b8432c" />
+        <rect x="82" y="63" width="4" height="6" rx="1.5" fill="#d99f4a" />
+      </Layer>
+      <Shines className="gramophone__rim" parts={4} />
+      <Shines className="gramophone__label" parts={2} />
+    </div>
   );
 }
 
 // Płyta, ramię z igłą i tuba z rurą (dolna krawędź rysunku to wierzch skrzynki)
 function Picture() {
   return (
-    <svg className="gramophone__picture" viewBox="0 0 300 100" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
-      <defs>
-        <radialGradient id="gramophone-horn" cx={HORN.cx} cy={HORN.cy} r="50" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#120903" />
-          <stop offset="0.2" stopColor="#3a1f0b" />
-          <stop offset="0.55" stopColor="#a86a26" />
-          <stop offset="0.85" stopColor="#edbb62" />
-          <stop offset="1" stopColor="#ffe3a3" />
-        </radialGradient>
-      </defs>
-      <Record />
-      <g fill="none">
-        <path d="M212 32C250 -10 306 20 272 100" stroke="#2a1608" strokeWidth="13" />
-        <path d="M212 32C250 -10 306 20 272 100" stroke="#b97a30" strokeWidth="10" />
-        <path d="M218 26C252 -8 299 22 270 97" stroke="#ffdc93" strokeWidth="2" strokeOpacity="0.7" />
-      </g>
-      <rect x="259" y="94" width="26" height="6" rx="1.5" fill="#d99f4a" stroke="#2a1608" />
-      {/* ramię z igłą */}
-      <g strokeLinecap="round" strokeLinejoin="round" fill="none">
-        <path d="M180 100V50L138 56V71" stroke="#2a1608" strokeWidth="7" />
-        <path d="M180 100V50L138 56V71" stroke="#d99f4a" strokeWidth="4" />
-      </g>
-      <g className="gramophone__horn">
-        <path d={HORN_EDGE} fill="url(#gramophone-horn)" stroke="#2a1608" strokeWidth="1.5" />
-        <path d={HORN_FOLDS} stroke="#5a3010" strokeOpacity="0.75" strokeWidth="1.3" />
-      </g>
-    </svg>
+    <div className="gramophone__picture" aria-hidden="true">
+      <div className="gramophone__scene">
+        <Layer>
+          {/* oś i talerz pod płytą */}
+          <rect x="77" y="86" width="14" height="14" fill="#8a5a26" stroke="#2a1608" />
+          <rect x="22" y="82" width="124" height="5" rx="2" fill="#b97a30" stroke="#2a1608" />
+        </Layer>
+        <Record />
+        <Layer>
+          <g fill="none">
+            <path d="M212 32C250 -10 306 20 272 100" stroke="#2a1608" strokeWidth="13" />
+            <path d="M212 32C250 -10 306 20 272 100" stroke="#b97a30" strokeWidth="10" />
+            <path d="M218 26C252 -8 299 22 270 97" stroke="#ffdc93" strokeWidth="2" strokeOpacity="0.7" />
+          </g>
+          <rect x="259" y="94" width="26" height="6" rx="1.5" fill="#d99f4a" stroke="#2a1608" />
+          {/* ramię z igłą */}
+          <g strokeLinecap="round" strokeLinejoin="round" fill="none">
+            <path d="M180 100V50L138 56V71" stroke="#2a1608" strokeWidth="7" />
+            <path d="M180 100V50L138 56V71" stroke="#d99f4a" strokeWidth="4" />
+          </g>
+        </Layer>
+        <Layer className="gramophone__horn">
+          <defs>
+            <radialGradient id="gramophone-horn" cx={HORN.cx} cy={HORN.cy} r="50" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stopColor="#120903" />
+              <stop offset="0.2" stopColor="#3a1f0b" />
+              <stop offset="0.55" stopColor="#a86a26" />
+              <stop offset="0.85" stopColor="#edbb62" />
+              <stop offset="1" stopColor="#ffe3a3" />
+            </radialGradient>
+          </defs>
+          <path d={HORN_EDGE} fill="url(#gramophone-horn)" stroke="#2a1608" strokeWidth="1.5" />
+          <path d={HORN_FOLDS} stroke="#5a3010" strokeOpacity="0.75" strokeWidth="1.3" />
+        </Layer>
+      </div>
+    </div>
   );
 }
 
 // Cienki pasek na dole wyświetlacza: ile utworu już minęło (tylko pokazuje, nie przewija)
 function Progress({ music }) {
   const [{ time, duration }, setProgress] = useState(music.getProgress);
-  useEffect(() => {
-    const timer = setInterval(() => setProgress(music.getProgress()), 250);
-    return () => clearInterval(timer);
-  }, [music]);
+  useBeat(() => setProgress(music.getProgress()));
 
   const percent = duration ? (time / duration) * 100 : 0;
   return (
@@ -226,7 +212,7 @@ const readHidden = () => {
 
 // Gramofon obok odrzuconych elementów: nazwa utworu, wstecz, głośność, dalej i chowanie grafiki.
 // music: odtwarzacz z createMusicPlayer (music.js)
-export default function Gramophone({ music }) {
+export default memo(function Gramophone({ music }) {
   const { title, open } = useSyncExternalStore(music.subscribe, music.getState);
   const { volume } = useSettings();
   const [hornHidden, setHornHidden] = useState(readHidden);
@@ -265,4 +251,4 @@ export default function Gramophone({ music }) {
       </div>
     </section>
   );
-}
+});

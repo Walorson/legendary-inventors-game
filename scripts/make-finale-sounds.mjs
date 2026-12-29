@@ -1,10 +1,10 @@
-/* Robi dźwięki finału gry (src/assets/sounds/finale/*.wav): fanfary, fajerwerki, werbel i licznik.
-   Uruchomienie: node scripts/make-finale-sounds.mjs
+/* Robi dźwięki finału gry (originals/sounds/finale/*.wav): fanfary, fajerwerki, werbel i licznik.
+   Uruchomienie: node scripts/make-finale-sounds.mjs, a potem node scripts/compress-media.mjs finale
    Wszystko jest syntezowane, więc zamiast każdego pliku można wstawić własne nagranie. */
 import { mkdirSync, writeFileSync } from "node:fs";
 
 const RATE = 32000;
-const OUT = new URL("../src/assets/sounds/finale/", import.meta.url);
+const OUT = new URL("../originals/sounds/finale/", import.meta.url);
 const TAU = Math.PI * 2;
 
 // Stałe ziarno: za każdym razem powstają te same pliki

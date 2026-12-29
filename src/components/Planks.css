@@ -44,6 +44,31 @@
   rotate: 5deg;
 }
 
+/* naukowcy: deski na całym miejscu ich płytek, a na nich odbite od szablonu postacie */
+.boarded-crew {
+  grid-area: 1 / 1 / -1 / -1;
+}
+
+.boarded-crew__people {
+  position: absolute;
+  inset: 12% 5%;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5%;
+  align-items: center;
+}
+
+.boarded-crew__people svg {
+  width: 100%;
+  height: 100%;
+  fill: #140a04;
+  opacity: 0.72;
+}
+
+.game-me .boarded-crew__people {
+  grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr));
+}
+
 /* ---------- Ukryty żeton: mała skrzynka ---------- */
 
 .boarded-token__lid,

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
-import { LANGUAGES, setLanguage, t } from "./i18n";
-import { NICKNAME_LENGTH } from "./nickname";
+import { LANGUAGES, loadLanguage, setLanguage, t } from "./i18n";
+import { NICKNAME_LENGTH, randomNickname } from "./nickname";
 
 /* Ustawienia gry zapisane na komputerze (localStorage przeglądarki, zostają po zamknięciu): głośność, rozmiar czcionki, jakość grafiki, język, pseudonim.
    Czcionka i grafika trafiają na <html> (zmienna --font-scale i atrybut data-graphics),
@@ -58,6 +58,16 @@ function migrate() {
 }
 migrate();
 
+// Pierwsze wejście do gry: losowy pseudonim (kto go sam wyczyści, zostaje bez niego)
+function giveNickname() {
+  try {
+    if (localStorage.getItem(KEYS.nickname) === null) localStorage.setItem(KEYS.nickname, randomNickname());
+  } catch {
+    // brak dostępu do localStorage: gracz jest bez pseudonimu
+  }
+}
+giveNickname();
+
 const isPercent = (v) => /^\d+$/.test(v) && Number(v) <= 100;
 
 let settings = {
@@ -79,6 +89,20 @@ function apply() {
   setLanguage(settings.language);
 }
 apply();
+
+// Czeka na tłumaczenie zapisanego języka: przed pierwszym rysowaniem (main.jsx).
+// Bez połączenia gra jest po polsku
+export const ready = loadLanguage(settings.language).catch(() => {});
+
+let chosenLanguage = settings.language;
+
+// Język zmienia się, gdy tłumaczenie już się pobrało (liczy się ostatni wybrany)
+export function chooseLanguage(value) {
+  chosenLanguage = value;
+  loadLanguage(value).then(() => {
+    if (chosenLanguage === value) setSetting("language", value);
+  }, () => {});
+}
 
 export function setSetting(key, value) {
   settings = { ...settings, [key]: value };

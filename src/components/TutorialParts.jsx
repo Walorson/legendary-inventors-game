@@ -1,7 +1,8 @@
 import { STATS } from "../data/stats";
-import { PLAYABLE_ERAS, eraPool } from "../data/inventions";
+import { INVENTIONS, PLAYABLE_ERAS, eraPool } from "../data/inventions";
 import { quality } from "../images";
 import ItemToken from "./ItemToken";
+import PatentCard from "./PatentCard";
 import { SequenceSteps } from "./SequenceSteps";
 import { eraLabel, inventionPoints } from "./gameLogic";
 import { sequencePoints } from "./sequences";
@@ -36,6 +37,22 @@ export function TokenLegend({ rows }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+// Zdobyta karta: gdzie jest numer do sekwencji, a gdzie punkty. name: nazwa wynalazku
+export function PatentLegend({ name, inventedBy }) {
+  const invention = { ...INVENTIONS.find((entry) => entry.name === name), inventedBy };
+  return (
+    <span className="tutorial-patent">
+      <PatentCard invention={invention} />
+      <span>
+        <strong>{t("Numer {number}", { number: invention.category })}</strong> {t("do sekwencji")}
+      </span>
+      <span>
+        <strong>{t("{points} pkt", { points: inventionPoints(invention) })}</strong> {t("na koniec gry")}
+      </span>
+    </span>
   );
 }
 

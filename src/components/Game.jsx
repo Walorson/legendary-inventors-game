@@ -1,1016 +1,109 @@
-import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
-import InventionCard from "./InventionCard";
+import { Suspense, lazy, useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import InventionRewards from "./InventionRewards";
 import InventionDialog from "./InventionDialog";
-import { BoardedStash, BoardedToken } from "./Planks";
+import GameBoard, { ConnectionLost, DiscardPile, DragGhost, EraSign, TimeUpNotice } from "./GameBoard";
 import { BlindResult } from "./BlindBlocks";
-import { loadNotes, noteSlots, saveNotes, toggleNote } from "./notes";
 import InventionBurst from "./InventionBurst";
-import FitBox from "./FitBox";
-import ItemToken from "./ItemToken";
-import ItemMenu from "./ItemMenu";
-import PointsToken from "./PointsToken";
-import PatentCard from "./PatentCard";
-import LeonardoBadge from "./LeonardoBadge";
 import PatentPreview from "./PatentPreview";
 import InventorPreview from "./InventorPreview";
 import PointsDialog from "./PointsDialog";
-import {
-  boardSize,
-  dealBoard,
-  layBoard,
-  newToken,
-  startRewardRound,
-  getCurrentPicker,
-  pickReward,
-  takeAllRewards,
-  isRoundFinished,
-  giveRewards,
-  removeFromBoard,
-  flipItem,
-  spendItem,
-  placeBlocks,
-  getContribution,
-  contributionSize,
-  drawRandom,
-  drawPassing,
-  passInventors,
-  hideNeeds,
-  isInventionComplete,
-  buildSlots,
-  inventionTitle,
-  getShares,
-  createInventors,
-  putToSleep,
-  getForgedValue,
-  forgeItems,
-  giftsLeft,
-  GIFTS_PER_ERA,
-  getUpgradeValue,
-  upgradeLabel,
-  getItemAction,
-  isTurnOnlyAction,
-  wakeAll,
-  allAsleep,
-  canAnyoneContribute,
-  emptySlots,
-  leftoverRewards,
-  upgradableStats,
-  getChainFill,
-  HELP_CHOICE,
-  HELP_TYPES,
-  getHelp,
-  getHelpTypes,
-  getTeamBonusId,
-  giveTeamBonus,
-  getPoints,
-  inventionPoints,
-  isEnlightened,
-  upgradeInventor,
-  isMate,
-  sendGift,
-  teamLabel,
-  teamPoints,
-  growInventors,
-  growthLimit,
-  giveItems,
-  BONUS_BLOCKS,
-  STAT_KEYS,
-  eraLabel,
-  seatName,
-} from "./gameLogic";
-import { GIFT_AFTER, chooseBotReward, chooseHelp, decideBotMove, decideGrowth, decideLastUpgrade } from "./botLogic";
-import { addToTally, createTally, snapshotEra } from "./gameStats";
 import Finale from "./Finale";
 import EndScreen from "./EndScreen";
 import EraTrack from "./EraTrack";
-import Workbench from "./Workbench";
-import useItemDrag from "./useItemDrag";
-import { eraPool } from "../data/inventions";
-import { teamColor } from "../data/playerColors";
-import { eraTokens } from "../data/tokenPool";
-import { isEmoteKey } from "../data/emotes";
-import InventorTile from "./InventorTile";
 import BonusBlocksDialog from "./BonusBlocksDialog";
-import CrumpledBlueprint from "./CrumpledBlueprint";
 import WakeDialog from "./WakeDialog";
 import GrowthDialog from "./GrowthDialog";
-import MailBird from "./MailBird";
 import HelpDialog from "./HelpDialog";
-import ForgeDialog, { ForgeButton } from "./ForgeDialog";
-import { FORGE_TIME, isForgeKey } from "./forge";
+import ForgeDialog from "./ForgeDialog";
+import CasinoDialog from "./CasinoDialog";
 import HaltScreen from "./HaltScreen";
-import TeamIntro from "./TeamIntro";
-import { EMOTE_SOUNDS, SOUNDS, muteEffects, playEffect, playVoices, prepareEffect } from "../sounds";
-import { createMusicPlayer } from "../music";
-import { createGameClock } from "../gameClock";
-import ChainHint from "./ChainHint";
 import Gramophone from "./Gramophone";
 import PocketWatch, { LastCall, TurnCountdown } from "./PocketWatch";
-import GameBackdrop, { EntranceFire } from "./GameBackdrop";
+import GameBackdrop, { EntranceFire, GameScene } from "./GameBackdrop";
 import GameEffects from "./GameEffects";
 import TurnNotice from "./TurnNotice";
-import { SOUL_FLIGHT, SOUL_STAGGER, centerOf, launchSoul } from "./souls";
-import { EmoteButton, EmoteLayer, EmoteWheel } from "./Emotes";
-import { chooseBotEmote } from "./botEmotes";
+import { EmoteLayer, EmoteWheel } from "./Emotes";
+import { MyPanel, Opponents } from "./PlayerPanels";
 import PauseMenu, { PauseButton } from "./PauseMenu";
 import Tutorial from "./Tutorial";
-import "./Game.css";
-
-import upgradeIcon from "../assets/items/upgrade.svg";
-import coffeeIcon from "../assets/items/coffee.svg";
-import anyPointsIcon from "../assets/items/any-points.svg";
-import chainIcon from "../assets/items/chain.svg";
-import pointsIcon from "../assets/items/points.svg";
-import { inventorName, t, textWidth, tn } from "../i18n";
-import { getSettings } from "../settings";
-import { seeded } from "../utilities/random";
+import {
+  boardSize, newToken, startRewardRound, getCurrentPicker, pickReward, takeAllRewards, isRoundFinished, giveRewards,
+  removeFromBoard, flipItem, spendItem, placeBlocks, getContribution, contributionSize, drawRandom,
+  drawPassing, drawSpin, settleSpin, passInventors, hideNeeds, revealSlot,
+  blindResult as blindEntries, expiringItems, dropItems, isInventionComplete, buildSlots,
+  inventionTitle, getShares, putToSleep, getForgedValue, forgeItems, giftsLeft,
+  getUpgradeValue, getItemAction, isTurnOnlyAction, wakeAll, allAsleep, canAnyoneContribute,
+  emptySlots, leftoverRewards, upgradableStats, HELP_CHOICE, HELP_TYPES, getHelp, getHelpTypes,
+  getTeamBonusId, giveTeamBonus, getPoints, inventionPoints, questPoints, upgradeInventor, isMate,
+  sendGift, teamPoints, growInventors, growthLimit, giveItems, BONUS_BLOCKS, STAT_KEYS,
+} from "./gameLogic";
+import {
+  GIFT_AFTER, chooseBotReward, chooseHelp, decideBotMove, decideGrowth, decideLastUpgrade,
+} from "./botLogic";
+import { chooseBotEmote } from "./botEmotes";
+import { DISCARD_SLOTS, createPlayers, dealEra, layTutorialBoard } from "./gameSetup";
+import { addToTally, createTally, snapshotEra } from "./gameStats";
+import {
+  TURN_GAP, AFTER_BOT, AFTER_BLIND, BOT_THINK, BOT_ACT, BOT_UPGRADE_SHOW, BOT_PICK,
+  BOT_EMOTE_DELAY, LAST_CALL, LAST_CALL_SHOW, LAST_CALL_BOT, LAST_CALL_END, EMOTE_PAUSE, REST_SHOW,
+  SECRET_REST, BLIND_SHOW, TIME_UP_SHOW, TURN_FLASH, GROWTH_TIME, HELP_TIME, HELP_BOT, GROWTH_BOT,
+  GROWTH_END, TICK_VOLUMES, REMOTE_ACT, CATCH_UP_FROM, CATCH_UP_ACT, REMOTE_NOTICE, IDLE_GRACE,
+  SECRET_ACT, DEAL_STEP, DEAL_FALL, dealTiming, NEXT_ERA_DELAY, FINALE_DELAY, HELP_SHOW,
+} from "./gameTimings";
+import { coffeeOf, forgedItem, itemOf } from "./items";
+import { noticeOf } from "./moveNotice";
+import { loadNotes, saveNotes, toggleNote } from "./notes";
+import { FORGE_TIME, isForgeKey } from "./forge";
+import { SPIN_TIME, isCasinoKey } from "./casino";
+import { SOUL_FLIGHT, SOUL_STAGGER, centerOf, launchSoul } from "./souls";
+import useEraChoice from "./useEraChoice";
+import useItemDrag from "./useItemDrag";
+import useShortcut from "./useShortcut";
+import useTimeout, { useCountdown } from "./useTimeout";
+import useWindow from "./useWindow";
+import { isEmoteKey } from "../data/emotes";
+import { eraPool } from "../data/inventions";
+import { eraTokens } from "../data/tokenPool";
+import { createGameClock } from "../gameClock";
+import { t } from "../i18n";
+import { createMusicPlayer } from "../music";
 import { onRemoteEmote, reportEra, reportFinished, sendAct, sendEmote, useOnline } from "../net/connection";
-
-/* ---------- Dane tymczasowe (docelowo z backendu / stanu gry) ---------- */
-
-// Rodzaje przedmiotów. Każdy wynalazek dostaje 2 żetony; ile których leży w danej erze: tokenPool.js
-// type: do rozpoznawania przedmiotu w logice gry (np. przy użyciu)
-// badge: krótki napis na żetonie
-// points: żeton punktów zwycięstwa (liczy się, dopóki gracz go ma i nie odwróci)
-const ITEMS = [
-  { type: "upgrade-2", get name() { return upgradeLabel(2); }, icon: upgradeIcon, value: 2 },
-  { type: "upgrade-3", get name() { return upgradeLabel(3); }, icon: upgradeIcon, value: 3 },
-  { type: "upgrade-4", get name() { return upgradeLabel(4); }, icon: upgradeIcon, value: 4 },
-  // tylko z kuźni
-  { type: "upgrade-5", get name() { return upgradeLabel(5); }, icon: upgradeIcon, value: 5 },
-  { type: "coffee", get name() { return t("Kawa"); }, icon: coffeeIcon },
-  {
-    type: "any-points",
-    get name() { return t("Dwa dowolne punkty wynalazku"); },
-    icon: anyPointsIcon,
-    badge: "×2",
-  },
-  { type: "chain", get name() { return t("Łańcuch sekwencji"); }, icon: chainIcon },
-  { type: "points-1", get name() { return t("Żeton: 1 punkt zwycięstwa"); }, icon: pointsIcon, points: 1 },
-  { type: "points-3", get name() { return t("Żeton: 3 punkty zwycięstwa"); }, icon: pointsIcon, points: 3 },
-  { type: "points-5", get name() { return t("Żeton: 5 punktów zwycięstwa"); }, icon: pointsIcon, points: 5 },
-];
-
-// Kolejność w tablicy = kolejność tur.
-// Drużyny (po jednej na gracza) są wybrane w menu, w panelu tworzenia gry,
-// a statystyki wynalazców pochodzą z modelu Inventor.
-// bots: na których miejscach grają boty
-// names: pseudonimy w grze sieciowej ("" = bez pseudonimu)
-// groups: numery drużyn w trybie drużynowym albo null
-// quick: szybka gra (tańsze zadania i kilka sekwencji od dowolnego numeru)
-const createPlayers = (teams, bots, names, groups, quick) =>
-  teams.map((team, i) => ({
-    id: i + 1,
-    name: names?.[i] || seatName(i, bots, names ? "" : getSettings().nickname),
-    isBot: bots[i],
-    color: teamColor(team.name),
-    team: team.name,
-    group: groups?.[i] ?? null,
-    inventors: createInventors(team, i + 1, quick),
-    equipment: [], // przedmioty: na start pusto
-    inventions: [], // ukończone wynalazki (patenty)
-    flexSequences: quick,
-    doneQuests: [], // przeplatanka: oświeceni naukowcy, którzy przeszli już do kogoś innego
-    forged: [], // kuźnia: wartości wykutych żetonów (tyle samo punktów)
-    gifts: {}, // tryb drużynowy: ile żetonów wysłał w każdej erze
-  }));
+import { EMOTE_SOUNDS, SOUNDS, muteEffects, playEffect, playVoices, prepareEffect } from "../sounds";
+import { random, seeded } from "../utilities/random";
+import { reducedMotion } from "../utilities/reducedMotion";
+import "./Game.css";
 
 // Prezentacja drużyn (TeamIntro) przed grą: na razie wyłączona, true ją przywraca
 const SHOW_TEAM_INTRO = false;
+const TeamIntro = SHOW_TEAM_INTRO ? lazy(() => import("./TeamIntro")) : null;
 
-// Tempo botów (ms), żeby dało się śledzić ich ruchy
-const TURN_GAP = 1200; // zanim bot zacznie swoją turę
-const AFTER_BOT = 800; // po klockach bota, zanim ruszy następny gracz
-const BOT_THINK = 700; // zanim bot ogłosi kolejny ruch w tej samej turze
-const BOT_ACT = 1600; // jak długo widać zapowiedź, zanim go wykona
-const BOT_UPGRADE_SHOW = 1800; // jak długo po ulepszeniu widać, kto i co ulepszył
-const BOT_PICK = 1300; // zanim wybierze nagrodę
-
-const BOT_EMOTE_DELAY = 1100; // ms po rozdaniu nagród, żeby emotka nie zlała się z ich lotem
-
-const LAST_CALL = 10; // s, dogrywka po ostatniej erze: czas każdego człowieka na ulepszenia
-const LAST_CALL_SHOW = 1000; // ms, jak długo widać ulepszenie bota w dogrywce
-const LAST_CALL_BOT = 1400; // ms przed każdym ulepszeniem bota w dogrywce
-const LAST_CALL_END = 1800; // ms, żeby ostatnie punkty zdążyły dolecieć przed podliczeniem
-
-const EMOTE_PAUSE = 5000; // ms, zanim ten sam gracz wyśle następną emotkę
-const REST_SHOW = 3000; // ms, jak długo trwa pobudka kosztem tury
-const BLIND_SHOW = 3200; // ms, jak długo widać, co weszło do ukrytego wynalazku
-const TIME_UP_SHOW = 2800; // ms, jak długo widać napis o końcu czasu
-const TURN_FLASH = 1300; // ms, zabarwienie ekranu na początku tury (tyle co turn-flash w Game.css)
-const GROWTH_TIME = 30; // s na ulepszenia po erze w szybkiej grze
-const HELP_TIME = 25; // s na wybór żetonów za ostatnie miejsce
-const HELP_BOT = 1200; // ms, zanim bot je wybierze
-const GROWTH_BOT = 350; // ms, zanim bot wybierze te ulepszenia
-const GROWTH_END = 900; // ms od ostatniego zatwierdzenia do następnej ery
-// Ostatnie sekundy mojej tury: ile zostało → głośność tyknięcia
-const TICK_VOLUMES = { 5: 0.25, 4: 0.35, 3: 0.48, 2: 0.64, 1: 0.8 };
-
-/* ---------- Gra sieciowa ---------- */
-
-const REMOTE_ACT = 450; // ms, zapowiedź ruchu innego gracza, zanim polecą jego klocki
-const CATCH_UP_FROM = 3; // tyle zaległych ruchów to już nadrabianie
-const CATCH_UP_ACT = 60; // ms na każdy krok przy nadrabianiu
-const REMOTE_NOTICE = 2600; // ms, jak długo widać, co ktoś zrobił z żetonem
-const IDLE_GRACE = 12000; // ms ponad limit, po których za nieobecnego decyduje prowadzący
+// Szemrany: ruchy na żetonach, patentach i naukowcach, których u innych graczy nie widać
+const SECRET_MOVES = new Set(["upgrade", "flip", "forge", "coffee", "rest", "spin"]);
 
 // Ruchy możliwe tylko w swojej turze; do odpowiedzi serwera gracz nie zrobi następnego
 const TURN_ACTS = new Set(["place", "bonus", "coffee", "rest", "end", "timeup"]);
 const NO_ACTS = [];
 
-// Na stole leżą tylko wynalazki z bieżącej ery, tyle, ile wynika z liczby graczy (boardSize)
-// eureka: z ukrytymi wymaganiami i żetonami (secret w gameLogic)
-const dealEra = (era, playerCount, quick, eureka) => {
-  const size = boardSize(playerCount, quick);
-  const board = dealBoard(eraPool(era), size, eraTokens(era, size).map(itemOf));
-  return eureka ? board.map((invention) => ({ ...invention, secret: true })) : board;
-};
+const screenCenter = () => ({ x: window.innerWidth / 2, y: window.innerHeight / 2 });
 
-const itemOf = (type) => ITEMS.find((item) => item.type === type);
-
-// Wykuty żeton. Bez losowania: id z dwóch zużytych, więc w sieci u wszystkich takie samo
-const forgedItem = (value, first, second) => ({
-  ...itemOf(`upgrade-${value}`),
-  id: `forged-${first?.id}-${second?.id}`,
-  flipped: false,
-  forged: true,
-});
-
-// Stół w tutorialu jest zawsze taki sam (tutorialSteps.jsx)
-const layTutorialBoard = (rows, era) =>
-  layBoard(
-    rows.map(([name]) => eraPool(era).find((invention) => invention.name === name)),
-    rows.flatMap(([, ...tokens]) => tokens.map(itemOf))
-  );
-
-// Ile kart leży w kolejnych rzędach stołu, żeby układ był równy przy każdej liczbie graczy
-// (3–5 kart jest tylko w szybkiej grze)
-const BOARD_ROWS = {
-  3: [3], 4: [2, 2], 5: [3, 2],
-  6: [2, 2, 2], 7: [2, 3, 2], 8: [3, 2, 3], 9: [3, 3, 3],
-};
-
-// Miejsce każdej karty na siatce 1–3 rzędów po 6 kolumn (karta zajmuje dwie):
-// krótszy rząd stoi na środku. Przy dwóch kartach w rzędzie są one większe (po trzy kolumny).
-const boardPlaces = (size) => {
-  const span = size === 4 ? 3 : 2;
-  return BOARD_ROWS[size].flatMap((inRow, row) =>
-    Array.from({ length: inRow }, (_, i) => ({
-      gridRow: row + 1,
-      gridColumn: `${(6 - inRow * span) / 2 + 1 + i * span} / span ${span}`,
-    }))
-  );
-};
-
-const DISCARD_SLOTS = 5;
-
-// Id efektów i wpisów w odrzuconych
 // Id zdobytej nagrody: przedmiotu albo wynalazku (patentu)
 const rewardId = (reward) => (reward.type === "invention" ? reward.invention.id : reward.item.id);
 
+// Id efektów i wpisów w odrzuconych
 let nextEffectId = 1;
 const uniqueEffectId = () => `fx-${nextEffectId++}`;
-
-// Rozkładanie wynalazków na początku gry: karty spadają po kolei jak stempel.
-// Czasy muszą się zgadzać z animacjami .game-board--dealing w Game.css.
-// najpierw panele graczy wychodzą z ognia (.game--entering), gdy ogień zgaśnie, na środku
-// pojawia się ERA i nazwa epoki (.game-era), a dopiero po niej spadają karty
-const FIRE_OUT = 2.0; // s, ogień zgasł (backdrop-fire-out w GameBackdrop.css: 0.4s + 1.6s)
-const ERA_AT = FIRE_OUT; // s, pojawia się napis z erą
-const ERA_SHOW = 2.6; // s, jak długo widać napis
-const PASSING_SHOW = 4.4; // s, a razem z listą, od kogo są nowe zestawy naukowców
-const DEAL_STEP = 0.24; // s między kolejnymi kartami
-const DEAL_FALL = 0.6; // s jednego spadania
-// Kolejna era: bez ognia, napis ERA zaraz po wyrzuceniu ostatniego wynalazku
-const NEXT_ERA_AT = 0.2;
-const dealTiming = (deal, cards) => {
-  const eraAt = deal?.entrance ? ERA_AT : NEXT_ERA_AT;
-  const eraShow = deal?.passed ? PASSING_SHOW : ERA_SHOW;
-  const dealStart = eraAt + eraShow;
-  return {
-    eraAt,
-    eraShow,
-    dealStart,
-    duration: (dealStart + cards * DEAL_STEP + DEAL_FALL + 1.1) * 1000,
-  };
-};
-// Ile ms po wyrzuceniu ostatniego wynalazku ery zaczyna się następna
-const NEXT_ERA_DELAY = 1700;
-// Przed finałem dłużej, żeby ostatnie nagrody zdążyły dolecieć do graczy
-const FINALE_DELAY = 3400;
-// ms dłużej, gdy ktoś dostaje żetony za ostatnie miejsce, żeby zdążyć to przeczytać
-const HELP_SHOW = 2600;
-
-// Kłęby kurzu wzbijane przez uderzenie karty: [x %, y %, rozmiar, kierunek x, kierunek y]
-const DUST_PUFFS = [
-  [8, 62, 1.0, -1, -0.2],
-  [22, 78, 0.8, -0.8, 0.4],
-  [40, 84, 1.1, -0.3, 0.6],
-  [60, 84, 1.0, 0.3, 0.6],
-  [78, 78, 0.85, 0.8, 0.4],
-  [92, 62, 1.0, 1, -0.2],
-  [50, 20, 0.7, 0, -1],
-  [14, 26, 0.6, -0.9, -0.7],
-  [86, 26, 0.6, 0.9, -0.7],
-];
-
-function DustCloud() {
-  return (
-    <span className="game-dust" aria-hidden="true">
-      <span className="game-dust__ring" />
-      {DUST_PUFFS.map(([x, y, size, dx, dy], i) => (
-        <span
-          key={i}
-          className="game-dust__puff"
-          style={{
-            left: `${x}%`,
-            top: `${y}%`,
-            "--size": size,
-            "--dx": dx,
-            "--dy": dy,
-            "--wait": `${(i % 3) * 0.05}s`,
-          }}
-        />
-      ))}
-    </span>
-  );
-}
-
-/* ---------- Komponenty pomocnicze ---------- */
-
-// Pula punktów zwycięstwa obok nazwy gracza; kliknięcie pokazuje, za co są punkty
-// (bez onOpen sama liczba)
-function PointsPool({ player, onOpen }) {
-  const { total } = getPoints(player);
-  const label = t("Punkty zwycięstwa: {total}", { total });
-  const content = (
-    <>
-      <span className="game-points__icon" aria-hidden="true" />
-      {/* key: po zdobyciu punktów liczba podskakuje */}
-      <span className="game-points__total" key={total}>
-        {total}
-      </span>
-    </>
-  );
-  if (!onOpen) {
-    return (
-      <span className="game-points game-points--closed" data-points-pool={player.id} title={label}>
-        {content}
-      </span>
-    );
-  }
-  return (
-    <button
-      type="button"
-      className="game-points"
-      data-points-pool={player.id}
-      aria-label={`${label}. ${t("Pokaż, za co")}`}
-      title={t("Punkty zwycięstwa: pokaż, za co")}
-      onClick={() => onOpen(player.id)}
-    >
-      {content}
-    </button>
-  );
-}
-
-// leonardo: gracz ma znacznik Leonarda da Vinci (aniołek lata obok nazwy)
-// team: drużyna gracza { number, points } albo null; mail: gracz z mojej drużyny,
-// któremu mogę wysłać gołębiem żeton albo patent { left: ile żetonów jeszcze w tej erze }
-function PlayerHeader({ player, team, mail = null, leonardo = false, onOpenPoints }) {
-  const name = (
-    <span
-      className={`game-player__name ${textWidth(player.name) > 11 ? "game-player__name--long" : ""}`}
-      title={player.name}
-    >
-      {player.name}
-    </span>
-  );
-  return (
-    <header className="game-player__header" style={{ "--player": player.color }}>
-      <span className="game-player__dot" aria-hidden="true" />
-      {team ? (
-        <span className="game-player__who">
-          {name}
-          <span
-            className="game-player__team"
-            title={`${teamLabel(team.number)}. ${t("Punkty całej drużyny: {total}", { total: team.points })}`}
-          >
-            {teamLabel(team.number)}
-            <span className="game-player__team-points">
-              <span className="game-points__icon" aria-hidden="true" />
-              {team.points}
-            </span>
-          </span>
-        </span>
-      ) : (
-        name
-      )}
-      <PointsPool player={player} onOpen={onOpenPoints} />
-      {mail && (
-        <span
-          className="game-player__mail"
-          title={[
-            t("Poczta gołębia: przeciągnij na ten panel żeton albo patent, a trafi do: {name}", { name: player.name }),
-            t("Żetony do wysłania w tej erze: {count} z {total}", { count: mail.left, total: GIFTS_PER_ERA }),
-          ].join(". ")}
-        >
-          <span className="game-player__mail-bird" data-mail-bird={player.id}>
-            <MailBird label={t("Poczta gołębia")} />
-          </span>
-          <span className={`game-player__mail-left ${mail.left === 0 ? "game-player__mail-left--none" : ""}`}>
-            {mail.left}
-          </span>
-        </span>
-      )}
-      {leonardo && (
-        <span className="game-player__leonardo">
-          <LeonardoBadge size={40} />
-        </span>
-      )}
-    </header>
-  );
-}
-
-// Co pokazać na płytce, gdy nad wynalazcami jest przeciągany żeton
-function dropFor(hover, inventor) {
-  if (!hover) return undefined;
-  // kawa działa na wszystkich: każda płytka wie, że kawa jest blisko
-  if (hover.kind === "coffee") {
-    return { kind: "coffee", hovered: hover.inventorId === inventor.id, ready: hover.ready };
-  }
-  return hover.inventorId === inventor.id ? hover : undefined;
-}
-
-// droppable: można tu upuszczać żetony; dropHover: nad którym wynalazcą jest żeton
-// waking: id wynalazców, którzy właśnie się budzą
-// upgrade: bot ulepsza { inventorId, statIndex, done }; pozostali szarzeją
-function Inventors({
-  player,
-  droppable = false,
-  dropHover,
-  waking = [],
-  onOpen,
-  leonardo = false,
-  upgrade,
-}) {
-  const slotClass = (inventor) => {
-    if (!upgrade) return "";
-    if (upgrade.inventorId !== inventor.id) return "game-inventors__slot--dimmed";
-    return `game-inventors__slot--upgrading ${upgrade.done ? "game-inventors__slot--upgraded" : ""}`;
-  };
-
-  return (
-    <div className="game-inventors" data-drop-inventors={droppable ? "" : undefined}>
-      {player.inventors.map((inventor) => (
-        <div
-          className={`game-inventors__slot ${slotClass(inventor)}`}
-          key={inventor.id}
-          data-upgrade={upgrade ? STAT_KEYS[upgrade.statIndex] : undefined}
-        >
-          <InventorTile
-            inventor={inventor}
-            droppable={droppable}
-            drop={dropFor(dropHover, inventor)}
-            waking={waking.includes(inventor.id)}
-            onOpen={() => onOpen(inventor.id)}
-          />
-        </div>
-      ))}
-      {leonardo && (
-        <span className="game-inventors__leonardo">
-          <LeonardoBadge size={40} />
-        </span>
-      )}
-    </div>
-  );
-}
-
-// fresh: id dopiero co zdobytych (podświetlone), arriving: id, które jeszcze lecą
-function Equipment({
-  player,
-  onItemClick,
-  openItemId,
-  canDrag,
-  onItemDragStart,
-  draggingId,
-  fresh = [],
-  arriving = [],
-  onSeen,
-}) {
-  // Najechany łańcuch: { id, element }; dymek pokazuje, co uzupełnia
-  const [hint, setHint] = useState(null);
-  const items = player.equipment;
-  if (items.length === 0) {
-    return <p className="game-equipment__empty">{t("Brak przedmiotów")}</p>;
-  }
-
-  const isChain = (item) => item.type === "chain" && !item.flipped;
-  // otwarte okienko żetonu mówi to samo, więc dymek znika
-  const hinted = items.find(
-    (item) => item.id === hint?.id && isChain(item) && item.id !== openItemId
-  );
-
-  return (
-    <>
-      <ul className="game-equipment" aria-label={t("Przedmioty")}>
-        {items.map((item) => (
-          <ItemToken
-            item={item}
-            key={item.id}
-            isOpen={item.id === openItemId}
-            onClick={onItemClick && ((element) => onItemClick(item, element))}
-            onDragStart={
-              onItemDragStart && canDrag?.(item)
-                ? (event) => onItemDragStart(item, event)
-                : undefined
-            }
-            isDragging={item.id === draggingId}
-            isFresh={fresh.includes(item.id)}
-            isArriving={arriving.includes(item.id)}
-            onSeen={() => onSeen?.(item.id)}
-            onHover={
-              isChain(item)
-                ? (element) => setHint(element && { id: item.id, element })
-                : undefined
-            }
-          />
-        ))}
-      </ul>
-      {hinted && <ChainHint element={hint.element} fill={getChainFill(player, hinted.id)} />}
-    </>
-  );
-}
-
-// Patent w ręce: do przeciągania (useItemDrag) ma id i rodzaj, jak żeton
-const patentItem = (invention) => ({ id: invention.id, kind: "patent", invention });
-
-// Zebrane patenty; kliknięcie otwiera podgląd, a w trybie drużynowym można je też wysyłać
-function PatentCollection({
-  inventions,
-  onOpen,
-  canDrag,
-  onItemDragStart,
-  draggingId,
-  fresh = [],
-  arriving = [],
-  onSeen,
-}) {
-  const canSend = (invention) => Boolean(onItemDragStart && canDrag?.(patentItem(invention)));
-  if (inventions.length === 0) {
-    return <p className="game-equipment__empty">{t("Brak patentów")}</p>;
-  }
-
-  return (
-    <ul className="game-collection" aria-label={t("Patenty")}>
-      {inventions.map((invention) => (
-        <li key={invention.id}>
-          <button
-            type="button"
-            className={[
-              "game-collection__card",
-              fresh.includes(invention.id) && "game-collection__card--fresh",
-              arriving.includes(invention.id) && "game-collection__card--arriving",
-              canSend(invention) && "game-collection__card--draggable",
-              draggingId === invention.id && "game-token--dragging",
-            ]
-              .filter(Boolean)
-              .join(" ")}
-            aria-label={t("Pokaż patent: {title}", { title: inventionTitle(invention) })}
-            onClick={() => onOpen(invention)}
-            onPointerDown={
-              canSend(invention)
-                ? (event) => onItemDragStart(patentItem(invention), event)
-                : undefined
-            }
-            onPointerEnter={fresh.includes(invention.id) ? () => onSeen?.(invention.id) : undefined}
-          >
-            <PatentCard invention={invention} />
-          </button>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-// Przełącznik Przedmioty / Patenty: w moim panelu i u pozostałych graczy
-// loot: { fresh, arriving, onSeen } – świeżo zdobyte nagrody (tylko mój panel);
-// zakładki są wtedy celem lotu nagród (data-loot-target)
-function EquipmentTabs({
-  player,
-  compact = false,
-  onOpenPatent,
-  onItemClick,
-  openItemId,
-  drag = {},
-  loot,
-  showItems = 0,
-}) {
-  const [tab, setTab] = useState("items"); // "items" | "patents"
-  // showItems rośnie, gdy do przedmiotów coś trafia: zakładka sama się na nie przełącza
-  const [shownItems, setShownItems] = useState(showItems);
-  if (shownItems !== showItems) {
-    setShownItems(showItems);
-    setTab("items");
-  }
-  const fresh = loot?.fresh ?? [];
-
-  const tabs = [
-    { id: "items", label: t("Przedmioty"), list: player.equipment },
-    { id: "patents", label: t("Patenty"), list: player.inventions },
-  ];
-
-  return (
-    <div className={`game-stash ${compact ? "game-stash--compact" : ""}`}>
-      <div className="game-tabs" role="group" aria-label={t("Ekwipunek: {name}", { name: player.name })}>
-        {tabs.map(({ id, label, list }) => {
-          // w zakładce są nowe rzeczy: świeci, dopóki się ich nie obejrzy
-          const freshCount = list.filter((entry) => fresh.includes(entry.id)).length;
-          return (
-            <button
-              type="button"
-              key={id}
-              className={`game-tabs__tab ${freshCount > 0 ? "game-tabs__tab--fresh" : ""}`}
-              aria-pressed={tab === id}
-              onClick={() => setTab(id)}
-              data-loot-target={loot ? `me-${id}` : undefined}
-            >
-              {label}
-              <span className="game-tabs__count">{list.length}</span>
-              {freshCount > 0 && (
-                <span className="game-tabs__new" aria-label={t("nowe: {count}", { count: freshCount })}>
-                  +{freshCount}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
-      {tab === "items" ? (
-        <Equipment
-          player={player}
-          onItemClick={onItemClick}
-          openItemId={openItemId}
-          {...drag}
-          {...loot}
-        />
-      ) : (
-        <PatentCollection inventions={player.inventions} onOpen={onOpenPatent} {...drag} {...loot} />
-      )}
-    </div>
-  );
-}
-
-// Duży panel po prawej: człowiek, który ma turę (a w turze bota ten, kto grał ostatni)
-// drag: { canDrag, onItemDragStart, draggingId, hover } do przeciągania żetonów na wynalazców
-// loot: świeżo zdobyte nagrody; onWake: przycisk pobudki (null, gdy nie teraz)
-// onPass: oddanie tury, tylko gdy nikt nie śpi i nikt nie może nic dołożyć (inaczej null)
-// onEmote: otwiera koło emotek; emoteWait: ms przerwy po ostatniej emotce (0: można)
-// slideIn: panel właśnie zmienił gracza, więc wsuwa się z boku
-// onForge: otwiera kuźnię (undefined: gra jest bez niej); showItems: patrz EquipmentTabs
-function MyPanel({
-  player,
-  team,
-  leonardo,
-  isActive,
-  isPicking,
-  onOpenPatent,
-  onOpenInventor,
-  onOpenPoints,
-  onFlipItem,
-  drag,
-  waking,
-  loot,
-  onWake,
-  onPass,
-  onEmote,
-  emoteWait,
-  slideIn,
-  onForge,
-  canForge,
-  showItems,
-}) {
-  // liczy się tylko chwila pojawienia się panelu
-  const [slides] = useState(slideIn);
-  // Żeton z otwartym okienkiem: { id, element, rect }
-  const [menu, setMenu] = useState(null);
-  const closeMenu = useCallback(() => setMenu(null), []);
-  const menuItem = menu && player.equipment.find((item) => item.id === menu.id);
-
-  const toggleMenu = (item, element) =>
-    setMenu((current) =>
-      current?.id === item.id
-        ? null
-        : { id: item.id, element, rect: element.getBoundingClientRect() }
-    );
-
-  return (
-    <section
-      className={[
-        "game-panel",
-        "game-me",
-        isActive && "game-player--active",
-        isPicking && "game-player--picking",
-        slides && "game-me--slide",
-      ]
-        .filter(Boolean)
-        .join(" ")}
-      style={{ "--player": player.color }}
-    >
-      <PlayerHeader player={player} team={team} leonardo={leonardo} onOpenPoints={onOpenPoints} />
-      <Inventors
-        player={player}
-        droppable
-        dropHover={drag.hover}
-        waking={waking}
-        onOpen={onOpenInventor}
-      />
-      {/* stałe miejsce: przycisk pojawia się i znika, a portrety zostają tam, gdzie były */}
-      <div className="game-me__action">
-        <WakeButton player={player} onWake={onWake} />
-        {onPass && (
-          <button type="button" className="game-wake" onClick={onPass}>
-            {t("Brak ruchu, oddaj turę")}
-          </button>
-        )}
-      </div>
-      <div className="game-me__equipment">
-        <EquipmentTabs
-          player={player}
-          loot={loot}
-          showItems={showItems}
-          onOpenPatent={onOpenPatent}
-          onItemClick={toggleMenu}
-          openItemId={menu?.id}
-          drag={{
-            canDrag: drag.canDrag,
-            onItemDragStart: drag.onItemDragStart,
-            draggingId: drag.draggingId,
-          }}
-        />
-      </div>
-
-      <EmoteButton wait={emoteWait} onOpen={onEmote} />
-      {onForge && <ForgeButton equipment={player.equipment} disabled={!canForge} onOpen={onForge} />}
-
-      {/* w trakcie przeciągania okienko żetonu się chowa */}
-      {menuItem && !drag.draggingId && (
-        <ItemMenu
-          item={menuItem}
-          chainFill={getChainFill(player, menuItem.id)}
-          anchor={menu}
-          onClose={closeMenu}
-          onFlip={() => onFlipItem(menuItem.id)}
-        />
-      )}
-    </section>
-  );
-}
-
-// Przycisk pod wynalazcami: pobudka śpiących (kawą albo kosztem tury).
-// Widoczny, gdy ktoś śpi; aktywny tylko w mojej turze.
-function WakeButton({ player, onWake }) {
-  const sleeping = player.inventors.filter((inventor) => inventor.asleep).length;
-  if (sleeping === 0) return null;
-
-  return (
-    <button
-      type="button"
-      className="game-wake"
-      disabled={!onWake}
-      onClick={onWake ?? undefined}
-      title={onWake ? undefined : t("Budzić naukowców można tylko w swojej turze")}
-    >
-      <span className="game-wake__icon" aria-hidden="true" />
-      {t("Obudź śpiących")}
-      <span className="game-wake__count">
-        {sleeping}/{player.inventors.length}
-      </span>
-    </button>
-  );
-}
-
-// Skrót widoczny przed rozwinięciem gracza: ile ma patentów i przedmiotów
-function PlayerSummary({ player }) {
-  const stats = [
-    {
-      id: "patents",
-      count: player.inventions.length,
-      label: tn(player.inventions.length, t("patent|patenty|patentów")),
-    },
-    {
-      id: "items",
-      count: player.equipment.length,
-      label: tn(player.equipment.length, t("przedmiot|przedmioty|przedmiotów")),
-    },
-  ];
-
-  return (
-    <ul className="game-summary">
-      {stats.map(({ id, count, label }) => (
-        <li
-          key={id}
-          className={`game-summary__stat game-summary__stat--${id}`}
-          title={`${count} ${label}`}
-        >
-          <span className="game-summary__icon" aria-hidden="true" />
-          <span className="game-summary__count">{count}</span>
-          <span className="game-summary__label">{label}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-// Karta gracza po lewej, z rozwijanymi szczegółami
-// mail: gracz z mojej drużyny { state, left }; state "open": właśnie coś przeciągam,
-// "ready": trzymam to nad jego kartą; left: patrz PlayerHeader
-// covered: jego przedmioty i patenty są zabite dechami (Szemrany), więc nie widać też, za co ma punkty
-function OpponentCard({
-  player,
-  covered,
-  team,
-  mail,
-  isActive,
-  isPicking,
-  isOpen,
-  onToggle,
-  onOpenPatent,
-  onOpenInventor,
-  onOpenPoints,
-  waking,
-  leonardo,
-  upgrade,
-}) {
-  const detailsId = `player-${player.id}-details`;
-
-  return (
-    <section
-      data-loot-target={`player-${player.id}`}
-      data-drop-mate={mail ? player.id : undefined}
-      style={{ "--player": player.color }}
-      className={[
-        "game-panel",
-        "game-opponent",
-        isActive && "game-player--active",
-        isPicking && "game-player--picking",
-        isOpen && "game-opponent--open",
-        mail && `game-opponent--mail-${mail.state}`,
-      ]
-        .filter(Boolean)
-        .join(" ")}
-    >
-      {/* rozwinięta karta: Leonardo przenosi się pod portrety, bo w nagłówku nie ma miejsca */}
-      <PlayerHeader
-        player={player}
-        team={team}
-        mail={mail}
-        leonardo={leonardo && !isOpen}
-        onOpenPoints={covered ? undefined : onOpenPoints}
-      />
-      {isOpen && (
-        <div className="game-opponent__details" id={detailsId}>
-          <Inventors
-            player={player}
-            waking={waking}
-            upgrade={upgrade}
-            onOpen={onOpenInventor}
-            leonardo={leonardo}
-          />
-          {covered ? (
-            <BoardedStash name={player.name} rows={4} />
-          ) : (
-            <EquipmentTabs player={player} compact onOpenPatent={onOpenPatent} />
-          )}
-        </div>
-      )}
-      <div className="game-opponent__footer">
-        {!isOpen && (covered ? <BoardedStash name={player.name} rows={2} /> : <PlayerSummary player={player} />)}
-        <button
-          type="button"
-          className="game-opponent__toggle"
-          aria-expanded={isOpen}
-          aria-controls={isOpen ? detailsId : undefined}
-          aria-label={`${isOpen ? t("Zwiń") : t("Rozwiń")}: ${player.name}`}
-          onClick={onToggle}
-        >
-          <span className="game-opponent__toggle-text">
-            {isOpen ? t("Zwiń") : t("Rozwiń")}
-          </span>
-        </button>
-      </div>
-    </section>
-  );
-}
-
-// Lista graczy po lewej: pozostali, a gdy przy ekranie gra kilka osób, wszyscy
-// upgrade: bot właśnie ulepsza { playerId, inventorId, statIndex, done }; jego karta się rozwija,
-// a potem wraca do tego, co wybrał gracz; revealId: ten gracz właśnie coś wykuł, więc też
-// pickerId: kto teraz wybiera nagrodę (wtedy świeci jego karta, a nie tego, kto ma turę)
-// teamOf(gracz): jego drużyna { number, points } albo null; mailOf(gracz), isCovered(gracz): patrz OpponentCard
-function Opponents({
-  label,
-  players,
-  isCovered,
-  teamOf,
-  mailOf,
-  activePlayerId,
-  pickerId,
-  onOpenPatent,
-  onOpenInventor,
-  onOpenPoints,
-  waking,
-  leonardoId,
-  upgrade,
-  revealId,
-}) {
-  // Naraz rozwinięty jest najwyżej jeden gracz
-  const [chosenId, setOpenId] = useState(null);
-  const openId = upgrade?.playerId ?? revealId ?? chosenId;
-
-  // Im więcej graczy, tym ciaśniejszy układ; rozwijanie go nie zmienia, więc nic nie skacze
-  let density = "tight";
-  if (players.length <= 3) density = "normal";
-  if (players.length <= 2) density = "roomy";
-
-  return (
-    <aside
-      className={[
-        "game__side game-opponents",
-        `game-opponents--${density}`,
-        players.some((player) => player.group !== null) && "game-opponents--teams",
-        openId !== null && "game-opponents--has-open",
-      ]
-        .filter(Boolean)
-        .join(" ")}
-      aria-label={label}
-    >
-      {players.map((player) => (
-        <OpponentCard
-          key={player.id}
-          player={player}
-          covered={isCovered(player)}
-          team={teamOf(player)}
-          mail={mailOf(player)}
-          isActive={!pickerId && player.id === activePlayerId}
-          isPicking={player.id === pickerId}
-          isOpen={player.id === openId}
-          leonardo={player.id === leonardoId}
-          onOpenPatent={onOpenPatent}
-          onOpenInventor={onOpenInventor}
-          onOpenPoints={onOpenPoints}
-          waking={waking}
-          upgrade={upgrade?.playerId === player.id ? upgrade : undefined}
-          onToggle={() =>
-            setOpenId((id) => (id === player.id ? null : player.id))
-          }
-        />
-      ))}
-    </aside>
-  );
-}
-
-// Co pokazać o ruchu bota w pasku nad stołem (TurnNotice), z danymi z chwili zapowiedzi
-let nextNotice = 1;
-function noticeOf(move, player, board, turn) {
-  const invention = board.find((entry) => entry?.id === move.inventionId);
-  const inventor = move.inventor ?? player.inventors.find((entry) => entry.id === move.inventorId);
-  let { contribution } = move;
-  if (move.type === "place") contribution = getContribution(invention, move.inventor.stats);
-  // tego, co trafia do ukrytego wynalazku, inni nie widzą
-  if (invention?.secret) contribution = undefined;
-  return {
-    key: `notice-${nextNotice++}`,
-    turn,
-    type: move.type,
-    item: move.item,
-    other: move.other,
-    forged:
-      move.type === "forge"
-        ? forgedItem(getForgedValue(move.item, move.other), move.item, move.other)
-        : undefined,
-    inventor: inventor && inventorName(inventor.name),
-    inventorId: inventor?.id,
-    title: invention && inventionTitle(invention),
-    contribution,
-    statIndex: move.statIndex,
-    from: inventor?.stats[move.statIndex],
-  };
-}
-
-// Kawa gotowa do wypicia (nieodwrócona) albo undefined
-const coffeeOf = (player) => player.equipment.find((item) => getItemAction(item) === "coffee");
-
-/* ---------- Strona gry ---------- */
 
 // teams: drużyna każdego gracza; bots: czy na danym miejscu gra bot (pierwszy to człowiek);
 // eras: numery er w rozgrywce, rosnąco; botLevel: "easy" | "hard", wspólny dla wszystkich botów
 // turnTime: ile sekund ma gracz na turę, null = bez limitu
 // quick: szybka gra (mało wynalazków, ulepszenia po erze, punkty za udziały)
 // crafting: działa kuźnia ulepszeń (funkcja eksperymentalna)
-// shady: Szemrany, przedmioty i patenty innych graczy są zabite dechami
+// shady: Szemrany, naukowcy, przedmioty i patenty innych graczy są zabite dechami
 // eureka: wymagania i żetony-nagrody wynalazków są ukryte, klocki wkłada się w ciemno
 // shuffle: Przeplatanka, co erę zestawy naukowców przechodzą do innych graczy
+// partialQuests: „Częściowe zadanie”, punkty także za pojedyncze statystyki zadania
+// noStash: „Brak zmian”, z końcem tury przepadają nieużyte żetony
+// gamble: Hazard, na ruletce można postawić patent
 // groups: tryb drużynowy, numer drużyny każdego gracza; null = każdy gra dla siebie
 // Gdy ludzi jest kilku (hotseat), po lewej są wszyscy, a po prawej ten, kto ma turę.
 // onReplay: jeszcze raz z tymi samymi ustawieniami (z ekranu końcowego),
@@ -1018,8 +111,10 @@ const coffeeOf = (player) => player.equipment.find((item) => getItemAction(item)
 // tutorial: scenariusz (tutorialSteps.jsx) albo undefined w zwykłej grze
 // online: gra sieciowa { id, seed, first, seat, names, replay, elapsed }: seat to moje miejsce,
 //   first to miejsce, które zaczyna, replay: wracam do trwającej gry (odtwarza się od początku
-//   z listy ruchów, bez animacji), elapsed: ile ms już trwa; albo undefined. Wtedy każdy ruch idzie na serwer i dopiero gdy wróci z numerem,
-//   wykonuje go każdy gracz u siebie, w tej samej kolejności (patrz applyAct i waits).
+//   z listy ruchów, bez animacji), elapsed: ile ms już trwa, spectator: tylko oglądam (seat to
+//   wtedy -1, a po prawej jest ten, kto ma turę); albo undefined. W sieci każdy ruch idzie na serwer
+//   i dopiero gdy wróci z numerem, wykonuje go każdy gracz u siebie, w tej samej kolejności
+//   (patrz applyAct i waits).
 export default function Game({
   teams,
   bots,
@@ -1031,6 +126,9 @@ export default function Game({
   shady = false,
   eureka = false,
   shuffle = false,
+  partialQuests = false,
+  noStash = false,
+  gamble = false,
   groups = null,
   tutorial,
   online,
@@ -1039,6 +137,9 @@ export default function Game({
 }) {
   const connection = useOnline();
   const acts = online ? connection.acts : NO_ACTS;
+  const spectator = Boolean(online?.spectator);
+  // Wyjście w trakcie gry: gracz do menu głównego, a obserwujący z powrotem do listy pokoi
+  const leave = spectator ? onReplay : onExit;
   // Boty i zegar nieobecnych prowadzi w sieci jeden gracz, wybrany przez serwer
   const isDriver = !online || (connection.status === "on" && Boolean(connection.room?.driver));
   // Ile ruchów z serwera już wykonałem
@@ -1058,29 +159,37 @@ export default function Game({
   const [foldedRewards, setFoldedRewards] = useState(null); // id wynalazku, którego okno nagród zwinąłem
 
   const [players, setPlayers] = useState(() =>
-    createPlayers(teams, bots, online?.names, groups, quick)
+    createPlayers(teams, bots, online?.names, groups, quick, partialQuests)
   );
   // punkty na starcie, dla wykresu w podsumowaniu
   const [startPoints] = useState(() =>
     Object.fromEntries(players.map((player) => [player.id, getPoints(player).total]))
   );
+  const playerOf = (playerId) => players.find((player) => player.id === playerId);
+  const seatOf = (playerId) => players.findIndex((player) => player.id === playerId);
+  // kolory graczy nie zmieniają się przez całą grę
+  const [colorOf] = useState(() => {
+    const colors = new Map(players.map(({ id, color }) => [id, color]));
+    return (playerId) => colors.get(playerId);
+  });
   const [currentIndex, setCurrentIndex] = useState(online?.first ?? 0);
   const [clock] = useState(() => {
     const created = createGameClock();
     if (online?.elapsed) created.match.set(online.elapsed);
     return created;
   });
-  // Losowanie raz, przy wejściu do gry. Ukończony wynalazek zostawia puste pole (null).
-  // W sieci losuje ziarno, więc wszyscy mają te same karty i żetony.
+  const [still] = useState(reducedMotion); // animacje wyłączone w systemie
+  // Losowanie: w sieci z ziarna gry i nazwy losowania, więc u wszystkich wychodzi to samo
+  const drawFor = (name, draw) => (online ? seeded(`${online.seed}:${name}`, draw) : draw());
+  // Ukończony wynalazek zostawia puste pole (null)
   const dealNext = (next) =>
-    online
-      ? seeded(`${online.seed}:${next}`, () => dealEra(next, teams.length, quick, eureka))
-      : dealEra(next, teams.length, quick, eureka);
+    tutorial
+      ? layTutorialBoard(tutorial.boards[eras.indexOf(next)], next)
+      : drawFor(next, () => dealEra(next, teams.length, quick, eureka));
   const [era, setEra] = useState(eras[0]);
-  const [board, setBoard] = useState(() =>
-    tutorial ? layTutorialBoard(tutorial.board, eras[0]) : dealNext(eras[0])
-  );
-  // Krok tutorialu; lesson: jego zasady (co wolno, czy gra bot, czy płynie czas)
+  const nextEra = eras[eras.indexOf(era) + 1]; // undefined: to ostatnia
+  const [board, setBoard] = useState(() => dealNext(eras[0]));
+  // Krok tutorialu; lesson: jego zasady (co wolno, czy gra bot, czy era czeka)
   const [tutorialStep, setTutorialStep] = useState(0);
   const lesson = tutorial?.steps[tutorialStep];
   // Menu gry (Esc): dopóki jest otwarte, czas i boty stoją (halted). W sieci menu
@@ -1091,18 +200,16 @@ export default function Game({
   // endsTurn: false, gdy wynalazek ukończyły klocki z żetonu (tura trwa dalej)
   const [rewardRound, setRewardRound] = useState(null);
   // Wynalazek otwarty w oknie wkładania klocków
-  const [openInventionId, setOpenInventionId] = useState(null);
-  const closeInvention = useCallback(() => setOpenInventionId(null), []);
+  const [openInventionId, setOpenInventionId, closeInvention] = useWindow();
   // Ukończony wynalazek, który właśnie wybucha (przed oknem nagród)
   // { invention, player, inventor }: inventor = ten, kto położył ostatni klocek (albo null,
   // gdy wynalazek dokończył żeton z klockami, a gracz nie miał tu wcześniej wynalazcy)
-  const [burst, setBurst] = useState(null);
+  const [burst, setBurst, closeBurst] = useWindow();
   // Kto ma znacznik Leonarda da Vinci: gracz, który ostatni ukończył wynalazek.
   // Rozstrzyga remisy przy nagrodach (patrz getPickOrder)
   const [leonardoId, setLeonardoId] = useState(null);
-  const closeBurst = useCallback(() => setBurst(null), []);
   // Patent oglądany w powiększeniu
-  const [preview, setPreview] = useState(null);
+  const [preview, setPreview, closePreview] = useWindow();
   // Ostatnio odrzucone elementy, najnowszy pierwszy:
   // { id, kind: "item", item, color } albo { id, kind: "invention", invention }
   const [discard, setDiscard] = useState([]);
@@ -1115,8 +222,7 @@ export default function Game({
   const [resting, setResting] = useState(null);
   const restingId = resting?.id ?? null;
   // Okno pobudki: { reason: "manual" | "stuck" }
-  const [wakeOffer, setWakeOffer] = useState(null);
-  const closeWakeOffer = useCallback(() => setWakeOffer(null), []);
+  const [wakeOffer, setWakeOffer, closeWakeOffer] = useWindow();
   // Numer tury (rośnie z każdą turą), żeby propozycję pobudki pokazać raz na turę
   const [turnNumber, setTurnNumber] = useState(0);
   const [offeredTurn, setOfferedTurn] = useState(-1);
@@ -1124,13 +230,15 @@ export default function Game({
   const [arriving, setArriving] = useState([]);
   const [fresh, setFresh] = useState([]);
   // Emotki: czy koło jest otwarte i co właśnie widać przy graczach (patrz EmoteLayer)
-  const [emoteWheel, setEmoteWheel] = useState(false);
+  const [emoteWheel, setEmoteWheel, closeEmoteWheel] = useWindow();
   const [emotedIds, setEmotedIds] = useState([]); // kto po emotce czeka na następną
-  const closeEmoteWheel = useCallback(() => setEmoteWheel(false), []);
   // Kuźnia: czy okno jest otwarte i ile razy coś z niej trafiło do mojego ekwipunku
-  const [forgeOpen, setForgeOpen] = useState(false);
-  const closeForge = useCallback(() => setForgeOpen(false), []);
+  const [forgeOpen, setForgeOpen, closeForge] = useWindow();
   const [forgedCount, setForgedCount] = useState(0);
+  // Kasyno: czy okno jest otwarte i moje ostatnie zakręcenie { id, patent, pocket, outcome, token,
+  // before: moje patenty sprzed wyniku, settled: piłka już leży, więc wynik widać }
+  const [casinoOpen, setCasinoOpen] = useState(false);
+  const [spin, setSpin] = useState(null);
   const [emotes, setEmotes] = useState([]);
   const finishEmote = useCallback(
     (id) => setEmotes((current) => current.filter((entry) => entry.id !== id)),
@@ -1141,19 +249,15 @@ export default function Game({
     []
   );
   // Żeton dwóch klocków upuszczony na wynalazek: { inventionId, item }
-  const [bonus, setBonus] = useState(null);
-  const closeBonus = useCallback(() => setBonus(null), []);
+  const [bonus, setBonus, closeBonus] = useWindow();
   const gameRef = useRef(null);
-  const closePreview = useCallback(() => setPreview(null), []);
 
   // Podgląd wynalazcy (mojego albo innego gracza): jego id
-  const [inventorPreviewId, setInventorPreviewId] = useState(null);
-  const closeInventorPreview = useCallback(() => setInventorPreviewId(null), []);
+  const [inventorPreviewId, setInventorPreviewId, closeInventorPreview] = useWindow();
 
   // Lista punktów zwycięstwa: id gracza, którego dotyczy
-  const [pointsOwnerId, setPointsOwnerId] = useState(null);
-  const closePoints = useCallback(() => setPointsOwnerId(null), []);
-  const pointsOwner = players.find((player) => player.id === pointsOwnerId);
+  const [pointsOwnerId, setPointsOwnerId, closePoints] = useWindow();
+  const pointsOwner = playerOf(pointsOwnerId);
 
   const previewOwner = players.find((player) =>
     player.inventors.some((inventor) => inventor.id === inventorPreviewId)
@@ -1167,15 +271,8 @@ export default function Game({
   const [deal, setDeal] = useState({ key: 0, entrance: true });
   const dealing = deal !== null;
   // liczba pól na stole (także już pustych) nie zmienia się przez całą erę
-  const places = boardPlaces(board.length);
   const timing = dealTiming(deal, board.length);
-  useEffect(() => {
-    if (showIntro || !deal) return undefined;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const timer = setTimeout(() => setDeal(null), reduced || replaying ? 0 : timing.duration);
-    return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showIntro, deal?.key]);
+  useTimeout(!showIntro && dealing, () => setDeal(null), still || replaying ? 0 : timing.duration, deal?.key);
 
   // Dźwięki rozkładania: ogień (tylko na początku gry), wejście ery i uderzenie każdej karty
   const startSounds = useEffectEvent(() => {
@@ -1191,9 +288,7 @@ export default function Game({
     return timers;
   });
   useEffect(() => {
-    if (showIntro || !deal || replaying || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      return undefined;
-    }
+    if (showIntro || !deal || replaying || still) return undefined;
     const timers = startSounds();
     return () => timers.forEach(clearTimeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1218,17 +313,16 @@ export default function Game({
   const eraProgress = Math.min(1, invented / (board.length - 1));
 
   // Następna z wybranych er: nowe wynalazki z jej puli spadają na stół.
-  const startNextEra = (next) => {
+  const startNextEra = () => {
     let passed;
     if (shuffle) {
-      const draw = () => drawPassing(players.length);
-      const sources = online ? seeded(`${online.seed}:shuffle:${next}`, draw) : draw();
+      const sources = drawFor(`shuffle:${nextEra}`, () => drawPassing(players.length));
       setPlayers((current) => passInventors(current, sources));
       passed = players.map((to, i) => ({ from: players[sources[i]], to }));
     }
     setEraEnding(false);
-    setEra(next);
-    setBoard(dealNext(next));
+    setEra(nextEra);
+    setBoard(dealNext(nextEra));
     setDeal({ key: Date.now(), entrance: false, passed });
   };
 
@@ -1244,41 +338,27 @@ export default function Game({
     if (seats.length > 0 && !online) setCurrentIndex(seats[0]);
   };
 
-  // Szybka gra, ulepszenia po erze: null albo miejsca (indeksy) graczy, którzy jeszcze ich nie
-  // zatwierdzili. W sieci wybierają wszyscy naraz, przy jednym ekranie kolejni ludzie po sobie.
-  const [growth, setGrowth] = useState(null);
-  const [grownEra, setGrownEra] = useState(null); // ostatnia era, po której ulepszenia już były
-  const [growthPicks, setGrowthPicks] = useState([]); // co zaznaczam w oknie
-  const [growthSent, setGrowthSent] = useState(null); // w sieci: era, po której już zatwierdziłem
-
   // Era się skończyła: w szybkiej grze najpierw ulepszenia, potem zapis statystyk i kolejna era,
   // a po ostatniej dogrywka
   const [eraOver, setEraOver] = useState(false);
   // Żetony dla ostatniego gracza albo przegrywającej drużyny, widoczne na pasku nad stołem
   const [help, setHelp] = useState(null);
-  // Zwykła gra: miejsca (indeksy) ostatnich graczy. lastPlaces: znane od końca ery,
-  // helpers: null albo ci, którzy jeszcze wybierają swoje żetony
+  // Zwykła gra: miejsca (indeksy) ostatnich graczy, znane od końca ery do wyboru żetonów
   const [lastPlaces, setLastPlaces] = useState([]);
-  const [helpers, setHelpers] = useState(null);
-  const [helpedEra, setHelpedEra] = useState(null); // ostatnia era, po której wybór już był
-  const [helpPicks, setHelpPicks] = useState([]); // co zaznaczam w oknie
-  const [helpSent, setHelpSent] = useState(null); // w sieci: era, po której już wybrałem
-  // Tryb drużynowy: po jednym losowym żetonie; w sieci losuje ziarno gry
+  // Tryb drużynowy: po jednym losowym żetonie
   const drawTeamHelp = ({ ids, group }) => {
-    const next = eras[eras.indexOf(era) + 1];
-    const draw = () =>
-      drawRandom(eraTokens(next, boardSize(players.length, quick)), ids.length).map((type) =>
+    const items = drawFor(`help:${nextEra}`, () =>
+      drawRandom(eraTokens(nextEra, boardSize(players.length, quick)), ids.length).map((type) =>
         newToken(itemOf(type))
-      );
-    const items = online ? seeded(`${online.seed}:help:${next}`, draw) : draw();
+      )
+    );
     return { group, gifts: ids.map((playerId, i) => ({ playerId, items: [items[i]] })) };
   };
   const saveRound = () => setRounds([...rounds, snapshotEra(era, players, tally)]);
   const leaveEra = () => {
-    const next = eras[eras.indexOf(era) + 1];
-    if (next !== undefined) {
+    if (nextEra !== undefined) {
       saveRound();
-      startNextEra(next);
+      startNextEra();
       return;
     }
     // kto nie ma żetonów, nie ma czego ulepszać (ale może coś dostać albo oddać w drużynie)
@@ -1291,53 +371,66 @@ export default function Game({
       )
     );
   };
-  const closeEra = useEffectEvent(() => {
+  // Szybka gra: ulepszenia po każdej erze. Zwykła gra: ostatni gracze wybierają żetony
+  const choice = {
+    era, players, online, halted,
+    clock: clock.pick,
+    leads: isDriver,
+    ready: caughtUp,
+    // bez limitu tury przy jednym ekranie nikt nie pogania, a w sieci nie można czekać bez końca
+    limited: Boolean(online || turnTime),
+  };
+  const growth = useEraChoice({
+    ...choice,
+    time: GROWTH_TIME,
+    botDelay: GROWTH_BOT,
+    endDelay: replaying ? 0 : GROWTH_END,
+    send: (seat, upgrades) => act({ type: "growth", seat, era, upgrades }),
+    complete: (seat, picks) => picks,
+    forBot: (seat) => decideGrowth(players[seat], nextEra === undefined ? [] : eraPool(nextEra), botLevel),
+    forAbsent: () => [],
+    onEnd: leaveEra,
+  });
+  const helpItems = HELP_TYPES.map(itemOf);
+  const chooseHelpFor = (seat) =>
+    chooseHelp({
+      player: players[seat],
+      items: helpItems,
+      eraInventions: eraPool(nextEra),
+      level: botLevel,
+      crafting,
+    });
+  const helping = useEraChoice({
+    ...choice,
+    time: HELP_TIME,
+    botDelay: HELP_BOT,
+    endDelay: replaying ? 0 : HELP_SHOW, // chwila, żeby było widać, co kto wybrał
+    send: (seat, tokens) => act({ type: "help", seat, era, tokens }),
+    // to, czego gracz nie wybrał, dobiera się samo
+    complete: (seat, picks) => [...new Set([...picks, ...chooseHelpFor(seat)])].slice(0, HELP_CHOICE),
+    forBot: chooseHelpFor,
+    forAbsent: chooseHelpFor,
+    onEnd: () => {
+      setHelp(null);
+      leaveEra();
+    },
+  });
+  const choosing = growth.waiting || helping.waiting;
+  const closeEra = () => {
     setEraOver(false);
     setHelp(null);
-    if (lastPlaces.length > 0) {
-      closeWindows();
-      setHelpPicks([]);
-      setHelpers(lastPlaces);
-      setLastPlaces([]);
-      return;
-    }
-    if (!quick) {
+    if (lastPlaces.length === 0 && !quick) {
       leaveEra();
       return;
     }
     closeWindows();
-    setGrowthPicks([]);
-    setGrowth(players.map((_, seat) => seat));
-  });
-  const closeGrowth = useEffectEvent(() => {
-    setGrowth(null);
-    setGrownEra(era);
-    leaveEra();
-  });
-  // Wszyscy ostatni wybrali: chwila, żeby było widać co, i następna era
-  const closeHelp = useEffectEvent(() => {
-    setHelpers(null);
-    setHelpedEra(era);
-    setHelp(null);
-    leaveEra();
-  });
-  const helpOver = helpers?.length === 0;
-  useEffect(() => {
-    if (!helpOver) return undefined;
-    const timer = setTimeout(closeHelp, replaying ? 0 : HELP_SHOW);
-    return () => clearTimeout(timer);
-  }, [helpOver, replaying]);
-  const growthOver = growth?.length === 0;
-  useEffect(() => {
-    if (!growthOver) return undefined;
-    const timer = setTimeout(closeGrowth, replaying ? 0 : GROWTH_END);
-    return () => clearTimeout(timer);
-  }, [growthOver, replaying]);
-  useEffect(() => {
-    if (!eraOver) return undefined;
-    const timer = setTimeout(closeEra, 0);
-    return () => clearTimeout(timer);
-  }, [eraOver]);
+    if (lastPlaces.length > 0) {
+      helping.open(lastPlaces);
+      setLastPlaces([]);
+    } else growth.open(players.map((_, seat) => seat));
+  };
+  // w tutorialu następna era czeka, aż gracz przeczyta o tej skończonej
+  useTimeout(eraOver && !lesson?.hold, closeEra, 0);
 
   // Muzyka: cisza, dopóki pierwsze karty nie leżą na stole, potem playlista tej gry.
   // Kolejne ery już jej nie przerywają.
@@ -1374,13 +467,14 @@ export default function Game({
   }, [showIntro]);
 
   const activePlayerId = players[currentIndex].id;
-  const isHuman = (playerId) => !players.find((player) => player.id === playerId).isBot;
+  const isHuman = (playerId) => !playerOf(playerId).isBot;
   // Przy ekranie gra kilka osób
   const hotseat = !online && players.filter((player) => !player.isBot).length > 1;
   // Kto jest w dużym panelu po prawej w danej turze: człowiek, który ją ma,
   // a w turze bota ostatni człowiek przed nim
-  // (w sieci zawsze ja)
+  // (w sieci zawsze ja, a u obserwującego ten, kto ma turę)
   const panelIdAt = (turnIndex) => {
+    if (spectator) return players[turnIndex].id;
     if (online) return players[online.seat].id;
     let index = turnIndex;
     while (players[index].isBot) index = (index - 1 + players.length) % players.length;
@@ -1388,33 +482,35 @@ export default function Game({
   };
   const myId = panelIdAt(currentIndex);
   const sent = sentTurn === turnNumber;
-  const isMyTurn = activePlayerId === myId && restingId === null && !sent;
+  const isMyTurn = !spectator && activePlayerId === myId && restingId === null && !sent;
   // Czy tym graczem gra ktoś przy tym ekranie
-  const isMine = (playerId) => (online ? playerId === myId : isHuman(playerId));
+  const isMine = (playerId) => (online ? !spectator && playerId === myId : isHuman(playerId));
+  // Dokąd lecą rzeczy tego gracza: do panelu po prawej czy na jego kartę po lewej (obserwujący
+  // ma po lewej wszystkich, a panel po prawej zmienia się u niego co turę)
+  const inMyPanel = (playerId) => !spectator && playerId === myId;
 
   // Pozostali gracze w kolejności tur, zaczynając od następnego po mnie
-  const myIndex = players.findIndex((player) => player.id === myId);
+  const myIndex = seatOf(myId);
   const me = players[myIndex];
   const opponents = [
     ...players.slice(myIndex + 1),
     ...players.slice(0, myIndex),
   ];
 
-  // Gdy ludzi jest kilku, lista jest stała: wszyscy, w kolejności tur
-  const listed = hotseat ? players : opponents;
+  // Gdy ludzi jest kilku albo tylko oglądam, lista jest stała: wszyscy, w kolejności tur
+  const listed = hotseat || spectator ? players : opponents;
 
-  const colorOf = (playerId) => players.find((p) => p.id === playerId)?.color;
-
-  // Tryb drużynowy: drużyna gracza z sumą jej punktów
-  const teamOf = ({ group }) =>
-    group === null ? null : { number: group, points: teamPoints(players, group) };
-  const hasMates = players.some((player) => isMate(me, player));
-  // Szemrany: czyje rzeczy są przede mną zabite dechami
-  const hidesStash = (player) => shady && player.id !== myId && !isMate(me, player);
+  // Tryb drużynowy: suma punktów drużyny gracza
+  const teamScoreOf = ({ group }) => (group === null ? null : teamPoints(players, group));
+  const hasMates = !spectator && players.some((player) => isMate(me, player));
+  // Szemrany: czyi naukowcy i rzeczy są przede mną zabite dechami. Przed obserwującym wszyscy,
+  // żeby nikomu nie podpowiadał
+  const hidesStash = (player) => shady && (spectator || (player.id !== myId && !isMate(me, player)));
+  const isSecretMove = (player, type) => SECRET_MOVES.has(type) && hidesStash(player);
 
   // Eureka, moje notatki na kartach: { [id gracza]: { [id wynalazku]: patrz notes.js } }
   const [notes, setNotes] = useState(() => loadNotes(online?.id));
-  const myNotes = notes[myId] ?? {};
+  const myNotes = (!spectator && notes[myId]) || {};
   const changeNote = (inventionId, stat, index, markId) => {
     const next = {
       ...notes,
@@ -1423,22 +519,18 @@ export default function Game({
     setNotes(next);
     if (online) saveNotes(online.id, next);
   };
-  // Co weszło z tego, co właśnie włożyłem w ciemno: { title, contribution, lost }
+  // Co weszło z klocków włożonych w ciemno: z moich w okienku { title, color, entries },
+  // a z cudzych na pasku nad stołem { player, notice }
   const [blindResult, setBlindResult] = useState(null);
-  useEffect(() => {
-    if (!blindResult) return undefined;
-    const timer = setTimeout(() => setBlindResult(null), BLIND_SHOW);
-    return () => clearTimeout(timer);
-  }, [blindResult]);
+  const [blindNotice, setBlindNotice] = useState(null);
+  useTimeout(blindResult !== null, () => setBlindResult(null), BLIND_SHOW, blindResult);
+  useTimeout(blindNotice !== null, () => setBlindNotice(null), BLIND_SHOW, blindNotice);
   const showBlindResult = (player, invention, stats) => {
-    if (!invention.secret || !isMine(player.id) || replaying) return;
-    const contribution = getContribution(invention, stats);
-    setBlindResult({
-      title: inventionTitle(invention),
-      color: player.color,
-      contribution,
-      lost: contributionSize(stats) - contributionSize(contribution),
-    });
+    if (!invention.secret || replaying) return;
+    const title = inventionTitle(invention);
+    const entries = blindEntries(invention, stats);
+    if (isMine(player.id)) setBlindResult({ title, color: player.color, entries });
+    else setBlindNotice({ player, notice: { key: uniqueEffectId(), type: "blind", title, entries } });
   };
 
   /* ---------- Tury ---------- */
@@ -1450,10 +542,29 @@ export default function Game({
     const nextIndex = (fromIndex + 1) % players.length;
     setCurrentIndex(nextIndex);
     setTurnNumber((n) => n + 1);
+    // Eureka: z każdą turą widać jedno wymagane pole więcej
+    if (eureka) {
+      const draws = drawFor(`reveal:${turnNumber}`, () => [random(), random()]);
+      setBoard((current) => revealSlot(current, draws));
+    }
+    if (noStash) expireItems(players[fromIndex]);
     const next = players[nextIndex];
     if (allAsleep(next) && !coffeeOf(next)) setResting({ id: next.id, reason: "all" });
   };
   const endTurn = () => advanceTurn(currentIndex);
+
+  // Brak zmian: nieużyte żetony przepadają razem z turą. Nagrody za wynalazek ukończony tym ruchem
+  // jeszcze tu nie wpadły (finishRound), więc zostają do końca następnej tury gracza
+  function expireItems(player) {
+    const items = expiringItems(player);
+    if (items.length === 0) return;
+    setPlayers((current) => dropItems(current, player.id, items));
+    if (hidesStash(player)) return;
+    if (isMine(player.id)) playEffect(SOUNDS.discardToken);
+    items.forEach((item) =>
+      addEffect({ type: "spent", item, color: player.color, entry: { kind: "item", item, color: player.color } })
+    );
+  }
 
   // Animacja pobudki na płytkach
   const wakeTiles = (ids) => {
@@ -1470,19 +581,21 @@ export default function Game({
   };
 
   // Tura odpoczynku: chwila na baner, pobudka wszystkich, potem kolejny gracz
+  // (w Szemranym u innych graczy nie widać, że to pobudka)
+  const secretRest = restingId !== null && hidesStash(playerOf(restingId));
   const wakeResting = useEffectEvent(() => {
-    const player = players.find((p) => p.id === restingId);
-    wakeTiles(player.inventors.map((inventor) => inventor.id));
+    const player = playerOf(restingId);
+    if (!secretRest) wakeTiles(player.inventors.map((inventor) => inventor.id));
     setPlayers((current) => wakeAll(current, restingId));
   });
   const finishRest = useEffectEvent(() => {
-    const index = players.findIndex((p) => p.id === restingId);
     setResting(null);
-    advanceTurn(index);
+    advanceTurn(seatOf(restingId));
   });
   const restTime = useRef(REST_SHOW);
   useEffect(() => {
-    restTime.current = behind ? catchUpStep : REST_SHOW;
+    const show = secretRest ? SECRET_REST : REST_SHOW;
+    restTime.current = behind ? catchUpStep : show;
   });
   useEffect(() => {
     if (restingId === null) return undefined;
@@ -1508,7 +621,7 @@ export default function Game({
     }
   }, []);
   const showEmote = (player, emote) => {
-    const mine = player.id === myId;
+    const mine = !spectator && player.id === myId;
     const panel = document.querySelector(
       mine ? ".game-me" : `[data-loot-target="player-${player.id}"]`
     );
@@ -1563,6 +676,17 @@ export default function Game({
 
   /* ---------- Efekty i odrzucone ---------- */
 
+  const addDiscard = useCallback(
+    ({ entry, id }) => setDiscard((current) => [{ ...entry, id }, ...current].slice(0, DISCARD_SLOTS)),
+    []
+  );
+  // Nagroda doleciała: pojawia się (podświetlona) w ekwipunku
+  const landEffect = useCallback(({ arrivingId }) => {
+    if (!arrivingId) return;
+    setArriving((current) => current.filter((id) => id !== arrivingId));
+    setFresh((current) => [...current, arrivingId]);
+  }, []);
+
   const addEffect = (effect) => {
     const added = { ...effect, id: uniqueEffectId() };
     if (!replaying) {
@@ -1573,30 +697,16 @@ export default function Game({
     if (added.arrivingId) setArriving((current) => current.filter((id) => id !== added.arrivingId));
     if (added.entry) addDiscard(added);
   };
-  const addDiscard = ({ entry, id }) =>
-    setDiscard((current) => [{ ...entry, id }, ...current].slice(0, DISCARD_SLOTS));
 
-  // Efekt skończony: zgnieciony element ląduje w odrzuconych, zapieczętowany żeton też,
-  // a zdobyta nagroda pojawia się (podświetlona) w ekwipunku
-  const finishEffect = useCallback((effect) => {
-    setEffects((current) => current.filter((e) => e.id !== effect.id));
-    if (effect.arrivingId) {
-      setArriving((current) => current.filter((id) => id !== effect.arrivingId));
-      setFresh((current) => [...current, effect.arrivingId]);
-    }
-    if (effect.entry) {
-      setDiscard((current) =>
-        [{ ...effect.entry, id: effect.id }, ...current].slice(0, DISCARD_SLOTS)
-      );
-    }
-  }, []);
-
-  // Gołąb odłożył przesyłkę, ale jeszcze odlatuje
-  const landEffect = useCallback(({ arrivingId }) => {
-    if (!arrivingId) return;
-    setArriving((current) => current.filter((id) => id !== arrivingId));
-    setFresh((current) => [...current, arrivingId]);
-  }, []);
+  // Efekt skończony: zgnieciony element i zapieczętowany żeton lądują w odrzuconych
+  const finishEffect = useCallback(
+    (effect) => {
+      setEffects((current) => current.filter((e) => e.id !== effect.id));
+      landEffect(effect);
+      if (effect.entry) addDiscard(effect);
+    },
+    [landEffect, addDiscard]
+  );
 
   // Element zgnieciony na środku ekranu i wyrzucony do odrzuconych
   const crumpleToDiscard = (entry, delay = 0) => {
@@ -1611,7 +721,7 @@ export default function Game({
   // Ostatni klocek kładzie finisherId: on dostaje znacznik Leonarda, a na patencie
   // jako wynalazca zapisuje się jego wynalazca, który ostatni tu pracował.
   const completeInvention = (invention, finisherId, endsTurn) => {
-    const player = players.find((p) => p.id === finisherId);
+    const player = playerOf(finisherId);
     const inventor = invention.lastInventors?.[finisherId] ?? null;
     const done = { ...invention, inventedBy: inventor?.name ?? player.name };
     // w sieci mogę akurat coś oglądać, a wybuch i nagrody widzą wszyscy
@@ -1636,7 +746,7 @@ export default function Game({
     const before = board.find((item) => item?.id === inventionId);
     count(activePlayerId, "blocks", contributionSize(getContribution(before, inventor.stats)));
     setBoard(nextBoard);
-    setOpenInventionId(null);
+    closeInvention();
     // użyty wynalazca idzie spać (płytka się obraca)
     playEffect(SOUNDS.inventorSleep);
     setPlayers((current) => putToSleep(current, activePlayerId, inventor.id));
@@ -1647,6 +757,22 @@ export default function Game({
     else if (!isMine(activePlayerId)) setTurnGap(true);
     else endTurn();
   };
+
+  // Miejsce, do którego lecą rzeczy gracza (data-loot-target); inPanel: do dużego panelu po prawej
+  const bagOf = (playerId, tab, inPanel = inMyPanel(playerId)) =>
+    `[data-loot-target="${inPanel ? `me-${tab}` : `player-${playerId}`}"]`;
+
+  // Nagroda (żeton albo wynalazek) leci ze środka ekranu do ekwipunku gracza
+  const flyReward = (playerId, reward, { index = 0.5, delay = 0, inPanel } = {}) =>
+    addEffect({
+      type: "loot",
+      reward,
+      color: colorOf(playerId),
+      index,
+      delay,
+      target: bagOf(playerId, reward.type === "invention" ? "patents" : "items", inPanel),
+      arrivingId: isMine(playerId) ? rewardId(reward) : undefined,
+    });
 
   // Żeton punktów leci ze środka ekranu do puli gracza
   const flyPoints = (playerId, points, delay, index = 0.5) =>
@@ -1667,16 +793,16 @@ export default function Game({
     const left = board.filter((invention) => invention && invention.id !== round.invention.id);
     // Liczone przy ostatnim wyborze nagrody, więc w sieci u wszystkich z tego samego stanu
     const needy =
-      left.length <= 1 && era !== eras.at(-1) && !tutorial
+      left.length <= 1 && nextEra !== undefined && !tutorial
         ? getHelp(giveRewards(players, round), quick)
         : null;
     const helped = needy && needy.group !== null ? drawTeamHelp(needy) : null;
-    if (needy && !helped) setLastPlaces(needy.ids.map((id) => players.findIndex((player) => player.id === id)));
+    if (needy && !helped) setLastPlaces(needy.ids.map(seatOf));
     setPlayers((current) => giveItems(giveRewards(current, round), helped?.gifts ?? []));
     setBoard((current) => removeFromBoard(current, round.invention.id));
     setRewardRound(null);
     // bot, który ukończył wynalazek (ma teraz Leonarda), czasem się cieszy
-    const finisher = players.find((player) => player.id === leonardoId);
+    const finisher = playerOf(leonardoId);
     if (finisher?.isBot) botEmotes(finisher, "finished", BOT_EMOTE_DELAY);
     // wybrane nagrody lecą do ekwipunków: przedmioty do przedmiotów, wynalazek do patentów
     const won = round.rewards.filter((reward) => round.picks[reward.id] !== undefined);
@@ -1690,20 +816,11 @@ export default function Game({
     if (firstMine >= 0) setTimeout(() => playEffect(SOUNDS.itemGet), firstMine * 220);
     // Czyj panel będzie po prawej, gdy nagrody polecą (tura może zaraz przejść dalej)
     const turnEnds = round.endsTurn !== false;
-    const panelId = turnEnds ? panelIdAt((currentIndex + 1) % players.length) : myId;
+    let panelId = turnEnds ? panelIdAt((currentIndex + 1) % players.length) : myId;
+    if (spectator) panelId = null;
     won.forEach((reward, i) => {
       const ownerId = round.picks[reward.id];
-      const inPanel = ownerId === panelId;
-      const tab = reward.type === "invention" ? "patents" : "items";
-      addEffect({
-        type: "loot",
-        reward,
-        color: colorOf(ownerId),
-        index: i,
-        delay: i * 220,
-        target: `[data-loot-target="${inPanel ? `me-${tab}` : `player-${ownerId}`}"]`,
-        arrivingId: isMine(ownerId) ? rewardId(reward) : undefined,
-      });
+      flyReward(ownerId, reward, { index: i, delay: i * 220, inPanel: ownerId === panelId });
     });
     // punkty z karty wynalazku lecą osobno, do puli przy nazwie gracza
     const card = won.find((reward) => reward.type === "invention");
@@ -1722,7 +839,7 @@ export default function Game({
     if (left.length <= 1) {
       setEraEnding(true);
       const discardAt = replaying ? 0 : won.length * 220 + leftoverRewards(round).length * 450 + 300;
-      const pause = (era === eras.at(-1) ? FINALE_DELAY : NEXT_ERA_DELAY) + (helped ? HELP_SHOW : 0);
+      const pause = (nextEra === undefined ? FINALE_DELAY : NEXT_ERA_DELAY) + (helped ? HELP_SHOW : 0);
       if (helped) showHelp(helped, panelId, discardAt);
       left.forEach((invention) => {
         setTimeout(() => setBoard((current) => removeFromBoard(current, invention.id)), discardAt);
@@ -1731,22 +848,21 @@ export default function Game({
       setTimeout(() => setEraOver(true), replaying ? 0 : discardAt + pause);
     }
     // po ostatnim wynalazku ostatniej ery nikt już nie zaczyna tury
-    const gameEnds = left.length <= 1 && era === eras.at(-1);
+    const gameEnds = left.length <= 1 && nextEra === undefined;
     if (turnEnds && !gameEnds) endTurn();
   };
 
   // Pomoc po erze: komunikat nad stołem, a żetony lecą do ekwipunków
   function showHelp({ group, gifts }, panelId, delay) {
-    const ownerOf = (id) => players.find((player) => player.id === id);
     if (!replaying) {
       setHelp({
-        player: ownerOf(gifts[0].playerId),
+        player: playerOf(gifts[0].playerId),
         notice: {
           key: `help-${era}-${gifts[0].playerId}`,
           type: "help",
           group,
           gifts: gifts.map(({ playerId, items }) => {
-            const { name, color } = ownerOf(playerId);
+            const { name, color } = playerOf(playerId);
             return { name, color, items };
           }),
         },
@@ -1757,14 +873,10 @@ export default function Game({
     setArriving((current) => [...current, ...mine]);
     if (mine.length > 0) setTimeout(() => playEffect(SOUNDS.itemGet), delay);
     flights.forEach(({ playerId, item }, i) =>
-      addEffect({
-        type: "loot",
-        reward: { type: "item", item },
-        color: colorOf(playerId),
+      flyReward(playerId, { type: "item", item }, {
         index: i - flights.length / 2 + 1, // równo po obu stronach środka
         delay: delay + i * 220,
-        target: `[data-loot-target="${playerId === panelId ? "me-items" : `player-${playerId}`}"]`,
-        arrivingId: isMine(playerId) ? item.id : undefined,
+        inPanel: playerId === panelId,
       })
     );
   }
@@ -1787,9 +899,14 @@ export default function Game({
   // kawa rozlewa się na płytkę każdego śpiącego
   // (u bota na cały jego panel, bo płytki mogą być zwinięte)
   const drinkCoffee = (player, item, point) => {
+    if (hidesStash(player)) {
+      setPlayers((current) => spendItem(wakeAll(current, player.id), player.id, item.id));
+      count(player.id, "items");
+      return;
+    }
     const sleeping = player.inventors.filter((i) => i.asleep).map((i) => i.id);
     const targets =
-      player.id === myId ? sleeping.map(tileRect).filter(Boolean) : [panelRect(player)];
+      inMyPanel(player.id) ? sleeping.map(tileRect).filter(Boolean) : [panelRect(player)];
     addEffect({ type: "coffee", item, targets, from: point });
     setPlayers((current) => wakeAll(current, player.id));
     wakeTiles(sleeping);
@@ -1799,11 +916,8 @@ export default function Game({
 
   // Kawa bez przeciągania (z okna pobudki albo z menu żetonu): rozlewa się nad wynalazcami
   const drinkCoffeeHere = (item) => {
-    const area = document.querySelector("[data-drop-inventors]")?.getBoundingClientRect();
-    const point = area
-      ? { x: area.left + area.width / 2, y: area.top + area.height / 2 }
-      : { x: window.innerWidth / 2, y: window.innerHeight / 2 };
-    act({ type: "coffee", itemId: item.id }, point);
+    const area = document.querySelector("[data-drop-inventors]");
+    act({ type: "coffee", itemId: item.id }, area ? centerOf(area) : screenCenter());
   };
 
   const someAsleep = me.inventors.some((inventor) => inventor.asleep);
@@ -1811,7 +925,7 @@ export default function Game({
 
   // Pobudka kosztem tury: baner, wszyscy wstają, tura przechodzi dalej
   const restNow = () => {
-    setWakeOffer(null);
+    closeWakeOffer();
     act({ type: "rest" });
   };
 
@@ -1820,7 +934,7 @@ export default function Game({
     const nextBoard = placeBlocks(board, inventionId, player.id, contribution);
     const invention = nextBoard.find((entry) => entry?.id === inventionId);
     setBoard(nextBoard);
-    setBonus(null);
+    closeBonus();
     const before = board.find((entry) => entry?.id === inventionId);
     count(player.id, "blocks", contributionSize(getContribution(before, contribution)));
     spendPlayerItem(player, item);
@@ -1914,12 +1028,12 @@ export default function Game({
     document.querySelector(`[data-drop-inventor="${inventorId}"]`)?.getBoundingClientRect();
 
   // Panel innego gracza po lewej: tam pokazują się efekty żetonów botów
-  const panelRect = (player) =>
-    (
-      document.querySelector(`[data-loot-target="player-${player.id}"]`) ??
-      document.querySelector(".game-me") ??
-      document.body
-    ).getBoundingClientRect();
+  const panelOf = (player) =>
+    document.querySelector(`[data-loot-target="player-${player.id}"]`) ??
+    document.querySelector(".game-me") ??
+    document.body;
+  const panelRect = (player) => panelOf(player).getBoundingClientRect();
+  const panelCenter = (player) => centerOf(panelOf(player));
 
   // Podnosi statystykę wynalazcy i zużywa żeton. where: miejsca na ekranie dla efektu
   // where: gdzie na ekranie pokazać efekt; bez tego (bot) widać tylko zmianę na jego karcie
@@ -1928,6 +1042,7 @@ export default function Game({
       spendItem(upgradeInventor(current, player.id, inventorId, statIndex), player.id, item.id)
     );
     count(player.id, "items");
+    if (hidesStash(player)) return;
     // żeton zostaje zapieczętowany w wynalazcy, a potem pojawia się w odrzuconych
     playEffect(SOUNDS.inventorUpgrade);
     addEffect({
@@ -1939,12 +1054,10 @@ export default function Game({
       entry: { kind: "item", item, color: player.color },
     });
 
-    // to ulepszenie dopełniło zadanie: punkty za Oświecenie
-    const find = (list) => list[0].inventors.find((inventor) => inventor.id === inventorId);
-    const upgraded = find(upgradeInventor([player], player.id, inventorId, statIndex));
-    if (isEnlightened(upgraded) && !isEnlightened(find([player]))) {
-      flyPoints(player.id, upgraded.questReward, 900);
-    }
+    // to ulepszenie dopełniło zadanie (albo jego część): punkty dla gracza
+    const pointsOf = ([{ inventors }]) => questPoints(inventors.find(({ id }) => id === inventorId));
+    const won = pointsOf(upgradeInventor([player], player.id, inventorId, statIndex)) - pointsOf([player]);
+    if (won > 0) flyPoints(player.id, won, 900);
   };
 
   // Zwraca true, gdy żeton przyjęto; inaczej wraca do ekwipunku
@@ -1977,8 +1090,8 @@ export default function Game({
     }
 
     if (hover.kind === "gift") {
-      const to = players.findIndex((player) => player.id === hover.playerId);
-      act({ type: "gift", to, era, ...(item.kind === "patent" ? { inventionId: item.id } : { itemId: item.id }) });
+      const sent = item.kind === "patent" ? { inventionId: item.id } : { itemId: item.id };
+      act({ type: "gift", to: seatOf(hover.playerId), era, ...sent });
       return true;
     }
 
@@ -2010,23 +1123,13 @@ export default function Game({
   const rewardsFolded =
     rewardRound !== null && foldedRewards === rewardRound.invention.id && !canPickReward;
 
+  // okna, które gracz zamyka sam
+  const myWindow =
+    preview || previewOwner || pointsOwner || openInventionId || bonus || wakeOffer || emoteWheel ||
+    forgeOpen || casinoOpen;
   const windowOpen = Boolean(
-    (online && halted) ||
-      preview ||
-      previewOwner ||
-      pointsOwner ||
-      openInventionId ||
-      burst ||
-      dealing ||
-      bonus ||
-      wakeOffer ||
-      emoteWheel ||
-      forgeOpen ||
-      growth ||
-      helpers ||
-      finale ||
-      paused ||
-      restingId !== null
+    myWindow || (online && halted) || burst || dealing || growth.seats || helping.seats || finale ||
+      paused || restingId !== null
   );
   const isBlocked = windowOpen || rewardRound !== null;
   const isCovered = windowOpen || (rewardRound !== null && !rewardsFolded);
@@ -2040,16 +1143,7 @@ export default function Game({
       return;
     }
     if (dragging || showIntro || finale || lesson?.end) return;
-    const hasWindow =
-      preview ||
-      previewOwner ||
-      pointsOwner ||
-      openInventionId ||
-      bonus ||
-      wakeOffer ||
-      emoteWheel ||
-      forgeOpen ||
-      document.querySelector(".game-item-menu, .gramophone__slider");
+    const hasWindow = myWindow || document.querySelector(".game-item-menu, .gramophone__slider");
     // w tutorialu okna zamyka się tak, jak prowadzi krok, a Escape zawsze daje wyjście
     if (hasWindow && !tutorial) return;
     event.stopImmediatePropagation();
@@ -2081,33 +1175,51 @@ export default function Game({
   // Koło emotek: także poza swoją turą, gdy nic innego nie jest otwarte. Klawisz E.
   const emoteWait = emotedIds.includes(myId) ? EMOTE_PAUSE : 0;
   const pickEmote = (emote) => {
-    setEmoteWheel(false);
+    closeEmoteWheel();
     showEmote(me, emote);
     if (online) sendEmote(online.seat, emote);
     setEmotedIds((current) => [...current, myId]);
     setTimeout(() => setEmotedIds((current) => current.filter((id) => id !== myId)), EMOTE_PAUSE);
   };
-  const canEmote = !emoteWait && !isBlocked && !dragging && (!lesson || Boolean(lesson.emote));
-  useEffect(() => {
-    if (!canEmote) return undefined;
-    const onKey = (event) => {
-      if (isEmoteKey(event)) setEmoteWheel(true);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [canEmote]);
+  const canEmote = !spectator && !emoteWait && !isBlocked && !dragging && !tutorial;
+  useShortcut(canEmote, isEmoteKey, () => setEmoteWheel(true));
 
-  // Kuźnia: tak samo, także poza swoją turą. Klawisz C.
-  const canForge =
-    crafting && !tutorial && !isBlocked && !dragging && !(online && callSent);
-  useEffect(() => {
-    if (!canForge) return undefined;
-    const onKey = (event) => {
-      if (isForgeKey(event)) setForgeOpen(true);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [canForge]);
+  // Kuźnia (klawisz C) i kasyno (klawisz H): tak samo, także poza swoją turą
+  const canCraft = !tutorial && !spectator && !isBlocked && !dragging && !(online && callSent);
+  const canForge = crafting && canCraft;
+  const canGamble = gamble && canCraft;
+  useShortcut(canForge, isForgeKey, () => setForgeOpen(true));
+  useShortcut(canGamble, isCasinoKey, () => setCasinoOpen(true));
+
+  // Skutek zakręcenia na ekranie: punkty albo żeton lecą do gracza, a stracony patent do odrzuconych
+  const showSpin = (player, { patent, outcome, token }) => {
+    if (outcome === "double") flyPoints(player.id, inventionPoints(patent), 0);
+    else if (outcome === "token") flyReward(player.id, { type: "item", item: token });
+    else addEffect({ type: "spent", color: player.color, entry: { kind: "invention", invention: patent } });
+  };
+  const spinNotice = ({ id, patent, outcome, token }) => ({
+    key: id,
+    type: "spin",
+    title: inventionTitle(patent),
+    outcome,
+    item: token,
+  });
+  // Piłka się zatrzymała (albo gracz zamknął okno wcześniej): dopiero teraz widać, co się stało
+  const spinning = spin !== null && !spin.settled;
+  const finishSpin = () => {
+    setSpin({ ...spin, settled: true });
+    playEffect(spin.outcome === "lose" ? EMOTE_SOUNDS.laugh : SOUNDS.itemGet);
+    showSpin(me, spin);
+  };
+  useTimeout(spinning, finishSpin, still ? 0 : SPIN_TIME, spin?.id);
+  const closeCasino = () => {
+    setCasinoOpen(false);
+    if (spinning) {
+      finishSpin();
+      setRemoteNotice({ player: me, notice: spinNotice(spin) });
+    }
+    setSpin(null);
+  };
 
   /* ---------- Czas ---------- */
   // Czas meczu: od wejścia do gry do finału
@@ -2122,24 +1234,20 @@ export default function Game({
   const [placing, setPlacing] = useState(false);
   // Przerwa po klockach bota, zanim zacznie następny gracz
   const [turnGap, setTurnGap] = useState(false);
-  const endGap = useEffectEvent(() => {
-    setTurnGap(false);
-    endTurn();
-  });
-  useEffect(() => {
-    if (!turnGap || (halted && !isOnline)) return undefined;
-    const timer = setTimeout(endGap, behind ? catchUpStep : AFTER_BOT);
-    return () => clearTimeout(timer);
-  }, [turnGap, halted, isOnline, behind, catchUpStep]);
+  const gapTime = eureka ? AFTER_BLIND : AFTER_BOT;
+  useTimeout(
+    turnGap && (isOnline || !halted),
+    () => {
+      setTurnGap(false);
+      endTurn();
+    },
+    behind ? catchUpStep : gapTime
+  );
 
   // Komu właśnie skończył się czas (napis na chwilę): { name, color, sleeper }
   // sleeper: wynalazca, który przez to zasnął (null, gdy wszyscy już spali)
   const [timeUp, setTimeUp] = useState(null);
-  useEffect(() => {
-    if (!timeUp) return undefined;
-    const timer = setTimeout(() => setTimeUp(null), TIME_UP_SHOW);
-    return () => clearTimeout(timer);
-  }, [timeUp]);
+  useTimeout(timeUp !== null, () => setTimeUp(null), TIME_UP_SHOW, timeUp);
 
   // Gracz może coś zrobić: nie podczas rozdawania kart, wybuchu, nagród, pobudki i napisów.
   // Okna, które gracz sam otwiera, tury nie zatrzymują.
@@ -2166,56 +1274,43 @@ export default function Game({
     playEffect(SOUNDS.yourTurn);
   });
   useEffect(() => {
-    if (!turnFlash) return undefined;
-    ringTurn();
-    const timer = setTimeout(() => setFlashedTurn(turnNumber), TURN_FLASH);
-    return () => clearTimeout(timer);
+    if (turnFlash) ringTurn();
   }, [turnFlash, turnNumber]);
+  useTimeout(turnFlash, () => setFlashedTurn(turnNumber), TURN_FLASH, turnNumber);
 
   // Propozycja pobudki (patrz isStuck) czeka, aż zejdzie zabarwienie
   const shouldOffer = !tutorial && isStuck && !turnFlash && !isBlocked && !dragging && offeredTurn !== turnNumber;
-  const offerWake = useEffectEvent(() => {
-    setOfferedTurn(turnNumber);
-    setWakeOffer({ reason: "stuck" });
-  });
-  useEffect(() => {
-    if (!shouldOffer) return undefined;
-    // chwila, żeby gracz zobaczył planszę, zanim wyskoczy okno
-    const timer = setTimeout(offerWake, 700);
-    return () => clearTimeout(timer);
-  }, [shouldOffer]);
+  // chwila, żeby gracz zobaczył planszę, zanim wyskoczy okno
+  useTimeout(
+    shouldOffer,
+    () => {
+      setOfferedTurn(turnNumber);
+      setWakeOffer({ reason: "stuck" });
+    },
+    700
+  );
 
-  const turnRunning =
-    turnOpen && flashedTurn === turnNumber && (!lesson || lesson.clock !== undefined);
+  const turnRunning = turnOpen && flashedTurn === turnNumber && !tutorial;
 
   // Koniec czasu: tura przepada, a wszystko, co gracz miał otwarte, się zamyka
   const closeWindows = () => {
     cancelDrag();
-    setOpenInventionId(null);
-    setBonus(null);
-    setWakeOffer(null);
-    setEmoteWheel(false);
-    setForgeOpen(false);
-    setPreview(null);
-    setInventorPreviewId(null);
-    setPointsOwnerId(null);
+    closeInvention();
+    closeBonus();
+    closeWakeOffer();
+    closeEmoteWheel();
+    closeForge();
+    if (casinoOpen) closeCasino();
+    closePreview();
+    closeInventorPreview();
+    closePoints();
   };
-  const loseTurn = useEffectEvent(() => act({ type: "timeup", seat: currentIndex }));
   // Bota nie trzeba pilnować: sam się spieszy (hurry w planBotMove).
   // W sieci każdy pilnuje swojego czasu, a prowadzący tylko tych, którzy przestali odpowiadać.
   let limitMs = turnTime && !players[currentIndex].isBot ? turnTime * 1000 : null;
   if (limitMs && !isMine(activePlayerId)) limitMs = isDriver ? limitMs + IDLE_GRACE : null;
   useEffect(() => clock.turn.reset(), [turnNumber, clock]);
-  useEffect(() => {
-    if (!turnRunning) return undefined;
-    clock.turn.start();
-    const timer =
-      limitMs && setTimeout(loseTurn, Math.max(0, limitMs - clock.turn.read()));
-    return () => {
-      clock.turn.stop();
-      clearTimeout(timer);
-    };
-  }, [turnRunning, turnNumber, limitMs, clock]);
+  useCountdown(clock.turn, turnRunning, () => act({ type: "timeup", seat: currentIndex }), limitMs, turnNumber);
   // Przez ostatnie sekundy mojej tury zegar tyka coraz głośniej
   const ticking = turnRunning && limitMs !== null && isMine(activePlayerId);
   useEffect(() => {
@@ -2252,7 +1347,9 @@ export default function Game({
   const announce = (move) => {
     botWait.current = TURN_GAP;
     setBotMove(move);
-    setBotNotice(noticeOf(move, activePlayer, board, turnNumber));
+    setBlindNotice(null);
+    const notice = noticeOf(move, activePlayer, board, turnNumber);
+    setBotNotice(hidesStash(activePlayer) ? { ...notice, inventor: undefined } : notice);
   };
 
   // tura, na której początku bot już się zastanowił, czy pokazać emotkę
@@ -2275,12 +1372,13 @@ export default function Game({
       botEmotes(activePlayer, "turn");
     }
     // żetony, których bot nie użył przez kilka swoich tur, może oddać komuś z drużyny
+    // (a gdy przepadają z końcem tury, od razu)
     activePlayer.equipment.forEach(({ id }) => {
       if (!heldSince.current.has(id)) heldSince.current.set(id, turnNumber);
     });
     const idle = activePlayer.equipment
       .map(({ id }) => id)
-      .filter((id) => turnNumber - heldSince.current.get(id) >= GIFT_AFTER * players.length);
+      .filter((id) => noStash || turnNumber - heldSince.current.get(id) >= GIFT_AFTER * players.length);
     const move = decideBotMove({
       crafting,
       era,
@@ -2290,6 +1388,8 @@ export default function Game({
       board,
       eraInventions: eraPool(era),
       level: botLevel,
+      expiring: noStash,
+      gamble,
       // zostało czasu najwyżej na ten ruch i jeszcze jeden
       hurry: Boolean(
         turnTime && clock.turn.read() > turnTime * 1000 - (2 * BOT_ACT + BOT_UPGRADE_SHOW + TURN_GAP)
@@ -2300,7 +1400,7 @@ export default function Game({
       act({ type: "gift", seat: currentIndex, to: seatOf(move.toId), era, itemId: move.item.id });
     } else announce(move);
   });
-  const runBotMove = useEffectEvent(() => {
+  const runBotMove = () => {
     const move = botMove;
     setBotMove(null);
     // klocki najpierw lecą na stół, ruch liczy się po ich wylądowaniu (landBotBlocks)
@@ -2311,10 +1411,9 @@ export default function Game({
     }
     setBotStep((step) => step + 1);
     // następna decyzja w tej samej turze; koniec tury ma swoją przerwę
-    if (move.type === "upgrade" || move.type === "forge") botWait.current = BOT_UPGRADE_SHOW;
+    if (isSecretMove(activePlayer, move.type)) botWait.current = BOT_THINK;
+    else if (["upgrade", "forge", "spin"].includes(move.type)) botWait.current = BOT_UPGRADE_SHOW;
     else if (move.type === "flip" || move.type === "coffee") botWait.current = BOT_THINK;
-    const rect = panelRect(activePlayer);
-    const center = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
 
     if (move.type === "upgrade") {
       applyUpgrade(activePlayer, move.item, move.inventorId, move.statIndex);
@@ -2322,23 +1421,22 @@ export default function Game({
       setPlayers((current) => flipItem(current, activePlayer.id, move.item.id));
     } else if (move.type === "forge") {
       forgeTokens(activePlayer, move.item, move.other);
+    } else if (move.type === "spin") {
+      spinPatent(activePlayer, move.patent);
     } else if (move.type === "coffee") {
-      drinkCoffee(activePlayer, move.item, center);
+      drinkCoffee(activePlayer, move.item, panelCenter(activePlayer));
     } else if (move.type === "rest") {
       setResting({
         id: activePlayer.id,
         reason: allAsleep(activePlayer) ? "all" : "voluntary",
       });
     } else endTurn();
-  });
+  };
   // jak długo widać zapowiedź; kto został w tyle za innymi, ogląda ją krócej
   let showFor = activePlayer.isBot ? BOT_ACT : REMOTE_ACT;
+  if (botMove && isSecretMove(activePlayer, botMove.type)) showFor = SECRET_ACT;
   if (behind) showFor = catchUpStep;
-  useEffect(() => {
-    if (!botCanMove || !botMove) return undefined;
-    const timer = setTimeout(runBotMove, showFor);
-    return () => clearTimeout(timer);
-  }, [botCanMove, botMove, showFor]);
+  useTimeout(botCanMove && botMove !== null, runBotMove, showFor, botMove);
   useEffect(() => {
     if (!botCanPlan) return undefined;
     const timer = setTimeout(planBotMove, botWait.current);
@@ -2349,12 +1447,15 @@ export default function Game({
   const soulsRef = useRef(null);
   const launchBotBlocks = useEffectEvent(() => {
     if (behind) return catchUpStep;
-    // do ukrytego wynalazku lecą zawsze cztery, po jednym do każdej ikony: nie zdradzają, co weszło
-    const target = eureka ? ".invention-card__icon" : '[data-state="preview"]';
-    const slots = document.querySelectorAll(`[data-drop-invention="${botFlight.inventionId}"] ${target}`);
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || slots.length === 0) return 300;
-    const card = panelRect(activePlayer);
-    const from = { x: card.left + card.width / 2, y: card.top + Math.min(card.height / 2, 70) };
+    // do ukrytego wynalazku leci po jednym do ikony każdej użytej statystyki: co weszło, okaże się potem
+    const card = `[data-drop-invention="${botFlight.inventionId}"]`;
+    const tried = botFlight.contribution ?? botFlight.inventor?.stats;
+    const slots = eureka
+      ? [...document.querySelectorAll(`${card} .invention-card__icon`)].filter((_, i) => tried[i] > 0)
+      : document.querySelectorAll(`${card} [data-state="preview"]`);
+    if (still || slots.length === 0) return 300;
+    const panel = panelRect(activePlayer);
+    const from = { x: panel.left + panel.width / 2, y: panel.top + Math.min(panel.height / 2, 70) };
     slots.forEach((slot, i) => {
       slot.classList.add("invention-card__slot--awaiting");
       launchSoul(soulsRef.current, from, centerOf(slot), activePlayer.color, i * SOUL_STAGGER, () => {
@@ -2379,7 +1480,7 @@ export default function Game({
       placeInventor(move.inventionId, move.inventor);
       return;
     }
-    botWait.current = BOT_THINK;
+    botWait.current = eureka ? BOT_UPGRADE_SHOW : BOT_THINK;
     placeBonusBlocks(activePlayer, move.inventionId, move.item, move.contribution);
   });
   useEffect(() => {
@@ -2394,7 +1495,7 @@ export default function Game({
     if (isMine(currentPickerId)) setFoldedRewards(null);
     act({
       type: "pick",
-      seat: players.findIndex((player) => player.id === currentPickerId),
+      seat: seatOf(currentPickerId),
       inventionId: rewardRound.invention.id,
       reward:
         rewardId === "all" ? "all" : rewardRound.rewards.findIndex((reward) => reward.id === rewardId),
@@ -2409,14 +1510,14 @@ export default function Game({
     caughtUp &&
     (!lesson || Boolean(lesson.bot)) &&
     !isHuman(currentPickerId);
-  const pickForBot = useEffectEvent(() => {
+  const pickForBot = () => {
     if (rewardRound.pickOrder.length === 1) {
       pick("all");
       return;
     }
     pick(
       chooseBotReward({
-        player: players.find((player) => player.id === currentPickerId),
+        player: playerOf(currentPickerId),
         round: rewardRound,
         board,
         eraInventions: eraPool(era),
@@ -2424,127 +1525,22 @@ export default function Game({
         crafting,
       })
     );
-  });
-  useEffect(() => {
-    if (!botPicks) return undefined;
-    const timer = setTimeout(pickForBot, BOT_PICK);
-    return () => clearTimeout(timer);
-  }, [botPicks, currentPickerId]);
-
-  /* ---------- Szybka gra: ulepszenia po erze ---------- */
-
-  // Kto wybiera przy tym ekranie: w sieci ja, inaczej pierwszy człowiek, który jeszcze nie zatwierdził
-  const growthSeat = (online ? growth?.find((seat) => seat === online.seat) : growth?.find((seat) => !players[seat].isBot)) ?? null;
-  const growthMine = growthSeat !== null && growthSent !== era;
-  // Bez limitu tury przy jednym ekranie nikt nie pogania, a w sieci nie można czekać bez końca
-  const growthLimited = Boolean(online || turnTime);
-  const sendGrowth = (seat, upgrades) => act({ type: "growth", seat, era, upgrades });
-  const confirmGrowth = () => {
-    if (online) setGrowthSent(era);
-    sendGrowth(growthSeat, growthPicks);
-    if (!online) setGrowthPicks([]);
   };
+  useTimeout(botPicks, pickForBot, BOT_PICK, currentPickerId);
+
+  /* ---------- Wybór po erze ---------- */
+
   const toggleGrowth = (index, statIndex) =>
-    setGrowthPicks((current) => {
+    growth.setPicks((current) => {
       const others = current.filter(([i, s]) => i !== index || s !== statIndex);
       if (others.length < current.length) return others;
-      return current.length < growthLimit(players[growthSeat]) ? [...current, [index, statIndex]] : current;
+      return current.length < growthLimit(players[growth.seat]) ? [...current, [index, statIndex]] : current;
     });
-  const growthTimeUp = useEffectEvent(confirmGrowth);
-  useEffect(() => clock.pick.reset(), [growthSeat, clock]);
-  useEffect(() => {
-    if (!growthMine || !growthLimited || halted) return undefined;
-    const wait = GROWTH_TIME * 1000 - clock.pick.read();
-    clock.pick.start();
-    const timer = setTimeout(growthTimeUp, Math.max(0, wait));
-    return () => {
-      clock.pick.stop();
-      clearTimeout(timer);
-    };
-  }, [growthMine, growthSeat, growthLimited, halted, clock]);
-
-  const growthBot = growth?.find((seat) => players[seat].isBot) ?? null;
-  const growBot = useEffectEvent(() => {
-    const next = eras[eras.indexOf(era) + 1];
-    sendGrowth(
-      growthBot,
-      decideGrowth(players[growthBot], next === undefined ? [] : eraPool(next), botLevel)
-    );
-  });
-  useEffect(() => {
-    if (growthBot === null || !isDriver || !caughtUp || halted) return undefined;
-    const timer = setTimeout(growBot, GROWTH_BOT);
-    return () => clearTimeout(timer);
-  }, [growthBot, isDriver, caughtUp, halted]);
-
-  // Kto przestał odpowiadać, traci ulepszenia, żeby reszta mogła grać dalej
-  const growthIdle = isOnline && Boolean(growth?.length) && isDriver && !halted;
-  const closeIdleGrowth = useEffectEvent(() => growth.forEach((seat) => sendGrowth(seat, [])));
-  useEffect(() => {
-    if (!growthIdle) return undefined;
-    const timer = setTimeout(closeIdleGrowth, GROWTH_TIME * 1000 + IDLE_GRACE);
-    return () => clearTimeout(timer);
-  }, [growthIdle]);
-
-  /* ---------- Zwykła gra: żetony za ostatnie miejsce ---------- */
-
-  // Tak samo jak wyżej: w sieci wybieram ja, przy jednym ekranie kolejni ostatni gracze
-  const helpSeat = (online ? helpers?.find((seat) => seat === online.seat) : helpers?.find((seat) => !players[seat].isBot)) ?? null;
-  const helpMine = helpSeat !== null && helpSent !== era;
-  const helpItems = HELP_TYPES.map(itemOf);
-  const helpFor = (seat) =>
-    chooseHelp({
-      player: players[seat],
-      items: helpItems,
-      eraInventions: eraPool(eras[eras.indexOf(era) + 1]),
-      level: botLevel,
-      crafting,
-    });
-  const sendHelp = (seat, tokens) => act({ type: "help", seat, era, tokens });
-  const confirmHelp = () => {
-    if (online) setHelpSent(era);
-    sendHelp(helpSeat, helpPicks);
-    setHelpPicks([]);
-  };
   const toggleHelp = (index) =>
-    setHelpPicks((current) => {
+    helping.setPicks((current) => {
       if (current.includes(index)) return current.filter((entry) => entry !== index);
       return current.length < HELP_CHOICE ? [...current, index] : current;
     });
-  // Koniec czasu: to, czego gracz nie wybrał, dobiera się samo
-  const helpTimeUp = useEffectEvent(() => {
-    if (online) setHelpSent(era);
-    sendHelp(helpSeat, [...new Set([...helpPicks, ...helpFor(helpSeat)])].slice(0, HELP_CHOICE));
-    setHelpPicks([]);
-  });
-  useEffect(() => clock.pick.reset(), [helpSeat, clock]);
-  useEffect(() => {
-    if (!helpMine || !growthLimited || halted) return undefined;
-    const wait = HELP_TIME * 1000 - clock.pick.read();
-    clock.pick.start();
-    const timer = setTimeout(helpTimeUp, Math.max(0, wait));
-    return () => {
-      clock.pick.stop();
-      clearTimeout(timer);
-    };
-  }, [helpMine, helpSeat, growthLimited, halted, clock]);
-
-  const helpBot = helpers?.find((seat) => players[seat].isBot) ?? null;
-  const helpTheBot = useEffectEvent(() => sendHelp(helpBot, helpFor(helpBot)));
-  useEffect(() => {
-    if (helpBot === null || !isDriver || !caughtUp || halted) return undefined;
-    const timer = setTimeout(helpTheBot, HELP_BOT);
-    return () => clearTimeout(timer);
-  }, [helpBot, isDriver, caughtUp, halted]);
-
-  // Za tego, kto przestał odpowiadać, wybiera prowadzący
-  const helpIdle = isOnline && Boolean(helpers?.length) && isDriver && !halted;
-  const closeIdleHelp = useEffectEvent(() => helpers.forEach((seat) => sendHelp(seat, helpFor(seat))));
-  useEffect(() => {
-    if (!helpIdle) return undefined;
-    const timer = setTimeout(closeIdleHelp, HELP_TIME * 1000 + IDLE_GRACE);
-    return () => clearTimeout(timer);
-  }, [helpIdle]);
 
   /* ---------- Dogrywka ---------- */
 
@@ -2562,38 +1558,30 @@ export default function Game({
       act({ type: "lastDone" });
     } else openLastCall(lastCall.slice(1));
   };
-  const lastSeatTimeUp = useEffectEvent(endLastSeat);
-  useEffect(() => {
-    if (lastSeat === null || halted) return undefined;
-    // zegar wyzerował openLastCall; po powrocie z menu gry idzie dalej
-    clock.turn.start();
-    const timer = setTimeout(lastSeatTimeUp, Math.max(0, lastLimit * 1000 - clock.turn.read()));
-    return () => {
-      clock.turn.stop();
-      clearTimeout(timer);
-    };
-  }, [lastSeat, halted, lastLimit, clock]);
+  // zegar wyzerował openLastCall; po powrocie z menu gry idzie dalej
+  useCountdown(clock.turn, lastSeat !== null && !halted, endLastSeat, lastLimit * 1000, lastSeat);
   // Kto przestał odpowiadać, nie zatrzyma podliczenia
   const callIsOpen = isOnline && lastCall !== null && isDriver && !halted;
-  const closeIdleSeats = useEffectEvent(() =>
-    waitingSeats.forEach((seat) => act({ type: "lastDone", seat }))
+  useTimeout(
+    callIsOpen,
+    () => waitingSeats.forEach((seat) => act({ type: "lastDone", seat })),
+    LAST_CALL * 1000 + IDLE_GRACE
   );
-  useEffect(() => {
-    if (!callIsOpen) return undefined;
-    const timer = setTimeout(closeIdleSeats, LAST_CALL * 1000 + IDLE_GRACE);
-    return () => clearTimeout(timer);
-  }, [callIsOpen]);
 
-  // Boty w tym samym czasie po kolei robią swoje ulepszenia
-  const lastBot =
-    lastCall && players.find((player) => player.isBot && decideLastUpgrade(player, botLevel, crafting));
+  // Boty w tym samym czasie po kolei robią swoje ulepszenia.
+  // lastPlan: pierwszy z nich, który ma jeszcze co ulepszyć, i jego ruch
+  const lastPlan = (lastCall ? players : [])
+    .filter((player) => player.isBot)
+    .map((player) => ({ player, move: decideLastUpgrade(player, botLevel, crafting) }))
+    .find(({ move }) => move);
+  const lastBot = lastPlan?.player;
   const lastBotId = lastBot?.id ?? null;
   // Wykonane ulepszenie zostaje chwilę na widoku, zanim ruszy następne
   const [lastUpgrade, setLastUpgrade] = useState(null);
-  const upgradeLastBot = useEffectEvent(() => {
-    const move = decideLastUpgrade(lastBot, botLevel, crafting);
+  const upgradeLastBot = () => {
+    const { move } = lastPlan;
     if (online) {
-      sendBotMove(lastBot.id - 1, move);
+      sendBotMove(seatOf(lastBotId), move);
       return;
     }
     setBotStep((step) => step + 1);
@@ -2604,56 +1592,55 @@ export default function Game({
     if (move.type === "forge") forgeTokens(lastBot, move.item, move.other);
     else applyUpgrade(lastBot, move.item, move.inventorId, move.statIndex);
     setLastUpgrade({ player: lastBot, notice: noticeOf(move, lastBot, board, turnNumber) });
-  });
-  useEffect(() => {
-    if (!lastUpgrade || halted) return undefined;
-    const timer = setTimeout(() => setLastUpgrade(null), LAST_CALL_SHOW);
-    return () => clearTimeout(timer);
-  }, [lastUpgrade, halted]);
-  useEffect(() => {
-    if (lastBotId === null || lastUpgrade || halted || !isDriver) return undefined;
-    const timer = setTimeout(upgradeLastBot, LAST_CALL_BOT);
-    return () => clearTimeout(timer);
-  }, [lastBotId, lastUpgrade, botStep, halted, isDriver]);
+  };
+  useTimeout(lastUpgrade !== null && !halted, () => setLastUpgrade(null), LAST_CALL_SHOW, lastUpgrade);
+  useTimeout(
+    lastBotId !== null && !lastUpgrade && !halted && isDriver,
+    upgradeLastBot,
+    LAST_CALL_BOT,
+    `${lastBotId}-${botStep}`
+  );
   // W sieci prowadzący ogłasza, że boty skończyły
   const botsDone = callIsOpen && !callEnded && caughtUp && lastBotId === null && !lastUpgrade;
-  const endCall = useEffectEvent(() => act({ type: "lastEnd" }));
-  useEffect(() => {
-    if (!botsDone) return undefined;
-    const timer = setTimeout(endCall, 200);
-    return () => clearTimeout(timer);
-  }, [botsDone]);
+  useTimeout(botsDone, () => act({ type: "lastEnd" }), 200);
 
   // Powiadomienie nad stołem: ruch bota w tej turze, a w dogrywce jego kolejne ulepszenie
-  const lastMove = lastBot && decideLastUpgrade(lastBot, botLevel, crafting);
   const lastShown =
     lastUpgrade ??
-    (!online && lastMove && {
+    (!online && lastBot && {
       player: lastBot,
-      notice: { ...noticeOf(lastMove, lastBot, board, turnNumber), key: `last-${botStep}` },
+      notice: { ...noticeOf(lastPlan.move, lastBot, board, turnNumber), key: `last-${botStep}` },
     });
   // W sieci: co przed chwilą zrobił z żetonem inny gracz { player, notice }
   const [remoteNotice, setRemoteNotice] = useState(null);
-  useEffect(() => {
-    if (!remoteNotice) return undefined;
-    const timer = setTimeout(() => setRemoteNotice(null), REMOTE_NOTICE);
-    return () => clearTimeout(timer);
-  }, [remoteNotice]);
+  useTimeout(remoteNotice !== null, () => setRemoteNotice(null), REMOTE_NOTICE, remoteNotice);
   // Zanim ostatni gracz wybierze żetony, na pasku widać, na kogo czekamy
-  const helpChoosing = helpers?.length > 0 && {
-    player: players[helpers[0]],
+  const helpChoosing = helping.waiting && {
+    player: players[helping.seats[0]],
     notice: {
       key: `help-choice-${era}`,
       type: "help",
       group: null,
-      gifts: helpers.map((seat) => ({ name: players[seat].name, color: players[seat].color, items: [] })),
+      gifts: helping.seats.map((seat) => ({ name: players[seat].name, color: players[seat].color, items: [] })),
     },
   };
+  // Obserwujący nie widzi okna ulepszeń po erze, więc na pasku ma, na kogo czekają wszyscy
+  const growthWait = spectator && growth.waiting && {
+    player: players[growth.seats[0]],
+    notice: {
+      key: `growth-${growth.seats.length}`,
+      type: "wait",
+      names: growth.seats.map((seat) => players[seat].name),
+    },
+  };
+  // Szemrany: o ruchach na żetonach i naukowcach innych graczy pasek milczy
+  const open = (entry) => (entry && !isSecretMove(entry.player, entry.notice.type) ? entry : null);
+  const tableNotice = (help || helpChoosing || growthWait || null) ?? open(lastShown);
   const shown =
-    (help || helpChoosing || null) ??
-    (lastShown || null) ??
-    remoteNotice ??
-    (botNotice?.turn === turnNumber && !lastCall ? { player: activePlayer, notice: botNotice } : null);
+    tableNotice ??
+    open(remoteNotice) ??
+    blindNotice ??
+    open(botNotice?.turn === turnNumber && !lastCall && { player: activePlayer, notice: botNotice });
   const botUpgrade = shown?.notice.type === "upgrade" && {
     playerId: shown.player.id,
     inventorId: shown.notice.inventorId,
@@ -2663,8 +1650,6 @@ export default function Game({
   };
   // Kto właśnie coś wykuł: jego karta się rozwija i widać, że żeton tam trafia
   const revealId = shown?.notice.type === "forge" ? shown.player.id : null;
-  // Klocki bota na stole: najpierw podgląd, potem lot
-  const incoming = botMove ?? botFlight;
 
   // Wszyscy skończyli: zapis ostatniej ery i podliczenie punktów
   const lastCallOver =
@@ -2672,19 +1657,15 @@ export default function Game({
     (online ? callEnded : lastBotId === null) &&
     !lastUpgrade &&
     (Boolean(online) || !halted);
-  const startFinale = useEffectEvent(() => {
+  const startFinale = () => {
     // otwarte podglądy nie mogą zasłaniać finału
     closeWindows();
     setLastCall(null);
     saveRound();
     setFinale("show");
-    if (online) reportFinished(online.id);
-  });
-  useEffect(() => {
-    if (!lastCallOver) return undefined;
-    const timer = setTimeout(startFinale, LAST_CALL_END);
-    return () => clearTimeout(timer);
-  }, [lastCallOver]);
+    if (online && !spectator) reportFinished(online.id);
+  };
+  useTimeout(lastCallOver, startFinale, LAST_CALL_END);
 
   /* ---------- Ruchy ---------- */
 
@@ -2695,6 +1676,7 @@ export default function Game({
   // wykonuje się od razu, a w sieci leci na serwer i wraca do wszystkich w jednej kolejności.
   // view: miejsca na ekranie dla efektu
   function act(action, view) {
+    if (spectator) return;
     const full = { seat: myIndex, turn: turnNumber, ...action };
     if (!online) {
       applyAct(full, view);
@@ -2715,15 +1697,14 @@ export default function Game({
     return itemId ?? (type === "gift" ? inventionId : undefined);
   }
 
-  const seatOf = (playerId) => players.findIndex((player) => player.id === playerId);
-
   // Kuźnia: dwa żetony zamieniają się w jeden, który leci do ekwipunku.
   // Mój dopiero po animacji kucia w oknie (ForgeDialog)
   const forgeTokens = (player, first, second) => {
     const forged = forgedItem(getForgedValue(first, second), first, second);
     setPlayers((current) => forgeItems(current, player.id, [first.id, second.id], forged));
+    if (hidesStash(player)) return;
     const mine = isMine(player.id);
-    const inPanel = player.id === myId;
+    const inPanel = inMyPanel(player.id);
     if (mine) setArriving((current) => [...current, forged.id]);
     if (inPanel) {
       setForgedCount((n) => n + 1);
@@ -2731,16 +1712,28 @@ export default function Game({
     } else playEffect(SOUNDS.forge, { volume: 0.25 });
     const delay = inPanel ? FORGE_TIME : 0;
     if (mine) setTimeout(() => playEffect(SOUNDS.itemGet), delay);
-    addEffect({
-      type: "loot",
-      reward: { type: "item", item: forged },
-      color: player.color,
-      index: 0, // obok punktów
-      delay,
-      target: `[data-loot-target="${inPanel ? "me-items" : `player-${player.id}`}"]`,
-      arrivingId: mine ? forged.id : undefined,
-    });
+    // żeton i punkty lecą obok siebie
+    flyReward(player.id, { type: "item", item: forged }, { index: 0, delay });
     flyPoints(player.id, forged.value, delay, 1);
+  };
+
+  // Kasyno: wynik liczy się od razu (w sieci losuje go ziarno gry i numer zakręcenia), ale ja
+  // zobaczę go dopiero, gdy zatrzyma się piłka
+  const spinPatent = (player, patent) => {
+    const { pocket, outcome, value } = drawFor(`spin:${player.id}:${player.spins}`, drawSpin);
+    const id = `spin-${player.id}-${player.spins}`;
+    const token = outcome === "token" ? { ...itemOf(`upgrade-${value}`), id, flipped: false } : undefined;
+    setPlayers((current) => settleSpin(current, player.id, patent.id, outcome, token));
+    if (hidesStash(player)) return;
+    if (token && isMine(player.id)) setArriving((current) => [...current, id]);
+    const result = { id, patent, pocket, outcome, token };
+    if (casinoOpen && inMyPanel(player.id) && !replaying) {
+      setSpin({ ...result, before: player.inventions, settled: false });
+      if (!still) playEffect(SOUNDS.roulette);
+      return;
+    }
+    showSpin(player, result);
+    setRemoteNotice({ player, notice: spinNotice(result) });
   };
 
   // Gołąb niesie żeton albo patent do gracza z drużyny; widzą to wszyscy
@@ -2755,18 +1748,15 @@ export default function Game({
     count(player.id, "sent");
     if (forMe) setArriving((current) => [...current, id]);
     const tab = isItem ? "items" : "patents";
-    const panelOf = (playerId) => (playerId === myId ? ".game-me" : `[data-loot-target="player-${playerId}"]`);
-    const bagOf = (playerId) =>
-      playerId === myId ? `[data-loot-target="me-${tab}"]` : `[data-loot-target="player-${playerId}"]`;
     addEffect({
       type: "mail",
       reward: gift,
       color: to.color,
-      from: bagOf(player.id),
+      from: bagOf(player.id, tab),
       // gołąb siedzi na karcie gracza z mojej drużyny, a gdy jej nie widzę, startuje od nadawcy
-      perches: [`[data-mail-bird="${to.id}"]`, `[data-mail-bird="${player.id}"]`, bagOf(player.id)],
-      panel: panelOf(to.id),
-      target: bagOf(to.id),
+      perches: [`[data-mail-bird="${to.id}"]`, `[data-mail-bird="${player.id}"]`, bagOf(player.id, tab)],
+      panel: inMyPanel(to.id) ? ".game-me" : bagOf(to.id, tab),
+      target: bagOf(to.id, tab),
       arrivingId: forMe ? id : undefined,
     });
     if (watched) {
@@ -2814,12 +1804,10 @@ export default function Game({
     );
   };
 
-  // Kto zasypia za przegapioną turę: losowy z obudzonych. W sieci losuje ziarno gry i numer
-  // tury, więc u wszystkich zasypia ten sam.
+  // Kto zasypia za przegapioną turę: losowy z obudzonych
   const pickSleeper = (player) => {
     const awake = player.inventors.filter((inventor) => !inventor.asleep);
-    const draw = () => drawRandom(awake, 1)[0];
-    return online ? seeded(`${online.seed}:sleep:${turnNumber}`, draw) : draw();
+    return drawFor(`sleep:${turnNumber}`, () => drawRandom(awake, 1)[0]);
   };
 
   // Wykonuje ruch. Każdy gracz w sieci ma w tej chwili ten sam stan gry, więc ruch spóźniony
@@ -2831,11 +1819,11 @@ export default function Game({
       if (finale) return;
       closeWindows();
       setRewardRound(null);
-      setGrowth(null);
-      setHelpers(null);
+      growth.cancel();
+      helping.cancel();
       setLastCall(null);
       saveRound();
-      reportFinished(online.id);
+      if (!spectator) reportFinished(online.id);
       showEndScreen();
       return;
     }
@@ -2843,13 +1831,14 @@ export default function Game({
     if (!player) return;
     const item = player.equipment.find((entry) => entry.id === action.itemId);
     const other = player.equipment.find((entry) => entry.id === action.withId); // kuźnia
+    const patent = player.inventions.find((entry) => entry.id === action.inventionId); // gołąb i kasyno
     const invention = board.find((entry) => entry?.id === action.inventionId);
     const inventor = player.inventors.find((entry) => entry.id === action.inventorId);
     const inTurn =
       action.turn === turnNumber &&
       seat === currentIndex &&
       !tableClosed && !rewardRound && !lastCall && !finale && restingId === null;
-    const watched = Boolean(online) && player.id !== myId; // ruch kogoś innego: trzeba go pokazać
+    const watched = Boolean(online) && !isMine(player.id); // ruch kogoś innego: trzeba go pokazać
     const canUpgrade =
       item && inventor && upgradableStats(inventor, getUpgradeValue(item)).includes(action.statIndex);
     const isPossible = {
@@ -2860,9 +1849,10 @@ export default function Game({
       flip: () => item && item.flipped !== action.flipped,
       coffee: () => item && getItemAction(item) === "coffee",
       forge: () => crafting && getForgedValue(item, other) !== null,
+      spin: () => gamble && patent,
     };
     const possible = !isPossible[type] || Boolean(isPossible[type]());
-    const move = { ...action, item, other, inventor: type === "place" ? inventor : undefined };
+    const move = { ...action, item, other, patent, inventor: type === "place" ? inventor : undefined };
 
     if (type === "takeover" || type === "return") {
       plannedStep.current = null;
@@ -2893,21 +1883,20 @@ export default function Game({
     }
 
     if (type === "growth") {
-      if (!growth?.includes(seat) || action.era !== era) return;
+      if (!growth.seats?.includes(seat) || action.era !== era) return;
       const grown = growInventors([player], player.id, action.upgrades)[0];
       setPlayers((current) => growInventors(current, player.id, action.upgrades));
-      setGrowth(growth.filter((entry) => entry !== seat));
+      growth.approve(seat);
       if (isMine(player.id)) playEffect(SOUNDS.inventorUpgrade);
-      // ulepszenie dopełniło zadanie: punkty za Oświecenie
+      // ulepszenie dopełniło zadanie albo jego część: punkty dla gracza
       grown.inventors.forEach((inventor, i) => {
-        if (isEnlightened(inventor) && !isEnlightened(player.inventors[i])) {
-          flyPoints(player.id, inventor.questReward, 0);
-        }
+        const won = questPoints(inventor) - questPoints(player.inventors[i]);
+        if (won > 0 && !hidesStash(player)) flyPoints(player.id, won, 0);
       });
       return;
     }
     if (type === "help") {
-      if (!helpers?.includes(seat) || action.era !== era) return;
+      if (!helping.seats?.includes(seat) || action.era !== era) return;
       // id z ery i miejsca, więc w sieci u wszystkich takie same
       const items = getHelpTypes(action.tokens).map((kind, i) => ({
         ...newToken(itemOf(kind)),
@@ -2915,13 +1904,12 @@ export default function Game({
       }));
       const gifts = [{ playerId: player.id, items }];
       setPlayers((current) => giveItems(current, gifts));
-      setHelpers(helpers.filter((entry) => entry !== seat));
-      showHelp({ group: null, gifts }, myId, 0);
+      helping.approve(seat);
+      showHelp({ group: null, gifts }, spectator ? null : myId, 0);
       return;
     }
     if (type === "gift") {
       const to = players[action.to];
-      const patent = player.inventions.find((entry) => entry.id === action.inventionId);
       const callOver = online && lastCall && !lastCall.includes(seat);
       // bot wysyła tylko w swojej turze i potem myśli dalej; także odrzucony ruch to kolejny krok
       if (player.isBot && !inTurn) return;
@@ -2948,13 +1936,17 @@ export default function Game({
       return;
     }
 
-    if (type === "upgrade" || type === "flip" || type === "forge") {
+    if (["upgrade", "flip", "forge", "spin"].includes(type)) {
       // w dogrywce tylko dopóki gracz (albo boty) nie powiedział, że gotowe
       const callOver = lastCall && (player.isBot ? callEnded : !lastCall.includes(seat));
       if (!possible || (online && (finale || callOver))) return;
       if (player.isBot) setBotStep((step) => step + 1);
       if (type === "flip") {
         setPlayers((current) => flipItem(current, player.id, item.id));
+        return;
+      }
+      if (type === "spin") {
+        spinPatent(player, patent);
         return;
       }
       if (type === "forge") {
@@ -2979,18 +1971,10 @@ export default function Game({
         if (watched) announce(move);
         else placeBonusBlocks(player, invention.id, item, action.contribution);
         break;
-      case "coffee": {
-        const rect = watched && panelRect(player);
-        drinkCoffee(
-          player,
-          item,
-          view ?? (rect
-            ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
-            : { x: window.innerWidth / 2, y: window.innerHeight / 2 })
-        );
+      case "coffee":
+        drinkCoffee(player, item, view ?? (watched ? panelCenter(player) : screenCenter()));
         if (watched) setRemoteNotice({ player, notice: noticeOf(move, player, board, turnNumber) });
         break;
-      }
       case "rest":
         setResting({ id: player.id, reason: "voluntary" });
         break;
@@ -3001,7 +1985,10 @@ export default function Game({
           playEffect(SOUNDS.inventorSleep);
           setPlayers((current) => putToSleep(current, player.id, sleeper.id));
         }
-        if (!behind) setTimeUp({ name: player.name, color: player.color, sleeper: sleeper?.name ?? null });
+        if (!behind) {
+          const name = hidesStash(player) ? null : sleeper?.name;
+          setTimeUp({ name: player.name, color: player.color, sleeper: name ?? null });
+        }
         endTurn();
         break;
       }
@@ -3017,7 +2004,7 @@ export default function Game({
   const waits = ({ type, seat, era: actEra }) => {
     if (showIntro || botMove || botFlight || turnGap || restingId !== null) return true;
     // stół pusty, a następna era (i wymiana naukowców w Przeplatance) jeszcze się nie zaczęła
-    const changing = eraEnding && !lastCall && !growth?.length && !helpers?.length && !finale;
+    const changing = eraEnding && !lastCall && !choosing && !finale;
     switch (type) {
       case "takeover":
       case "return":
@@ -3028,20 +2015,17 @@ export default function Game({
         break;
       case "flip":
       case "forge":
+      case "spin":
         if (!players[seat]?.isBot) return false;
         break;
       case "gift":
         return Boolean(dealing || burst);
-      // ulepszenia po erze, do której jeszcze nie doszedłem
-      case "growth": {
-        const ahead = eras.indexOf(actEra) - eras.indexOf(era);
-        if (finale || ahead < 0) return false;
-        return ahead > 0 || (growth === null && grownEra !== era);
-      }
+      // wybór po erze, do której jeszcze nie doszedłem
+      case "growth":
       case "help": {
         const ahead = eras.indexOf(actEra) - eras.indexOf(era);
         if (finale || ahead < 0) return false;
-        return ahead > 0 || (helpers === null && helpedEra !== era);
+        return ahead > 0 || (type === "growth" ? growth : helping).ahead;
       }
       case "lastDone":
       case "lastEnd":
@@ -3053,7 +2037,7 @@ export default function Game({
 
   const nextAct = acts[cursor];
   const canTake = nextAct !== undefined && !waits(nextAct);
-  const takeAct = useEffectEvent(() => {
+  const takeAct = () => {
     const { seat, type } = nextAct;
     const itemId = sentIdOf(nextAct);
     setCursor(cursor + 1);
@@ -3063,29 +2047,21 @@ export default function Game({
     }
     applyAct(nextAct, seat === online.seat ? views.current[itemId] : undefined);
     delete views.current[itemId];
-  });
-  useEffect(() => {
-    if (!canTake) return undefined;
-    const timer = setTimeout(takeAct, 0);
-    return () => clearTimeout(timer);
-  }, [canTake, cursor]);
+  };
+  useTimeout(canTake, takeAct, 0, cursor);
 
   // Powrót po przerwie: co wysłałem przed nią, przyszło z listą ruchów albo przepadło
   const { session } = connection;
-  const forgetSent = useEffectEvent(() => {
+  const forgetSent = () => {
     plannedStep.current = null;
     setSentTurn(null);
     setSentItems([]);
     setSentPick(null);
     setCallSent(false);
-    setGrowthSent(null);
-    setHelpSent(null);
-  });
-  useEffect(() => {
-    if (!isOnline) return undefined;
-    const timer = setTimeout(forgetSent, 0);
-    return () => clearTimeout(timer);
-  }, [isOnline, session]);
+    growth.forget();
+    helping.forget();
+  };
+  useTimeout(isOnline, forgetSent, 0, session);
   // Prowadzenie botów wróciło do mnie: ruch wysłany wcześniej mógł się nie liczyć
   useEffect(() => {
     plannedStep.current = null;
@@ -3094,7 +2070,7 @@ export default function Game({
   // Odtwarzanie skończone: stół się pokazuje, a gra idzie już normalnie
   const settled =
     caughtUp && !botMove && !botFlight && !turnGap && restingId === null && !dealing &&
-    !(eraEnding && !lastCall && !growth?.length && !helpers?.length);
+    !(eraEnding && !lastCall && !choosing);
   useEffect(() => {
     if (!replaying) return undefined;
     muteEffects(true);
@@ -3113,66 +2089,38 @@ export default function Game({
 
   /* ---------- Tutorial ---------- */
 
-  // Żetony do nauki: wlatują do ekwipunku jak zdobyte nagrody
-  const giveTokens = (types) => {
-    const items = types.map((type) => newToken(itemOf(type)));
-    setPlayers((current) =>
-      current.map((player) =>
-        player.id === myId ? { ...player, equipment: [...player.equipment, ...items] } : player
-      )
-    );
-    setArriving((current) => [...current, ...items.map((item) => item.id)]);
-    playEffect(SOUNDS.itemGet);
-    items.forEach((item, i) =>
-      addEffect({
-        type: "loot",
-        reward: { type: "item", item },
-        color: me.color,
-        index: i - items.length / 2 + 1, // równo po obu stronach środka
-        delay: i * 150,
-        target: '[data-loot-target="me-items"]',
-        arrivingId: item.id,
-      })
-    );
-  };
-  const goToStep = (index) => {
-    setTutorialStep(index);
-    const next = tutorial.steps[index];
-    if (next.gift) giveTokens(next.gift);
-    if (next.clock !== undefined) clock.turn.set((turnTime - next.clock) * 1000);
-  };
   // Co widzi przewodnik: z tego kroki wiedzą, czy gracz zrobił swoje
   const tutorialView = tutorial && {
     turn: turnNumber,
+    eraIndex: eras.indexOf(era),
     me,
     dealing,
     placing,
     burst,
     rewardRound,
     openInventionId,
-    inventorPreviewId,
     pointsOwnerId,
-    bonusOpen: bonus !== null,
-    emoteWheel,
-    emotes: emotes.length,
-    discard: discard.length,
     effects: effects.length,
-    timeUp,
   };
 
   const openInvention = board.find((invention) => invention?.id === openInventionId);
   const bonusInvention = bonus && board.find((invention) => invention?.id === bonus.inventionId);
   const boardHover = dragging?.hover?.kind === "bonus" ? dragging.hover : null;
+  const openInventionCard = useCallback(
+    (id) => {
+      // okno wynalazku rozkłada się jak kartka papieru
+      playEffect(SOUNDS.inventionOpening);
+      setOpenInventionId(id);
+    },
+    [setOpenInventionId]
+  );
 
   // Karta gracza z mojej drużyny jako cel dla gołębia (patrz OpponentCard)
   const mailOf = (player) => {
     if (!isMate(me, player)) return null;
-    let state = "idle";
-    if (dragging && canSend(dragging.item)) {
-      const over = dragging.hover?.kind === "gift" && dragging.hover.playerId === player.id;
-      state = over ? "ready" : "open";
-    }
-    return { state, left: myGifts };
+    if (!dragging || !canSend(dragging.item)) return "idle";
+    const over = dragging.hover?.kind === "gift" && dragging.hover.playerId === player.id;
+    return over ? "ready" : "open";
   };
 
   // Kolejka wybierania nagród z udziałami, do pokazania w oknie nagród
@@ -3182,7 +2130,7 @@ export default function Game({
     rewardRound &&
     rewardRound.pickOrder.map((playerId) => ({
       id: playerId,
-      name: players.find((p) => p.id === playerId)?.name,
+      name: playerOf(playerId).name,
       color: colorOf(playerId),
       share: getShares(rewardRound.invention).find((s) => s.playerId === playerId)?.share ?? 0,
       bonus: playerId === bonusId,
@@ -3191,11 +2139,17 @@ export default function Game({
   if (replaying) {
     return (
       <div className="game-return" role="status">
-        {t("Wracasz do gry…")}
+        {spectator ? t("Wczytuję grę…") : t("Wracasz do gry…")}
       </div>
     );
   }
-  if (showIntro) return <TeamIntro players={players} onDone={endIntro} />;
+  if (showIntro) {
+    return (
+      <Suspense fallback={null}>
+        <TeamIntro players={players} onDone={endIntro} />
+      </Suspense>
+    );
+  }
   if (finale === "end") {
     return (
       <EndScreen
@@ -3204,6 +2158,7 @@ export default function Game({
         startPoints={startPoints}
         clock={clock}
         online={isOnline}
+        spectator={spectator}
         onReplay={onReplay}
         onExit={onExit}
       />
@@ -3216,40 +2171,16 @@ export default function Game({
       ref={gameRef}
       style={{ "--label-new": JSON.stringify(t("Nowe")) }}
     >
+      <GameScene />
       <GameBackdrop />
       {deal?.entrance && <EntranceFire />}
-      {dealing && (
-        <div
-          className="game-era"
-          key={deal.key}
-          style={{ "--era-at": `${timing.eraAt}s`, "--era-show": `${timing.eraShow}s` }}
-          role="status"
-        >
-          <span className="game-era__label">{t("ERA")}</span>
-          <span className="game-era__rule" />
-          <span className="game-era__name">
-            {eraLabel(era)}
-          </span>
-          <span className="game-era__rule" />
-          {deal.passed && (
-            <div className="game-era__passed">
-              <p>{t("Zestawy naukowców zmieniają gracza")}</p>
-              <ul>
-                {deal.passed.map(({ from, to }) => (
-                  <li key={to.id}>
-                    <b style={{ color: from.color }}>{from.name}</b> → <b style={{ color: to.color }}>{to.name}</b>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
-      )}
+      {dealing && <EraSign era={era} timing={timing} passed={deal.passed} key={deal.key} />}
       <Opponents
-        label={hotseat ? t("Gracze") : t("Pozostali gracze")}
+        label={hotseat || spectator ? t("Gracze") : t("Pozostali gracze")}
         players={listed}
-        teamOf={teamOf}
+        teamScoreOf={teamScoreOf}
         mailOf={mailOf}
+        mailLeft={myGifts}
         isCovered={hidesStash}
         activePlayerId={activePlayerId}
         pickerId={currentPickerId}
@@ -3263,30 +2194,36 @@ export default function Game({
       />
 
       <main className="game__center">
+        <span className="game__cog" aria-hidden="true" />
+        <span className="game__cog game__cog--right" aria-hidden="true" />
         <PauseButton onOpen={() => setPaused(true)} />
         <EraTrack eras={eras} era={era} progress={eraProgress} />
         <TurnNotice
-          player={(shown ?? { player: activePlayer }).player}
-          notice={shown?.notice}
-          resting={resting}
+          player={secretRest || !shown ? activePlayer : shown.player}
+          // tajna pobudka wygląda jak zwykły koniec tury
+          notice={secretRest ? { key: `end-${turnNumber}`, type: "end" } : shown?.notice}
+          resting={secretRest ? null : resting}
           mine={isMine(activePlayerId)}
           hotseat={hotseat}
-          picker={burst ? undefined : players.find((player) => player.id === currentPickerId)}
-          hidden={dealing || (tableClosed && !lastShown && !help && !helpChoosing)}
+          picker={burst ? undefined : playerOf(currentPickerId)}
+          hidden={dealing || (tableClosed && !tableNotice)}
         />
 
-        <section
-          className={`game-panel game-board ${dealing ? "game-board--dealing" : ""}`}
-          aria-label={t("Wynalazki")}
-          aria-busy={dealing}
-          style={{
-            "--deal-start": `${timing.dealStart}s`,
-            "--deal-step": `${DEAL_STEP}s`,
-            "--deal-fall": `${DEAL_FALL}s`,
-            "--rows": BOARD_ROWS[board.length].length,
-          }}
+        <GameBoard
+          board={board}
+          dealing={dealing}
+          timing={timing}
+          color={activePlayer.color}
+          colorOf={colorOf}
+          // w turze bota i gdy era się kończy, stół tylko się ogląda
+          // (ukryty wynalazek da się wtedy otworzyć, żeby robić notatki)
+          closed={tableClosed || rewardRound !== null}
+          watching={!isMyTurn && (spectator ? "all" : "plain")}
+          notes={myNotes}
+          incoming={botMove ?? botFlight}
+          hover={boardHover}
+          onOpen={openInventionCard}
         >
-          <Workbench />
           {lastCall && (
             <LastCall
               clock={clock}
@@ -3296,117 +2233,9 @@ export default function Game({
               key={lastSeat}
             />
           )}
-          {board.map((invention, i) =>
-            invention ? (
-              <button
-                type="button"
-                style={{ ...places[i], "--deal-i": i, "--player": activePlayer.color }}
-                // w turze bota i gdy era się kończy, stół tylko się ogląda
-                // (ukryty wynalazek da się wtedy otworzyć, żeby robić notatki)
-                disabled={(!isMyTurn && !invention.secret) || tableClosed || rewardRound !== null}
-                className={[
-                  "game-board__slot",
-                  incoming?.inventionId === invention.id &&
-                    "game-board__slot--bot",
-                  boardHover?.inventionId === invention.id &&
-                    (boardHover.ready ? "game-board__slot--drop" : "game-board__slot--drop-full"),
-                ]
-                  .filter(Boolean)
-                  .join(" ")}
-                key={invention.id}
-                data-drop-invention={invention.id}
-                aria-label={
-                  invention.secret
-                    ? t("Wynalazek: {title}. Wymagania i żetony są ukryte", { title: inventionTitle(invention) })
-                    : t("Wynalazek: {title}. Nagrody: {items}, punkty za kartę: {points}", {
-                        title: inventionTitle(invention),
-                        items: invention.rewardItems
-                          .map((item) => item.name)
-                          .join(", "),
-                        points: inventionPoints(invention),
-                      })
-                }
-                data-own-sound
-                onClick={() => {
-                  // okno wynalazku rozkłada się jak kartka papieru
-                  playEffect(SOUNDS.inventionOpening);
-                  setOpenInventionId(invention.id);
-                }}
-              >
-                <FitBox>
-                  <span className="game-board__card">
-                    {/* żetony, które dostanie ten, kto ukończy wynalazek */}
-                    <span className="game-board__rewards">
-                      {invention.rewardItems.map((item) =>
-                        invention.secret ? (
-                          <BoardedToken key={item.id} />
-                        ) : (
-                          <ItemToken item={item} as="span" key={item.id} />
-                        )
-                      )}
-                      <PointsToken points={inventionPoints(invention)} label={t("Punkty za kartę")} />
-                    </span>
-                    {invention.secret ? (
-                      <InventionCard
-                        invention={hideNeeds(invention)}
-                        slots={noteSlots(myNotes[invention.id], colorOf)}
-                      />
-                    ) : (
-                      <InventionCard
-                        invention={invention}
-                        slots={buildSlots(
-                          invention,
-                          colorOf,
-                          incoming?.inventionId === invention.id
-                            ? {
-                                contribution:
-                                  incoming.contribution ??
-                                  getContribution(invention, incoming.inventor.stats),
-                                color: activePlayer.color,
-                              }
-                            : undefined
-                        )}
-                      />
-                    )}
-                  </span>
-                </FitBox>
-                {dealing && <DustCloud />}
-              </button>
-            ) : (
-              <div
-                className="game-board__slot game-board__slot--empty"
-                style={places[i]}
-                key={`empty-${i}`}
-              />
-            )
-          )}
-        </section>
+        </GameBoard>
 
-        <section className="game-panel game-discard">
-          <h2 className="game-discard__title">{t("Ostatnie odrzucone elementy")}</h2>
-          <div className="game-discard__slots">
-            {Array.from({ length: DISCARD_SLOTS }, (_, i) => {
-              const entry = discard[i];
-              return (
-                <div
-                  className={[
-                    "game-discard__slot",
-                    entry?.color && "game-discard__slot--used",
-                  ]
-                    .filter(Boolean)
-                    .join(" ")}
-                  key={entry?.id ?? `empty-${i}`}
-                  style={entry?.color ? { "--player": entry.color } : undefined}
-                >
-                  {entry?.kind === "item" && <ItemToken item={entry.item} as="span" />}
-                  {entry?.kind === "invention" && (
-                    <CrumpledBlueprint title={inventionTitle(entry.invention)} />
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </section>
+        <DiscardPile entries={discard} />
         <PocketWatch
           clock={clock}
           limit={lastSeat === null ? turnTime : LAST_CALL}
@@ -3417,12 +2246,14 @@ export default function Game({
         <Gramophone music={music} />
       </main>
 
-      <aside className="game__side" aria-label={hotseat ? t("Gracz, który ma turę") : t("Twój gracz")}>
+      <aside className="game__side" aria-label={hotseat || spectator ? t("Gracz, który ma turę") : t("Twój gracz")}>
         {/* key: nowy gracz w panelu zaczyna od czystych zakładek i wsuwa się z boku */}
         <MyPanel
           key={me.id}
-          player={me}
-          team={teamOf(me)}
+          player={spinning ? { ...me, inventions: spin.before } : me}
+          teamScore={teamScoreOf(me)}
+          readOnly={spectator}
+          covered={hidesStash(me)}
           leonardo={me.id === leonardoId}
           isActive={!currentPickerId && me.id === activePlayerId}
           isPicking={me.id === currentPickerId}
@@ -3430,21 +2261,27 @@ export default function Game({
           onOpenInventor={setInventorPreviewId}
           onOpenPoints={setPointsOwnerId}
           waking={waking}
-          loot={{ fresh, arriving: online ? [...arriving, ...sentItems] : arriving, onSeen: markSeen }}
+          loot={spectator ? undefined : { fresh, arriving: online ? [...arriving, ...sentItems] : arriving, onSeen: markSeen }}
           onWake={isMyTurn && !isBlocked && !tableClosed ? () => setWakeOffer({ reason: "manual" }) : null}
           onPass={hasNoMove && !isBlocked ? () => act({ type: "end" }) : null}
           onEmote={() => setEmoteWheel(true)}
           emoteWait={emoteWait}
-          onForge={crafting ? () => setForgeOpen(true) : undefined}
+          onForge={crafting && !spectator ? () => setForgeOpen(true) : undefined}
           canForge={canForge}
+          onCasino={gamble && !spectator ? () => setCasinoOpen(true) : undefined}
+          canGamble={canGamble}
           showItems={forgedCount}
           slideIn={!deal?.entrance}
-          drag={{
-            canDrag: canDragItem,
-            onItemDragStart: startDrag,
-            draggingId: dragging?.item.id,
-            hover: dragging?.hover,
-          }}
+          drag={
+            spectator
+              ? undefined
+              : {
+                  canDrag: canDragItem,
+                  onItemDragStart: startDrag,
+                  draggingId: dragging?.item.id,
+                  hover: dragging?.hover,
+                }
+          }
           onFlipItem={(itemId) =>
             act({
               type: "flip",
@@ -3455,30 +2292,7 @@ export default function Game({
         />
       </aside>
 
-      {/* żeton w ręce; pozycję i bujanie w trakcie ruchu ustawia useItemDrag */}
-      {dragging && (
-        <div
-          className={`game-drag-ghost ${dragging.hover?.ready ? "game-drag-ghost--ready" : ""}`}
-          ref={ghostRef}
-          style={{
-            "--player": me.color,
-            transform: `translate(${dragging.x}px, ${dragging.y}px)`,
-          }}
-          data-overlay
-          aria-hidden="true"
-        >
-          {dragging.item.kind === "patent" ? (
-            <span className="game-token game-drag-ghost__patent">
-              <PatentCard invention={dragging.item.invention} />
-            </span>
-          ) : (
-            <ItemToken item={dragging.item} as="span" />
-          )}
-          {dragging.hover?.reason && (
-            <span className="game-drag-ghost__reason">{dragging.hover.reason}</span>
-          )}
-        </div>
-      )}
+      {dragging && <DragGhost drag={dragging} color={me.color} ghostRef={ghostRef} />}
 
       <div className="souls" ref={soulsRef} data-overlay aria-hidden="true" />
       <GameEffects effects={effects} onDone={finishEffect} onLand={landEffect} />
@@ -3494,10 +2308,20 @@ export default function Game({
       {forgeOpen && (
         <ForgeDialog
           player={me}
-          makeForged={forgedItem}
           onFlip={(item) => act({ type: "flip", itemId: item.id, flipped: !item.flipped })}
           onForge={([first, second]) => act({ type: "forge", itemId: first.id, withId: second.id })}
           onClose={closeForge}
+        />
+      )}
+
+      {casinoOpen && (
+        <CasinoDialog
+          player={spinning ? { ...me, inventions: spin.before } : me}
+          era={era}
+          spin={spin}
+          still={still}
+          onSpin={(inventionId) => act({ type: "spin", inventionId })}
+          onClose={closeCasino}
         />
       )}
 
@@ -3525,33 +2349,17 @@ export default function Game({
           color={activePlayer.color}
         />
       )}
-      {growthMine && growthLimited && (
+      {(growth.mine || helping.mine) && choice.limited && (
         <TurnCountdown
           clock={{ turn: clock.pick }}
-          limit={GROWTH_TIME}
-          label={t("Czas na ulepszenia")}
-          color={players[growthSeat].color}
+          limit={growth.mine ? GROWTH_TIME : HELP_TIME}
+          label={growth.mine ? t("Czas na ulepszenia") : t("Czas na wybór żetonów")}
+          color={players[growth.mine ? growth.seat : helping.seat].color}
         />
       )}
-      {helpMine && growthLimited && (
-        <TurnCountdown
-          clock={{ turn: clock.pick }}
-          limit={HELP_TIME}
-          label={t("Czas na wybór żetonów")}
-          color={players[helpSeat].color}
-        />
-      )}
-      {timeUp && (
-        <p className="turn-timeout" style={{ "--player": timeUp.color }} role="status" data-overlay>
-          <strong>{t("Koniec czasu!")}</strong>
-          {t("{name} traci turę", { name: timeUp.name })}
-          {timeUp.sleeper && (
-            <span>{t("Zasypia: {inventor}", { inventor: inventorName(timeUp.sleeper) })}</span>
-          )}
-        </p>
-      )}
+      {timeUp && <TimeUpNotice {...timeUp} />}
 
-      {blindResult && !burst && !timeUp && !openInvention && <BlindResult result={blindResult} color={blindResult.color} />}
+      {blindResult && !burst && !timeUp && !openInvention && <BlindResult result={blindResult} />}
 
       {wakeOffer && (
         <WakeDialog
@@ -3561,36 +2369,36 @@ export default function Game({
           onCancel={closeWakeOffer}
           onRest={restNow}
           onCoffee={() => {
-            setWakeOffer(null);
+            closeWakeOffer();
             drinkCoffeeHere(myCoffee);
           }}
         />
       )}
 
-      {helpMine && (
+      {helping.mine && (
         <HelpDialog
-          player={players[helpSeat]}
+          player={players[helping.seat]}
           era={era}
           items={helpItems}
-          picks={helpPicks}
+          picks={helping.picks}
           onToggle={toggleHelp}
-          onConfirm={confirmHelp}
+          onConfirm={helping.confirm}
         />
       )}
 
-      {growth?.length > 0 && (online || growthSeat !== null) && (
+      {growth.waiting && !spectator && (online || growth.seat !== null) && (
         <GrowthDialog
-          player={growthSeat === null ? me : players[growthSeat]}
+          player={growth.seat === null ? me : players[growth.seat]}
           era={era}
           // po zatwierdzeniu statystyki są już podniesione
-          picks={growthSeat === null ? [] : growthPicks}
+          picks={growth.seat === null ? [] : growth.picks}
           waitingFor={
-            growthMine
+            growth.mine
               ? null
-              : growth.filter((seat) => seat !== online?.seat).map((seat) => players[seat].name)
+              : growth.seats.filter((seat) => seat !== online?.seat).map((seat) => players[seat].name)
           }
           onToggle={toggleGrowth}
-          onConfirm={confirmGrowth}
+          onConfirm={growth.confirm}
         />
       )}
 
@@ -3651,7 +2459,7 @@ export default function Game({
           players={players}
           onCancel={closeBonus}
           onConfirm={(contribution) => {
-            setBonus(null);
+            closeBonus();
             act({
               type: "bonus",
               itemId: bonus.item.id,
@@ -3674,7 +2482,7 @@ export default function Game({
           onConfirm={() => setPlacing(true)}
           onPlace={(inventor) => {
             setPlacing(false);
-            setOpenInventionId(null);
+            closeInvention();
             act({ type: "place", inventorId: inventor.id, inventionId: openInvention.id });
           }}
         />
@@ -3686,7 +2494,7 @@ export default function Game({
           index={tutorialStep}
           game={tutorialView}
           paused={paused}
-          onStep={goToStep}
+          onStep={setTutorialStep}
           onQuit={() => setPaused(true)}
           onReplay={onReplay}
           onExit={onExit}
@@ -3697,31 +2505,28 @@ export default function Game({
         <HaltScreen
           halt={halt}
           names={halt.seats.map((seat) => players[seat].name)}
-          onExit={onExit}
+          spectator={spectator}
+          onExit={leave}
         />
       )}
 
       {online && finale === null && (connection.lost || offline) && (
-        <div className="net-lost" role="alert" data-overlay data-pause>
-          <span>
-            {connection.lost === "gone" && t("Ta gra już się skończyła")}
-            {connection.lost === "replaced" && t("Ta gra jest otwarta w innej karcie")}
-            {!connection.lost && t("Brak połączenia, łączę ponownie…")}
-          </span>
-          {connection.lost && (
-            <button type="button" onClick={onExit}>
-              {t("Wyjdź do menu głównego")}
-            </button>
-          )}
-        </div>
+        <ConnectionLost reason={connection.lost} onExit={onExit} />
+      )}
+
+      {spectator && (
+        <button type="button" className="game-unwatch" onClick={leave} data-overlay>
+          {t("Wyjdź z trybu oglądania")}
+        </button>
       )}
 
       {paused && (
         <PauseMenu
           tutorial={Boolean(tutorial)}
           online={isOnline}
+          spectator={spectator}
           onResume={() => setPaused(false)}
-          onExit={onExit}
+          onExit={leave}
         />
       )}
     </div>

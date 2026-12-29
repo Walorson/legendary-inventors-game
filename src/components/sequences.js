@@ -12,7 +12,7 @@
 export const SEQUENCE_NUMBERS = 10;
 
 // Ile punktów daje każdy krok sekwencji
-export const SEQUENCE_STEP_POINTS = 2;
+const SEQUENCE_STEP_POINTS = 2;
 
 // Punkty za sekwencję: jej ostatni numer razy SEQUENCE_STEP_POINTS (pusta: 0),
 // a przy flex: ile ma numerów, bez pierwszego, chyba że jest w niej łańcuch
@@ -25,19 +25,15 @@ export function sequencePoints(steps, flex = false) {
 // cards: numery kart, np. [0, 1, 3]; chains: ile jest łańcuchów.
 // Zwraca najdłuższą sekwencję: [{ number, chain }, ...] albo [], gdy jej nie ma
 export function findSequence(cards, chains = 0) {
-  let steps = [];
-  let freeChains = chains;
-  while (steps.length < SEQUENCE_NUMBERS) {
-    const start = steps.length;
-    // najbliższa karta, licząc od pierwszego numeru, którego jeszcze nie ma w sekwencji
-    const next = Math.min(...cards.filter((number) => number >= start));
-    // łańcuchy muszą starczyć na całą lukę przed nią
-    if (next >= SEQUENCE_NUMBERS || next - start > freeChains) break;
-    freeChains -= next - start;
-    for (let number = start; number < next; number++) steps = [...steps, { number, chain: true }];
-    steps = [...steps, { number: next, chain: false }];
+  const steps = [];
+  let length = 0; // do ostatniej karty; dalej są już tylko łańcuchy
+  for (let number = 0, free = chains; number < SEQUENCE_NUMBERS; number++) {
+    const chain = !cards.includes(number);
+    if (chain && free-- <= 0) break;
+    steps.push({ number, chain });
+    if (!chain) length = steps.length;
   }
-  return sequencePoints(steps) > 0 ? steps : [];
+  return length > 1 ? steps.slice(0, length) : [];
 }
 
 /* ---------- Szybka gra ---------- */

@@ -2,10 +2,10 @@ import { getSettings } from "./settings";
 
 /* Obrazki zależne od jakości grafiki. Na niskich ustawieniach zamiast oryginału
    wczytuje się pomniejszona kopia z assets/low (robi je scripts/make-low-images.ps1),
-   o tej samej ścieżce, ale czasem z innym rozszerzeniem (.jpg zamiast .png).
-   Gdy kopii brak, zostaje oryginał. */
+   o tej samej ścieżce, ale często z innym rozszerzeniem (.jpg zamiast .webp).
+   Gdy kopii brak, zostaje oryginał. Obrazy .webp robi scripts/compress-media.mjs z plików w originals/. */
 
-const full = import.meta.glob(["./assets/**/*.{png,jpg}", "!./assets/low/**"], {
+const full = import.meta.glob(["./assets/**/*.{png,jpg,webp}", "!./assets/low/**"], {
   eager: true,
   import: "default",
 });
@@ -29,10 +29,14 @@ export function quality(url) {
   return lowByUrl.get(url) ?? url;
 }
 
-// Portret wynalazcy (adres oryginału): plik w assets/inventors/ nazywa się jak on, małymi literami
-export function portraitOf(name) {
-  const file = `/${name.toLowerCase()}.jpg`;
-  return full[
-    Object.keys(full).find((path) => path.startsWith("./assets/inventors/") && path.endsWith(file))
-  ];
+const portraits = new Map();
+const pictures = new Map();
+for (const [path, url] of Object.entries(full)) {
+  const [, , folder, era, name] = withoutExtension(path).split("/");
+  if (folder === "inventors") portraits.set(name, url);
+  if (folder === "inventions") pictures.set(`${era}/${name}`, url);
 }
+
+// Adresy oryginałów. Plik portretu w assets/inventors/ nazywa się jak wynalazca, małymi literami
+export const portraitOf = (name) => portraits.get(name.toLowerCase());
+export const pictureOf = ({ era, name }) => pictures.get(`${era}/${name}`);

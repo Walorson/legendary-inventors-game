@@ -1,9 +1,11 @@
-import { useEffect, useState } from "react";
+import { memo, useState } from "react";
 import { eraLabel } from "./gameLogic";
 import { ERAS } from "../data/inventions";
 import { useSettings } from "../settings";
 import { t } from "../i18n";
+import useBeat from "./useBeat";
 import "./EraTrack.css";
+import { reducedMotion } from "../utilities/reducedMotion";
 
 /* Pasek er nad stołem. Bieżąca era stoi na środku: na początku szara, a z każdym ukończonym
    wynalazkiem rozjaśnia się od lewej do prawej. Gdy się skończy, pasek przesuwa się na następną.
@@ -11,7 +13,6 @@ import "./EraTrack.css";
 
 const NOISE_CHARS = "▒░▓?#%&@/\\<>";
 const NOISE_LENGTH = 9;
-const NOISE_STEP = 130; // ms między zmianami znaków
 
 const randomNoise = () =>
   Array.from(
@@ -19,21 +20,40 @@ const randomNoise = () =>
     () => NOISE_CHARS[Math.floor(Math.random() * NOISE_CHARS.length)]
   ).join("");
 
-// Zakłócony obraz zamiast nazwy; przy niskiej grafice i ograniczonym ruchu stoi w miejscu
-function Distortion({ label }) {
-  const [text, setText] = useState(randomNoise);
+// Paski obrazu przesunięte w czerwonym i niebieskim kanale: [od góry %, od dołu %, przesunięcie px]
+const SLICES = [
+  [12, 62, -6],
+  [62, 12, 7],
+  [38, 40, -9],
+  [74, 4, 4],
+];
+const sliceStyle = (channel, [top, bottom, shift]) => ({
+  [`--${channel}-cut`]: `inset(${top}% 0 ${bottom}% 0)`,
+  [`--${channel}-shift`]: `${shift}px`,
+});
+
+// Zakłócony obraz zamiast nazwy; stoi w miejscu poza ekranem (still), przy niskiej grafice
+// i ograniczonym ruchu
+function Distortion({ label, still }) {
+  const [{ text, step }, setNoise] = useState(() => ({ text: randomNoise(), step: 0 }));
   const { graphics } = useSettings();
 
-  useEffect(() => {
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (graphics === "low" || reduced) return undefined;
-    const timer = setInterval(() => setText(randomNoise()), NOISE_STEP);
-    return () => clearInterval(timer);
-  }, [graphics]);
+  const [reduced] = useState(reducedMotion);
+  useBeat(
+    () => setNoise((noise) => ({ text: randomNoise(), step: noise.step + 1 })),
+    1,
+    !still && graphics !== "low" && !reduced
+  );
+
+  // czerwony pasek skacze co 2 kroki, niebieski co 3 i w drugą stronę
+  const slices = step > 0 && {
+    ...sliceStyle("red", SLICES[Math.floor(step / 2) % 4]),
+    ...sliceStyle("cyan", SLICES[3 - (Math.floor(step / 3) % 4)]),
+  };
 
   return (
     <>
-      <span className="era-track__noise" data-text={text} aria-hidden="true">
+      <span className="era-track__noise" data-text={text} style={slices || undefined} aria-hidden="true">
         {text}
       </span>
       <span className="era-track__sr">{label}</span>
@@ -42,7 +62,7 @@ function Distortion({ label }) {
 }
 
 // eras: ery w rozgrywce, rosnąco; era: bieżąca; progress: 0–1, ile wynalazków już powstało
-export default function EraTrack({ eras, era, progress }) {
+export default memo(function EraTrack({ eras, era, progress }) {
   const current = eras.indexOf(era);
   const before = ERAS[ERAS.indexOf(eras[0]) - 1];
 
@@ -70,7 +90,7 @@ export default function EraTrack({ eras, era, progress }) {
             style={{ "--era-fill": `${Math.round(cell.fill * 100)}%` }}
           >
             {cell.era === undefined ? (
-              <Distortion label={cell.unknown} />
+              <Distortion label={cell.unknown} still={Math.abs(i - current - 1) > 2} />
             ) : (
               <>
                 <span className="era-track__name">{eraLabel(cell.era)}</span>
@@ -82,4 +102,4 @@ export default function EraTrack({ eras, era, progress }) {
       </ol>
     </nav>
   );
-}
+});

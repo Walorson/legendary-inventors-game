@@ -6,7 +6,7 @@
 Add-Type -AssemblyName System.Drawing
 Add-Type -AssemblyName PresentationCore
 
-# Pliki, których System.Drawing nie czyta (np. WebP z rozszerzeniem .jpg): przez WIC Windowsa
+# Pliki, których System.Drawing nie czyta (WebP): przez WIC Windowsa
 function Save-ViaWic($source, $target, $max) {
   $stream = [IO.File]::OpenRead($source)
   $decoder = [System.Windows.Media.Imaging.BitmapDecoder]::Create($stream, [System.Windows.Media.Imaging.BitmapCreateOptions]::None, [System.Windows.Media.Imaging.BitmapCacheOption]::OnLoad)
@@ -41,7 +41,7 @@ $params.Param[0] = [System.Drawing.Imaging.EncoderParameter]::new([System.Drawin
 
 foreach ($folder in $sizes.Keys) {
   $max = $sizes[$folder]
-  Get-ChildItem (Join-Path $root $folder) -Recurse -Include *.png, *.jpg | ForEach-Object {
+  Get-ChildItem (Join-Path $root $folder) -Recurse -Include *.png, *.jpg, *.webp | ForEach-Object {
     $source = $_.FullName
     $relative = $source.Substring($root.Path.Length + 1)
     try { $image = [System.Drawing.Image]::FromFile($_.FullName) }

@@ -68,20 +68,34 @@
 
 .enlightened-aura__electron {
   position: absolute;
-  top: 0;
-  left: 0;
+  top: calc(50% - 2cqmin);
+  left: calc(50% - 2cqmin);
   width: 4cqmin;
   height: 4cqmin;
   background: #fff;
   border-radius: 50%;
   box-shadow: 0 0 2.5cqmin 1.2cqmin var(--aura);
-  offset-path: ellipse(50% 18% at 50% 50%);
-  animation: enlightened-orbit 3.6s linear calc(var(--i) * -1.3s) infinite;
+  /* elipsa: ruch w bok i w pionie jak sinus, przesunięte o ćwierć obiegu */
+  animation:
+    enlightened-orbit-x 1.8s cubic-bezier(0.364, 0, 0.636, 1) calc(var(--i) * -1.3s) infinite alternate,
+    enlightened-orbit-y 1.8s cubic-bezier(0.364, 0, 0.636, 1) calc(var(--i) * -1.3s - 0.9s) infinite alternate;
 }
 
-@keyframes enlightened-orbit {
+@keyframes enlightened-orbit-x {
+  from {
+    translate: 47cqmin 0;
+  }
   to {
-    offset-distance: 100%;
+    translate: -47cqmin 0;
+  }
+}
+
+@keyframes enlightened-orbit-y {
+  from {
+    transform: translateY(-16.9cqmin);
+  }
+  to {
+    transform: translateY(16.9cqmin);
   }
 }
 
@@ -132,12 +146,11 @@ html[data-graphics="low"] .enlightened-glow {
 @media (prefers-reduced-motion: reduce) {
   .enlightened-glow,
   .enlightened-aura,
-  .enlightened-aura__electron,
   .enlightened-aura__symbol {
     animation: none;
   }
 
   .enlightened-aura__electron {
-    offset-distance: calc(var(--i) * 30% + 10%);
+    animation-play-state: paused;
   }
 }

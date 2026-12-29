@@ -12,6 +12,10 @@
    RETURN_WAIT, potem pozostali głosują: dalej z botem albo koniec (remis kończy grę). Za każdym
    następnym razem bot wchodzi od razu. Kto wróci, zastępuje swojego bota. Kto wyjdzie na dobre
    (game:abandon), dostaje karę PENALTY. Bez żadnego gracza przy stole pokój się zamyka.
+
+   Trwającą grę można oglądać (game:watch): obserwujący dostaje to samo co gracze, ale nie ma miejsca
+   przy stole, nie głosuje, niczego nie prowadzi i nikogo nie zatrzymuje. Gracza, który nic nie robi,
+   można zaprosić do pokoju (room:invite); zaproszony wchodzi bez hasła.
    Drużyna (team) to nazwa zestawu wynalazców z data/teams.js albo null (losowa), a group to numer
    drużyny graczy w trybie drużynowym (1, 2 albo null: przydzieli się przy starcie). Wtedy miejsc
    jest zawsze TEAM_SEATS, a na starcie po równo w każdej drużynie. */
@@ -34,6 +38,9 @@ const PENALTY = 15 * 60000; // ms bez gier sieciowych za wyjście z trwającej g
 const EMOTE_PAUSE = 4500; // ms między emotkami gracza (w grze 5 s, tu z zapasem na opóźnienia)
 const MAX_LOG = 5000; // ruchów w jednej grze
 const MAX_HELD = 20; // ruchów wysłanych tuż przed pauzą
+const INVITE_PAUSE = 10000; // ms, zanim ten sam pokój zaprosi tego samego gracza jeszcze raz
+const DECLINE_PAUSE = 60000; // ms, to samo, gdy odmówił
+const PEOPLE_DELAY = 250; // ms: kilka zmian naraz to jedna nowa lista graczy
 
 const CHAT_LENGTH = 200;
 const CHAT_KEPT = 60; // wiadomości, które widzi nowy gracz
@@ -43,32 +50,25 @@ const PASSWORD_DELAY = 600; // ms po złym haśle, żeby nie dało się go szybk
 // Ruchy, które może przysłać gracz, i pola, które wolno mu podać
 const ACTIONS = new Set([
   "place", "bonus", "upgrade", "flip", "coffee", "rest", "end", "timeup", "pick", "lastDone", "lastEnd",
-  "growth", "gift", "forge", "help",
+  "growth", "gift", "forge", "help", "spin",
 ]);
 const ACTION_FIELDS = [
   "turn", "inventorId", "inventionId", "itemId", "statIndex", "contribution", "flipped", "reward", "reason",
   "era", "upgrades", "to", "withId", "tokens",
 ];
 
-const DEFAULT_SETTINGS = {
-  eras: [1, 2, 3, 4, 5, 6],
-  botLevel: "easy",
-  turnTime: 45,
-  timed: true,
-  quick: false, // szybka gra
-  teamPlay: false, // tryb drużynowy
-  crafting: false, // kuźnia ulepszeń (funkcja eksperymentalna)
-  shady: false, // szemrany: nie widać, co i ile mają inni
-  eureka: false, // ukryte wymagania i nagrody wynalazków
-  shuffle: false, // przeplatanka: co erę zestawy naukowców zmieniają gracza
-};
-// Tryby widoczne na liście pokoi
-const MODES = ["teamPlay", "quick", "shady", "eureka", "shuffle", "crafting"];
+// Tryby i funkcje włączane przełącznikiem, w kolejności z listy pokoi: drużynowy, szybka gra,
+// szemrany, eureka, przeplatanka, hazard, kuźnia, częściowe zadanie, brak zmian
+const MODES = ["teamPlay", "quick", "shady", "eureka", "shuffle", "gamble", "crafting", "partialQuests", "noStash"];
+const forModes = (value) => Object.fromEntries(MODES.map((mode) => [mode, value]));
+
+const DEFAULT_SETTINGS = { eras: [1, 2, 3, 4, 5, 6], botLevel: "easy", turnTime: 45, timed: true, ...forModes(false) };
 
 // Sprawdzanie tego, co przysłał gracz: poprawna wartość albo undefined
 const isIn = (value, min, max) => Number.isInteger(value) && value >= min && value <= max;
 const toText = (value, length) =>
   typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, length) : "";
+const isFlag = (value) => (typeof value === "boolean" ? value : undefined);
 const SETTINGS = {
   eras: (value) => {
     if (!Array.isArray(value)) return undefined;
@@ -76,13 +76,8 @@ const SETTINGS = {
   },
   botLevel: (value) => (["easy", "hard"].includes(value) ? value : undefined),
   turnTime: (value) => (isIn(value, 5, 120) ? value : undefined),
-  timed: (value) => (typeof value === "boolean" ? value : undefined),
-  quick: (value) => (typeof value === "boolean" ? value : undefined),
-  teamPlay: (value) => (typeof value === "boolean" ? value : undefined),
-  crafting: (value) => (typeof value === "boolean" ? value : undefined),
-  shady: (value) => (typeof value === "boolean" ? value : undefined),
-  eureka: (value) => (typeof value === "boolean" ? value : undefined),
-  shuffle: (value) => (typeof value === "boolean" ? value : undefined),
+  timed: isFlag,
+  ...forModes(isFlag),
 };
 
 // Numer drużyny należy do miejsca i zostaje, gdy zmienia się gracz
@@ -136,20 +131,31 @@ const samePassword = (a, b) => {
 
 export function attachRooms(io) {
   const rooms = new Map(); // id → pokój
-  // token → { token, id, page, nickname, socket, room, playing, hidden, leaveTimer }
+  // token → { token, id, page, nickname, socket, room, playing, spectating, local, hidden, leaveTimer }
   // playing: jest przy trwającej grze (a nie w menu, z miejscem, które na niego czeka)
+  // spectating: pokój, którego grę ogląda; local: gra u siebie na komputerze
   const players = new Map();
+  const byId = new Map(); // id → ten sam gracz
   const penalties = new Map(); // token → kiedy mija kara
 
   /* ---------- Co widzą gracze ---------- */
 
   const humansOf = (room) => room.seats.filter((seat) => seat.kind === "human" && seat.playerId);
-  const membersOf = (room) => [...players.values()].filter((player) => player.room === room);
-  const memberOf = (room, playerId) => membersOf(room).find((player) => player.id === playerId);
+  const memberOf = (room, playerId) => {
+    const player = byId.get(playerId);
+    return player?.room === room ? player : undefined;
+  };
+  // Każdy w pokoju ma swoje miejsce
+  const membersOf = (room) => room.seats.flatMap(({ playerId }) => memberOf(room, playerId) ?? []);
 
   // Gracze, którzy patrzą na ten pokój: w lobby wszyscy połączeni, a w grze ci, którzy przy niej są
   const watchersOf = (room) =>
     membersOf(room).filter((player) => player.socket && (room.phase === "lobby" || player.playing));
+  const spectatorsOf = (room) => [...players.values()].filter((player) => player.spectating === room && player.socket);
+  // Wszyscy, którzy patrzą na grę
+  const sendAll = (room, event, data) => {
+    for (const player of [...watchersOf(room), ...spectatorsOf(room)]) player.socket.emit(event, data);
+  };
   const seatFor = (room, player) => room.seats.find(({ playerId }) => playerId === player.id);
   // Miejsca, na które czeka gra
   const missingIn = (room) => room.seats.filter((seat) => seat.kind === "human" && seat.away && !seat.bot);
@@ -166,7 +172,34 @@ export function attachRooms(io) {
       playing: room.phase === "game",
       modes: MODES.filter((mode) => room.settings[mode]),
     }));
-  const sendList = () => io.to("browse").emit("rooms", listing());
+  const sendList = () => {
+    io.to("browse").emit("rooms", listing());
+    sendPeople();
+  };
+
+  // Aktywni gracze (okno zapraszania). Wolny jest tylko ten, kto siedzi w menu
+  const stateOf = (player) => {
+    if (player.room?.phase === "game" || player.local) return "playing";
+    if (player.spectating) return "watching";
+    if (player.room) return "room";
+    return penaltyOf(player) > 0 ? "penalty" : "free";
+  };
+  // Wyrzuconego z pokoju może do niego zaprosić tylko twórca
+  const canInvite = (player, other) =>
+    !player.room?.banned.has(other.token) || player.room.hostId === player.id;
+  const peopleFor = (player) =>
+    [...players.values()]
+      .filter((other) => other !== player && other.socket && canInvite(player, other))
+      .map((other) => ({ id: other.id, name: other.nickname, state: stateOf(other) }));
+  let peopleTimer = null;
+  function sendPeople() {
+    peopleTimer ??= setTimeout(() => {
+      peopleTimer = null;
+      for (const player of players.values()) {
+        if (player.socket?.rooms.has("people")) player.socket.emit("people", peopleFor(player));
+      }
+    }, PEOPLE_DELAY);
+  }
 
   // Kto prowadzi boty: pierwszy obecny gracz, najlepiej z widoczną kartą przeglądarki
   // (w schowanej przeglądarka spowalnia zegary)
@@ -213,7 +246,7 @@ export function attachRooms(io) {
   });
 
   const sendRoom = (room) => {
-    for (const player of watchersOf(room)) player.socket.emit("room", viewFor(room, player));
+    for (const player of [...watchersOf(room), ...spectatorsOf(room)]) player.socket.emit("room", viewFor(room, player));
   };
   // Gra, do której gracz może wrócić z menu, albo null
   const sendResume = (player) => {
@@ -238,7 +271,7 @@ export function attachRooms(io) {
   const addAction = (room, action) => {
     const entry = { ...action, n: room.log.length };
     room.log.push(entry);
-    for (const player of watchersOf(room)) player.socket.emit("game:act", entry);
+    sendAll(room, "game:act", entry);
   };
 
   const gameFor = (room, player) => ({
@@ -247,18 +280,22 @@ export function attachRooms(io) {
     elapsed: Date.now() - room.startedAt,
   });
 
+  const actsFrom = (room, from) => room.log.slice(isIn(from, 0, room.log.length) ? from : 0);
+
   const startGame = (room) => {
     room.startTimer = null;
     room.startAt = null;
     room.phase = "game";
     room.startedAt = Date.now();
     room.log = [];
-    const { eras, botLevel, turnTime, timed, quick, teamPlay, crafting, shady, eureka, shuffle } = room.settings;
+    const { timed, turnTime, teamPlay, ...rules } = room.settings;
     if (teamPlay) {
       fillGroups(room.seats);
       room.seats = alternate(room.seats);
     }
     room.game = {
+      ...rules,
+      turnTime: timed ? turnTime : null,
       id: randomUUID(),
       seed: randomUUID(),
       first: randomInt(room.seats.length),
@@ -268,16 +305,8 @@ export function attachRooms(io) {
         team: seat.team,
         group: teamPlay ? seat.group : null,
       })),
-      quick,
-      crafting,
-      shady,
-      eureka,
-      shuffle,
-      eras,
-      botLevel,
-      turnTime: timed ? turnTime : null,
     };
-    room.era = eras[0];
+    room.era = rules.eras[0];
     for (const player of membersOf(room)) player.playing = Boolean(player.socket);
     sendRoom(room);
     for (const player of watchersOf(room)) player.socket.emit("game:start", gameFor(room, player));
@@ -389,10 +418,16 @@ export function attachRooms(io) {
     room.halt = null;
     room.held = [];
     unreadyAll(room);
+    // obserwujący kończą oglądać u siebie
+    spectatorsOf(room).forEach((player) => {
+      player.spectating = null;
+      player.socket.emit("room", null);
+    });
     // kogo nie ma przy grze, nie ma już do czego wracać: jego miejsce jest wolne
     for (const player of membersOf(room).filter(({ playing }) => !playing)) release(player);
     room.seats = room.seats.map((seat) => {
-      if (seat.away || seat.vacated) return openSeat(seat.group);
+      const isEmpty = seat.kind === "human" && !memberOf(room, seat.playerId);
+      if (isEmpty || seat.vacated) return openSeat(seat.group);
       return { ...seat, bot: false, paused: false };
     });
     const present = humansOf(room);
@@ -400,6 +435,12 @@ export function attachRooms(io) {
   }
 
   /* ---------- Wchodzenie i wychodzenie ---------- */
+
+  function drop(player) {
+    clearTimeout(player.leaveTimer);
+    players.delete(player.token);
+    byId.delete(player.id);
+  }
 
   // Pokój już nie trzyma miejsca tego gracza
   function release(player) {
@@ -409,7 +450,7 @@ export function attachRooms(io) {
     if (player.socket) {
       player.socket.emit("room", null);
       sendResume(player);
-    } else players.delete(player.token);
+    } else drop(player);
   }
 
   function closeRoom(room) {
@@ -417,20 +458,24 @@ export function attachRooms(io) {
     clearTimeout(room.halt?.timer);
     room.halt = null;
     membersOf(room).forEach(release);
+    spectatorsOf(room).forEach((player) => {
+      player.spectating = null;
+      player.socket.emit("game:gone");
+    });
     rooms.delete(room.id);
   }
 
   // Gracz bez połączenia, na którego już nie czekamy
   function forget(player) {
     leaveRoom(player);
-    clearTimeout(player.leaveTimer);
-    players.delete(player.token);
+    drop(player);
   }
 
   const enterRoom = (player, room) => {
     const seat = room.seats.find(({ kind }) => kind === "open");
     Object.assign(seat, { ...openSeat(seat.group), kind: "human", playerId: player.id, team: seat.team });
     player.room = room;
+    player.spectating = null;
     player.socket.leave("browse");
     player.socket.emit("chat", room.chat);
   };
@@ -459,8 +504,6 @@ export function attachRooms(io) {
     update(room);
   }
 
-  const seatOf = (player) => player.room?.seats.find(({ playerId }) => playerId === player.id);
-
   /* ---------- Połączenia ---------- */
 
   io.on("connection", (socket) => {
@@ -471,8 +514,9 @@ export function attachRooms(io) {
     }
     let player = players.get(token);
     if (!player) {
-      player = { token, id: randomUUID(), nickname: "", socket: null, room: null, playing: false, hidden: false, leaveTimer: null, chatTimes: [] };
+      player = { token, id: randomUUID(), nickname: "", socket: null, room: null, playing: false, spectating: null, local: false, hidden: false, leaveTimer: null, chatTimes: [] };
       players.set(token, player);
+      byId.set(player.id, player);
     }
     // nowe połączenie zastępuje stare (np. po zmianie sieci)
     const old = player.socket;
@@ -499,6 +543,7 @@ export function attachRooms(io) {
     else socket.emit("room", null);
     sendResume(player);
     socket.emit("penalty", penaltyOf(player), PENALTY);
+    sendPeople();
 
     // Obsługa zdarzenia: dane zawsze są obiektem, a odpowiedź idzie, gdy ktoś na nią czeka
     const on = (event, handler) =>
@@ -530,6 +575,11 @@ export function attachRooms(io) {
       socket.emit("rooms", listing());
     });
     on("rooms:unwatch", () => socket.leave("browse"));
+    on("people:watch", () => {
+      socket.join("people");
+      socket.emit("people", peopleFor(player));
+    });
+    on("people:unwatch", () => socket.leave("people"));
 
     // Kto ma niedokończoną grę albo karę, nie zacznie innej
     const cannotPlay = () => {
@@ -537,6 +587,12 @@ export function attachRooms(io) {
       if (penaltyOf(player) === 0) return null;
       socket.emit("penalty", penaltyOf(player), PENALTY);
       return "penalty";
+    };
+
+    const knowsPassword = (room, password) => {
+      if (!room.password || samePassword(room.password, typeof password === "string" ? password : "")) return true;
+      player.triedAt = Date.now();
+      return false;
     };
 
     on("room:create", ({ name, password, nickname }, reply) => {
@@ -562,6 +618,7 @@ export function attachRooms(io) {
         held: [], // ruchy, które przyszły w czasie pauzy
         chat: [],
         banned: new Set(), // tokeny graczy wyrzuconych przez twórcę
+        invited: new Map(), // token zaproszonego → od kiedy można go zaprosić jeszcze raz
         startTimer: null,
         startAt: null,
       };
@@ -580,10 +637,7 @@ export function attachRooms(io) {
       if (banned) return reply({ error: banned });
       if (room.banned.has(token)) return reply({ error: "banned" });
       if (room.phase === "game") return reply({ error: "playing" });
-      if (room.password && !samePassword(room.password, typeof password === "string" ? password : "")) {
-        player.triedAt = Date.now();
-        return reply({ error: "password" });
-      }
+      if (!room.invited.has(token) && !knowsPassword(room, password)) return reply({ error: "password" });
       if (!room.seats.some(({ kind }) => kind === "open")) return reply({ error: "full" });
       leaveRoom(player);
       player.nickname = toText(nickname, NICKNAME_LENGTH);
@@ -596,6 +650,25 @@ export function attachRooms(io) {
     on("room:leave", (_data, reply) => {
       if (player.room?.phase === "lobby") leaveRoom(player);
       reply({ ok: true });
+    });
+
+    // Zaprasza każdy z pokoju, ale tylko kogoś, kto akurat nic nie robi
+    on("room:invite", ({ player: id }, reply) => {
+      const { room } = player;
+      const guest = byId.get(id);
+      if (room?.phase !== "lobby") return reply({ error: "gone" });
+      if (!guest?.socket || stateOf(guest) !== "free") return reply({ error: "away" });
+      if (!canInvite(player, guest)) return reply({ error: "banned" });
+      if (!room.seats.some(({ kind }) => kind === "open")) return reply({ error: "full" });
+      if (Date.now() < (room.invited.get(guest.token) ?? 0)) return reply({ error: "wait" });
+      room.banned.delete(guest.token);
+      room.invited.set(guest.token, Date.now() + INVITE_PAUSE);
+      guest.socket.emit("invite", { id: room.id, name: room.name, from: player.nickname });
+      return reply({ ok: true });
+    });
+    on("invite:decline", ({ id }) => {
+      const room = rooms.get(id);
+      if (room?.invited.has(token)) room.invited.set(token, Date.now() + DECLINE_PAUSE);
     });
 
     on("room:chat", ({ text }) => {
@@ -653,6 +726,7 @@ export function attachRooms(io) {
       const kicked = memberOf(room, id);
       if (!kicked || kicked === player) return;
       room.banned.add(kicked.token);
+      room.invited.delete(kicked.token);
       kicked.socket?.emit("kicked");
       leaveRoom(kicked);
     });
@@ -703,8 +777,7 @@ export function attachRooms(io) {
     });
 
     onLobby("room:ready", (room, { ready }) => {
-      const seat = seatOf(player);
-      if (seat) seat.ready = Boolean(ready);
+      seatFor(room, player).ready = Boolean(ready);
     });
 
     on("game:act", (data) => {
@@ -731,7 +804,7 @@ export function attachRooms(io) {
         if (Date.now() - (player.emotedAt ?? 0) < EMOTE_PAUSE) return;
         player.emotedAt = Date.now();
       } else if (!(seat.kind === "bot" || seat.bot) || driverOf(room) !== player.id) return;
-      for (const other of watchersOf(room)) {
+      for (const other of [...watchersOf(room), ...spectatorsOf(room)]) {
         if (other !== player) other.socket.emit("game:emote", { seat: index, emote: toText(emote, 20) });
       }
     });
@@ -741,15 +814,38 @@ export function attachRooms(io) {
     on("game:return", ({ game, from = 0 }, reply) => {
       const { room } = player;
       if (!room?.game || (game && room.game.id !== game)) return reply({ error: "gone" });
-      const acts = room.log.slice(isIn(from, 0, room.log.length) ? from : 0);
-      if (room.phase === "game" && !player.playing) {
-        reply({ game: gameFor(room, player), acts });
-        comeBack(player);
-        sendResume(player);
-        update(room);
-        return undefined;
-      }
-      return reply({ game: gameFor(room, player), acts });
+      reply({ game: gameFor(room, player), acts: actsFrom(room, from) });
+      if (room.phase !== "game" || player.playing) return undefined;
+      comeBack(player);
+      sendResume(player);
+      update(room);
+      return undefined;
+    });
+
+    // Oglądanie trwającej gry: od początku albo (from) po zerwanym połączeniu
+    on("game:watch", ({ id, password, nickname, from = 0 }, reply) => {
+      if (player.triedAt && Date.now() - player.triedAt < PASSWORD_DELAY) return reply({ error: "wait" });
+      const room = rooms.get(id);
+      if (!room) return reply({ error: "gone" });
+      if (room.phase !== "game") return reply({ error: "over" });
+      if (player.room?.phase === "game") return reply({ error: "busy" });
+      if (room.banned.has(token)) return reply({ error: "banned" });
+      if (!knowsPassword(room, password)) return reply({ error: "password" });
+      leaveRoom(player);
+      player.nickname = toText(nickname, NICKNAME_LENGTH);
+      player.spectating = room;
+      socket.leave("browse");
+      reply({
+        game: { ...gameFor(room, player), spectator: true },
+        acts: actsFrom(room, from),
+      });
+      socket.emit("room", viewFor(room, player));
+      sendPeople();
+      return undefined;
+    });
+    on("game:unwatch", () => {
+      player.spectating = null;
+      sendPeople();
     });
 
     // Wyjście do menu z możliwością powrotu
@@ -762,7 +858,9 @@ export function attachRooms(io) {
     // Wyjście na dobre: kara i koniec możliwości powrotu
     on("game:abandon", (_data, reply) => {
       if (player.room?.phase === "game") {
-        penalties.set(token, Date.now() + PENALTY);
+        const now = Date.now();
+        for (const [punished, end] of penalties) if (end <= now) penalties.delete(punished);
+        penalties.set(token, now + PENALTY);
         leaveRoom(player);
         socket.emit("penalty", penaltyOf(player), PENALTY);
       }
@@ -790,14 +888,20 @@ export function attachRooms(io) {
       if (rooms.has(room.id)) update(room);
     });
 
-    on("presence", ({ hidden }) => {
+    // Pseudonim z menu widać na liście aktywnych; w pokoju zostaje ten, z którym ktoś wszedł
+    on("presence", ({ hidden, nickname, local }) => {
       player.hidden = Boolean(hidden);
+      player.local = Boolean(local);
       if (player.room) sendRoom(player.room);
+      else if (!player.spectating) player.nickname = toText(nickname, NICKNAME_LENGTH);
+      sendPeople();
     });
 
     socket.on("disconnect", () => {
       if (player.socket !== socket) return;
       player.socket = null;
+      player.spectating = null;
+      sendPeople();
       const { room } = player;
       if (!room) {
         forget(player);

@@ -3,6 +3,7 @@ import { MenuButton } from "./MenuControls";
 import MenuDialog from "./MenuDialog";
 import GameSettings, { GroupPicker, TeamPicker } from "./GameSettings";
 import { seatStyle } from "../data/playerColors";
+import { InviteDialog } from "./Invites";
 import RoomChat from "./RoomChat";
 import { TEAM_NUMBERS, TEAM_SEATS, seatName } from "./gameLogic";
 import { TEAMS } from "../data/teams";
@@ -27,6 +28,7 @@ export default function OnlineLobby({ room, chat, disabled, onLeave }) {
   const { seats, settings, host, seat: mySeat } = room;
   const me = seats[mySeat];
   const [kicking, setKicking] = useState(null); // id gracza, którego twórca chce wyrzucić
+  const [inviting, setInviting] = useState(false);
   const kickedSeat = seats.findIndex(({ id }) => id && id === kicking);
   const humans = seats.filter(({ kind }) => kind === "human");
   const bots = seats.map(({ kind }) => kind === "bot");
@@ -80,6 +82,7 @@ export default function OnlineLobby({ room, chat, disabled, onLeave }) {
           onChange={(patch) => changeRoom("settings", patch)}
           onShuffleGroups={() => changeRoom("shuffle-groups", {})}
           onShuffleTeams={() => changeRoom("shuffle-teams", { teams: TEAMS.map(({ name }) => name) })}
+          onInvite={() => setInviting(true)}
         >
           {seats.map((seat, i) => {
             const label = seatLabel(seat, i);
@@ -170,6 +173,9 @@ export default function OnlineLobby({ room, chat, disabled, onLeave }) {
         </div>
       </section>
       <RoomChat messages={chat} />
+      {inviting && (
+        <InviteDialog roomIds={humans.map(({ id }) => id)} onClose={() => setInviting(false)} />
+      )}
       {kickedSeat >= 0 && (
         <MenuDialog title={t("Wyrzucić gracza?")} onClose={() => setKicking(null)}>
           <p className="menu-dialog__text">

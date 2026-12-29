@@ -19,7 +19,7 @@ const PLACEHOLDER = {
   ],
 };
 
-export const BIOGRAPHIES = {
+const BIOGRAPHIES = {
   // Starożytność
   "Archimedes": PLACEHOLDER,
   "Arystoteles": PLACEHOLDER,

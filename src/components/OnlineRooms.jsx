@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { MenuButton } from "./MenuControls";
 import { clockLabel } from "./clockLabel";
 import { useSecondsTo } from "./useSecondsTo";
-import { createRoom, joinRoom, watchRooms } from "../net/connection";
+import { createRoom, joinRoom, watchGame, watchRooms } from "../net/connection";
 import { useSettings } from "../settings";
+import { roomError } from "./roomError";
 import { t } from "../i18n";
 import "./Online.css";
 
@@ -11,20 +12,6 @@ import "./Online.css";
 
 const NAME_LENGTH = 24; // tyle samo co w server/rooms.js
 const PASSWORD_LENGTH = 32;
-
-const errorText = (error) =>
-  ({
-    password: t("Złe hasło, spróbuj jeszcze raz"),
-    wait: t("Chwila przerwy, spróbuj za sekundę"),
-    full: t("W tym pokoju nie ma już miejsca"),
-    gone: t("Ten pokój już nie istnieje"),
-    playing: t("W tym pokoju gra już trwa"),
-    busy: t("Najpierw wróć do rozpoczętej gry albo z niej wyjdź"),
-    penalty: t("Trwa kara za wyjście z gry"),
-    kicked: t("Twórca pokoju wyrzucił Cię z lobby"),
-    banned: t("Twórca wyrzucił Cię z tego pokoju, więc już do niego nie wejdziesz"),
-    invalid: t("Podaj nazwę pokoju"),
-  })[error] ?? t("Serwer nie odpowiada, spróbuj ponownie");
 
 function PasswordDialog({ room, onClose, onJoin }) {
   const dialogRef = useRef(null);
@@ -62,7 +49,7 @@ function PasswordDialog({ room, onClose, onJoin }) {
         </label>
         {/* miejsce na błąd jest zawsze, żeby okno nie skakało */}
         <p className="room-error" role="alert">
-          {error && errorText(error)}
+          {error && roomError(error)}
         </p>
         <div className="setup__actions">
           <MenuButton onClick={() => dialogRef.current.close()}>{t("Anuluj")}</MenuButton>
@@ -119,7 +106,7 @@ export function HostForm({ onBack }) {
         />
       </label>
       <p className="room-error" role="alert">
-        {error && errorText(error)}
+        {error && roomError(error)}
       </p>
       <div className="setup__actions">
         <MenuButton onClick={onBack}>{t("Wróć")}</MenuButton>
@@ -136,19 +123,20 @@ export function HostForm({ onBack }) {
 // kicked: właśnie wyrzucono mnie z lobby
 export default function RoomList({ rooms, connected, busy, penaltyUntil, kicked, onHost, onBack }) {
   const { nickname } = useSettings();
-  const [asking, setAsking] = useState(null); // pokój, który pyta o hasło
+  const [asking, setAsking] = useState(null); // pokój, który pyta o hasło: { room, action }
   const [error, setError] = useState(kicked ? "kicked" : null);
   const penalty = useSecondsTo(penaltyUntil);
   const blocked = busy || penalty > 0;
   useEffect(() => watchRooms(), []);
 
-  const enter = async (room) => {
+  // action: joinRoom (wejście do lobby) albo watchGame (oglądanie trwającej gry)
+  const enter = async (room, action) => {
     setError(null);
     if (room.locked) {
-      setAsking(room);
+      setAsking({ room, action });
       return;
     }
-    const result = await joinRoom({ id: room.id, nickname });
+    const result = await action({ id: room.id, nickname });
     setError(result.error ?? null);
   };
 
@@ -164,7 +152,10 @@ export default function RoomList({ rooms, connected, busy, penaltyUntil, kicked,
     shady: t("Szemrany"),
     eureka: t("Eureka"),
     shuffle: t("Przeplatanka"),
+    gamble: t("Hazard"),
     crafting: t("Kuźnia"),
+    partialQuests: t("Częściowe zadanie"),
+    noStash: t("Brak zmian"),
   };
 
   let empty = null;
@@ -183,12 +174,12 @@ export default function RoomList({ rooms, connected, busy, penaltyUntil, kicked,
           {blocked && (
             <p className="rooms__blocked" role="status">
               {busy
-                ? errorText("busy")
+                ? roomError("busy")
                 : t("Kara za wyjście z gry. Zagrasz za {time}.", { time: clockLabel(penalty) })}
             </p>
           )}
           <p className="room-error" role="alert">
-            {!blocked && error && errorText(error)}
+            {!blocked && error && roomError(error)}
           </p>
         </div>
         <div className="rooms__list">
@@ -199,12 +190,12 @@ export default function RoomList({ rooms, connected, busy, penaltyUntil, kicked,
           ) : (
             <ul>
               {rooms?.map((room) => (
-                <li key={room.id}>
+                <li className={room.playing ? "rooms__playing" : undefined} key={room.id}>
                   <button
                     type="button"
                     className="rooms__room"
                     disabled={blocked || room.playing || room.taken >= room.size}
-                    onClick={() => enter(room)}
+                    onClick={() => enter(room, joinRoom)}
                   >
                     <span className="rooms__name">{room.name}</span>
                     <span className="rooms__host">{room.host}</span>
@@ -228,6 +219,17 @@ export default function RoomList({ rooms, connected, busy, penaltyUntil, kicked,
                       {room.taken}/{room.size}
                     </span>
                   </button>
+                  {/* oglądać można także w czasie kary, byle nie w trakcie własnej gry */}
+                  {room.playing && (
+                    <button
+                      type="button"
+                      className="rooms__watch"
+                      disabled={busy}
+                      onClick={() => enter(room, watchGame)}
+                    >
+                      {t("Obserwuj grę")}
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>
@@ -236,9 +238,9 @@ export default function RoomList({ rooms, connected, busy, penaltyUntil, kicked,
       </div>
       {asking && (
         <PasswordDialog
-          room={asking}
+          room={asking.room}
           onClose={() => setAsking(null)}
-          onJoin={(password) => joinRoom({ id: asking.id, password, nickname })}
+          onJoin={(password) => asking.action({ id: asking.room.id, password, nickname })}
         />
       )}
     </section>

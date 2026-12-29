@@ -5,6 +5,7 @@ import { FLIPPED_UPGRADE, getItemLabel, getRecipes, upgradeLabel } from "./gameL
 import { fitWindow } from "./fitWindow";
 import { SOUNDS, playEffect } from "../sounds";
 import { FORGE_HITS, FORGE_TIME, isForgeKey } from "./forge";
+import { forgedItem } from "./items";
 import { particleFactor } from "../settings";
 import { t } from "../i18n";
 import "./ForgeDialog.css";
@@ -121,9 +122,8 @@ const WorkEffects = () => {
 
 const Token = ({ item }) => <ItemToken item={item} as="span" />;
 
-// makeForged(wartość): wykuty żeton do pokazania; onForge([żeton, żeton]) od razu wykonuje ruch,
-// a okno pokazuje jeszcze samo kucie i woła onClose
-export default function ForgeDialog({ player, makeForged, onFlip, onForge, onClose }) {
+// onForge([żeton, żeton]) od razu wykonuje ruch, a okno pokazuje jeszcze samo kucie i woła onClose
+export default function ForgeDialog({ player, onFlip, onForge, onClose }) {
   const windowRef = useRef(null);
   const [work, setWork] = useState(null); // to, co się właśnie kuje: { items, forged }
   const [hovered, setHovered] = useState(null); // id przepisu pod kursorem
@@ -147,7 +147,7 @@ export default function ForgeDialog({ player, makeForged, onFlip, onForge, onClo
   }, []);
 
   const forge = ({ items, value }) => {
-    setWork({ items, forged: makeForged(value) });
+    setWork({ items, forged: forgedItem(value) });
     playEffect(SOUNDS.forge);
     onForge(items);
   };
@@ -197,7 +197,7 @@ export default function ForgeDialog({ player, makeForged, onFlip, onForge, onClo
                 onBlur={() => setHovered(null)}
               >
                 {/* u góry to, co powstanie, i punkty za wykucie, niżej zużyte żetony */}
-                <Token item={makeForged(recipe.value)} />
+                <Token item={forgedItem(recipe.value)} />
                 <span className="smithy__points">
                   <PointsToken points={recipe.value} label={t("Punkty za wykucie")} />
                 </span>

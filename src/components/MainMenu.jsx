@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import "./MainMenu.css";
 
-import background from "../assets/menu/menu-background.jpg";
-import backgroundScary from "../assets/menu/menu-background-scary.jpg";
-import backgroundScary2 from "../assets/menu/menu-background-scary2.jpg";
-import menuMusic from "../assets/menu/menu-music.mp3";
+import background from "../assets/menu/menu-background.webp";
+import backgroundScary from "../assets/menu/menu-background-scary.webp";
+import backgroundScary2 from "../assets/menu/menu-background-scary2.webp";
+import menuMusic from "../assets/menu/menu-music.m4a";
 import { useSettings, volumeFactor } from "../settings";
 import { quality } from "../images";
 import OptionsScreen from "./OptionsScreen";
@@ -13,13 +13,15 @@ import OnlineLobby from "./OnlineLobby";
 import RoomList, { HostForm } from "./OnlineRooms";
 import PenaltyBar from "./PenaltyBar";
 import ReturnToGame from "./ReturnToGame";
-import { connect, connectIfPlaying, disconnect, useOnline } from "../net/connection";
+import { InviteCard } from "./Invites";
+import { connect, forgetKick, useOnline } from "../net/connection";
 import Biographies from "./Biographies";
 import Changelog from "./Changelog";
 import { VERSION } from "../version";
 import { MenuButton } from "./MenuControls";
 import { isTutorialDone } from "../tutorialProgress";
 import { t } from "../i18n";
+import { reducedMotion } from "../utilities/reducedMotion";
 
 /* ---------- Do uzupełnienia ---------- */
 
@@ -69,9 +71,6 @@ function saveSetting(key, value) {
     // ustawienie zadziała do odświeżenia strony
   }
 }
-
-const prefersReducedMotion = () =>
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /* ---------- Hooki ---------- */
 
@@ -190,37 +189,38 @@ function useMenuMusic(enabled, fadeOut, volume) {
 
 /* ---------- Efekty obrazu ---------- */
 
-// Szum jak na starej kamerze: mała kanwa z losowymi pikselami, rozciągnięta na ekran
+// Szum jak na starej kamerze: mała kanwa z losowymi pikselami, rozciągnięta na dwa ekrany wzdłuż
+// i wszerz. Piksele losują się raz, a obraz skacze między przypadkowymi fragmentami kanwy.
 // still: jedna nieruchoma klatka zamiast animacji (niskie ustawienia grafiki)
+const NOISE_FRAME = 45; // ms, około 22 klatek na sekundę
+const NOISE_FRAMES = 24; // po tylu skokach w kółko od nowa
+
 function Noise({ still }) {
   const canvasRef = useRef(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     const context = canvas.getContext("2d");
-    const { width, height } = canvas;
-    const image = context.createImageData(width, height);
+    const image = context.createImageData(canvas.width, canvas.height);
     const pixels = new Uint32Array(image.data.buffer);
-    let frame;
-    let last = 0;
+    for (let i = 0; i < pixels.length; i++) {
+      const v = (Math.random() * 255) | 0;
+      pixels[i] = (255 << 24) | (v << 16) | (v << 8) | v;
+    }
+    context.putImageData(image, 0, 0);
+  }, []);
 
-    const draw = (now) => {
-      frame = requestAnimationFrame(draw);
-      if (now - last < 45 || document.hidden) return; // około 22 klatek na sekundę
-      last = now;
-      for (let i = 0; i < pixels.length; i++) {
-        const v = (Math.random() * 255) | 0;
-        pixels[i] = (255 << 24) | (v << 16) | (v << 8) | v;
-      }
-      context.putImageData(image, 0, 0);
-    };
-
-    if (still || prefersReducedMotion()) draw(Infinity);
-    else frame = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(frame);
+  useEffect(() => {
+    if (still || reducedMotion()) return undefined;
+    const frames = Array.from({ length: NOISE_FRAMES + 1 }, () => ({
+      transform: `translate(${-50 * Math.random()}%, ${-50 * Math.random()}%)`,
+      easing: "steps(1)",
+    }));
+    const animation = canvasRef.current.animate(frames, { duration: NOISE_FRAMES * NOISE_FRAME, iterations: Infinity });
+    return () => animation.cancel();
   }, [still]);
 
-  return <canvas className="main-menu__noise" ref={canvasRef} width="320" height="180" />;
+  return <canvas className="main-menu__noise" ref={canvasRef} width="640" height="360" />;
 }
 
 /* ---------- Losowa data i godzina na kamerze ---------- */
@@ -293,7 +293,7 @@ function CameraOverlay({ glitch }) {
 
   // Sama z siebie co kilka sekund
   useEffect(() => {
-    if (prefersReducedMotion()) return undefined;
+    if (reducedMotion()) return undefined;
     let timer;
     const schedule = () => {
       timer = setTimeout(() => {
@@ -335,7 +335,7 @@ function Title({ text }) {
       {text.split(" ").map((word) => (
         <span className="main-menu__word" data-text={word} aria-hidden="true" key={word}>
           {[...word].map((letter) => (
-            <span className="main-menu__letter" style={{ "--i": index++ }} key={index}>
+            <span className="main-menu__letter" data-letter={letter} style={{ "--i": index++ }} key={index}>
               {letter}
             </span>
           ))}
@@ -362,16 +362,16 @@ export default function MainMenu({ startView = "main", onPlay }) {
     setView("online");
   };
   const leaveOnline = () => {
-    // połączenie zostaje, gdy czeka niedokończona gra (karta w rogu)
-    if (!connection.resume) disconnect();
+    forgetKick();
     setView("create");
   };
-  // po odświeżeniu strony: czy czeka na mnie niedokończona gra
+  // Połączenie jest od wejścia do menu: inni widzą, że jestem, i mogą mnie zaprosić,
+  // a ja wiem, czy czeka na mnie niedokończona gra
   useEffect(() => {
-    connectIfPlaying();
+    connect();
   }, []);
   const [glitchEnabled, setGlitchEnabled] = useState(() =>
-    readSetting(STORAGE.glitch, !prefersReducedMotion())
+    readSetting(STORAGE.glitch, !reducedMotion())
   );
   // ustawienia utworzonej gry; gdy już są, menu gaśnie i włącza się gra
   const [localSetup, setSetup] = useState(null);
@@ -441,7 +441,7 @@ export default function MainMenu({ startView = "main", onPlay }) {
       {view === "options" && (
         <OptionsScreen
           glitch={glitchEnabled}
-          defaultGlitch={!prefersReducedMotion()}
+          defaultGlitch={!reducedMotion()}
           onGlitchChange={changeGlitch}
           onBack={() => setView("main")}
         />
@@ -479,9 +479,7 @@ export default function MainMenu({ startView = "main", onPlay }) {
               <MenuButton onClick={() => setView("bios")}>{t("Życiorysy")}</MenuButton>
               <MenuButton onClick={() => setView("options")}>{t("Opcje")}</MenuButton>
               <MenuButton onClick={() => setView("changes")}>
-                <span className="main-menu__release">
-                  {t("Zmiany: Release {version}", { version: VERSION })}
-                </span>
+                {t("Zmiany: Release {version}", { version: VERSION })}
               </MenuButton>
               <MenuButton onClick={() => setView("authors")}>{t("Autorzy")}</MenuButton>
             </nav>
@@ -545,6 +543,17 @@ export default function MainMenu({ startView = "main", onPlay }) {
 
       {connection.penaltyUntil !== null && (
         <PenaltyBar until={connection.penaltyUntil} total={connection.penaltyTotal} />
+      )}
+
+      {connection.invite && !isLeaving && (
+        <InviteCard
+          key={connection.invite.id}
+          invite={connection.invite}
+          onJoined={() => {
+            setHosting(false);
+            setView("online");
+          }}
+        />
       )}
 
       {connection.resume && !isLeaving && (

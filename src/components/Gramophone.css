@@ -31,15 +31,64 @@
 
 /* zajmuje miejsce, które zostaje nad skrzynką */
 .gramophone__picture {
+  position: relative;
   flex: 1;
   width: 100%;
   min-height: 0;
+  container-type: size;
+}
+
+/* rysunek 3:1, tak duży, jak się zmieści, na środku i na samym dole */
+.gramophone__scene {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: min(100cqw, 300cqh);
+  aspect-ratio: 3;
+  translate: -50% 0;
+}
+
+.gramophone__layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   overflow: visible;
 }
 
 /* kursor łapie sam rysunek, a nie puste miejsce wokół niego */
-.gramophone__picture * {
+.gramophone__picture svg * {
   pointer-events: visiblePainted;
+}
+
+/* tu widać odblaski: brzeg płyty i naklejka. --reach: droga odblasku od środka, w jego szerokościach */
+.gramophone__rim,
+.gramophone__label {
+  position: absolute;
+  overflow: hidden;
+}
+
+.gramophone__rim {
+  --shine: 5.77%;
+  --reach: 866.7%;
+
+  top: 73%;
+  left: 2%;
+  width: 52%;
+  height: 9%;
+  color: #c9a274;
+  border-radius: 1.92% / 33.3%;
+}
+
+.gramophone__label {
+  --shine: 26.92%;
+  --reach: 185.7%;
+
+  top: 69%;
+  left: 19.33%;
+  width: 17.33%;
+  height: 4%;
+  color: #ffd27a;
 }
 
 .gramophone__box {
@@ -271,13 +320,14 @@
 }
 
 .gramophone__record {
-  transform-origin: 0 78px;
+  transform-origin: 28% 78%;
   animation: gramophone-wobble calc(var(--turn) / 2) ease-in-out infinite alternate paused;
 }
 
 .gramophone__shine {
-  transform-box: fill-box;
-  transform-origin: center;
+  position: absolute;
+  inset: 0 calc(50% - var(--shine) / 2);
+  background: currentColor;
   opacity: 0.6;
   animation: gramophone-pass calc(var(--turn) / 2) linear infinite paused;
   animation-delay: calc(var(--turn) / -2 * var(--turn-part));
@@ -323,7 +373,7 @@
 }
 
 .gramophone__horn {
-  transform-origin: 210px 45px;
+  transform-origin: 70% 45%;
 }
 
 .gramophone--playing .gramophone__horn {

@@ -1,0 +1,325 @@
+/* Koło ruletki (CasinoWheel.jsx): w każdej erze z czego innego */
+
+.wheel {
+  /* prehistoria: kamień, ochra, węgiel i kości */
+  --rim: #2c2118;
+  --bowl: #4a3a2a;
+  --bowl-edge: #1d150e;
+  --lose: #7a3a1c;
+  --lose-alt: #211a15;
+  --double: #d99a35;
+  --token: #55714a;
+  --line: #efe3c8;
+  --hub: #8b7458;
+  --mark: #7a2f14;
+  --ball: #c9c1b2;
+
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 14px 22px rgba(0, 0, 0, 0.6));
+}
+
+/* starożytność: marmur, terakota i brąz */
+.wheel[data-era="2"] {
+  --rim: #ebe3d3;
+  --bowl: #8c4526;
+  --bowl-edge: #4d2413;
+  --lose: #b9572f;
+  --lose-alt: #1d1512;
+  --double: #e6bd52;
+  --token: #2f7f86;
+  --line: #f6ead0;
+  --hub: #e4dac6;
+  --mark: #a8512e;
+  --ball: #cf9040;
+}
+
+/* średniowiecze: dąb, żelazo i barwy herbowe */
+.wheel[data-era="3"] {
+  --rim: #5d3d20;
+  --bowl: #2e2013;
+  --bowl-edge: #150e07;
+  --lose: #8c2320;
+  --lose-alt: #1f2c52;
+  --double: #dcae3f;
+  --token: #2f6b41;
+  --line: #aab2b7;
+  --hub: #4b3018;
+  --mark: #dcae3f;
+  --ball: #87929a;
+}
+
+/* nowożytność: mosiądz, granat i burgund */
+.wheel[data-era="4"] {
+  --rim: #a97c33;
+  --bowl: #1b2d39;
+  --bowl-edge: #0d171e;
+  --lose: #74243a;
+  --lose-alt: #15303d;
+  --double: #f0cf74;
+  --token: #3f7f6b;
+  --line: #f3dda3;
+  --hub: #152630;
+  --mark: #f0cf74;
+  --ball: #f6efe2;
+}
+
+/* współczesność: czerwone i czarne, mahoń i chrom */
+.wheel[data-era="5"] {
+  --rim: #5e1d12;
+  --bowl: #38100a;
+  --bowl-edge: #d6dde2;
+  --lose: #bb1a22;
+  --lose-alt: #121212;
+  --double: #f3c535;
+  --token: #11814a;
+  --line: #eef2f5;
+  --hub: #3a120c;
+  --mark: #dfe6ea;
+  --ball: #ffffff;
+}
+
+/* przyszłość: ciemność i neony */
+.wheel[data-era="6"] {
+  --rim: #0a1022;
+  --bowl: #070c1b;
+  --bowl-edge: #27e3f5;
+  --lose: #7c1457;
+  --lose-alt: #191346;
+  --double: #ffe04a;
+  --token: #14b8a6;
+  --line: #62f3ff;
+  --hub: #0a1230;
+  --mark: #62f3ff;
+  --ball: #e6feff;
+}
+
+.wheel__rim {
+  fill: none;
+  stroke: var(--rim);
+  stroke-width: 8;
+}
+
+.wheel__bowl {
+  fill: var(--bowl);
+  stroke: var(--bowl-edge);
+  stroke-width: 0.8;
+}
+
+.wheel__track {
+  fill: none;
+  stroke: rgba(0, 0, 0, 0.32);
+  stroke-width: 4.4;
+}
+
+.wheel__pocket {
+  fill: var(--lose);
+}
+
+.wheel__pocket[data-alt] {
+  fill: var(--lose-alt);
+}
+
+.wheel__pocket[data-kind="double"] {
+  fill: var(--double);
+}
+
+.wheel__pocket[data-kind="token"] {
+  fill: var(--token);
+}
+
+.wheel__line {
+  stroke: var(--line);
+  stroke-width: 0.9;
+  stroke-linecap: round;
+}
+
+.wheel__edge {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 0.9;
+}
+
+.wheel__hub {
+  fill: var(--hub);
+  stroke: var(--line);
+  stroke-width: 0.9;
+}
+
+.wheel__double {
+  fill: #2a1804;
+  font: 700 7px var(--font-display);
+}
+
+.wheel__medal {
+  fill: #33474d;
+  stroke: rgba(0, 0, 0, 0.45);
+  stroke-width: 0.4;
+}
+
+.wheel__ball {
+  fill: var(--ball);
+  stroke: rgba(0, 0, 0, 0.45);
+  stroke-width: 0.25;
+}
+
+.wheel__shadow {
+  fill: rgba(0, 0, 0, 0.45);
+}
+
+.wheel__glint {
+  fill: rgba(255, 255, 255, 0.85);
+}
+
+/* ---------- Ozdoby er ---------- */
+
+.wheel__stone {
+  fill: #8f7c66;
+  stroke: #2a2018;
+  stroke-width: 0.9;
+}
+
+.wheel__hand {
+  fill: var(--mark);
+  opacity: 0.85;
+}
+
+.wheel__meander {
+  fill: none;
+  stroke: var(--mark);
+  stroke-width: 1.1;
+}
+
+.wheel__leaf {
+  fill: #6d7d3c;
+}
+
+.wheel__ray {
+  fill: #cf9040;
+}
+
+.wheel__strap {
+  fill: #59646b;
+  stroke: #20272b;
+  stroke-width: 0.5;
+}
+
+.wheel__stud {
+  fill: #b7c0c5;
+  stroke: #20272b;
+  stroke-width: 0.4;
+}
+
+.wheel__rose {
+  fill: rgba(220, 174, 63, 0.16);
+  stroke: var(--mark);
+  stroke-width: 0.9;
+}
+
+.wheel__cross {
+  fill: var(--mark);
+}
+
+.wheel__tick {
+  stroke: #2b1b06;
+}
+
+.wheel__circle {
+  fill: none;
+  stroke: var(--mark);
+  stroke-width: 0.5;
+}
+
+.wheel__point {
+  fill: var(--mark);
+}
+
+.wheel__point--dark {
+  fill: #a8762a;
+}
+
+.wheel__point--minor {
+  fill: #d8c9a6;
+}
+
+.wheel__bulb {
+  fill: #fff0b0;
+  filter: drop-shadow(0 0 1.4px #ffd35a);
+  animation: wheel-bulb 1.2s steps(1) infinite;
+}
+
+@keyframes wheel-bulb {
+  50% {
+    fill: #8a5a22;
+    filter: none;
+  }
+}
+
+.wheel__chrome {
+  fill: #c5ced4;
+  stroke: #59646b;
+  stroke-width: 0.5;
+}
+
+.wheel__shine {
+  fill: #ffffff;
+}
+
+.wheel__neon {
+  fill: none;
+  stroke: #ff3fb0;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 1.6px #ff3fb0);
+}
+
+.wheel__neon--thin {
+  stroke: var(--line);
+  stroke-width: 0.8;
+  filter: drop-shadow(0 0 1.4px var(--line));
+}
+
+.wheel__orbit {
+  animation: wheel-orbit 24s linear infinite;
+}
+
+.wheel__orbit--back {
+  animation-direction: reverse;
+}
+
+@keyframes wheel-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.wheel__hex {
+  fill: rgba(39, 227, 245, 0.08);
+  stroke: var(--line);
+  stroke-width: 0.7;
+}
+
+.wheel__core {
+  fill: #dffcff;
+  filter: drop-shadow(0 0 3px var(--line));
+}
+
+.wheel[data-era="6"] :is(.wheel__line, .wheel__edge, .wheel__ball) {
+  filter: drop-shadow(0 0 0.9px var(--line));
+}
+
+/* niska jakość: bez poświat i ruchu ozdób */
+[data-graphics="low"] .wheel,
+[data-graphics="low"] .wheel * {
+  filter: none;
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wheel__bulb,
+  .wheel__orbit {
+    animation: none;
+  }
+}

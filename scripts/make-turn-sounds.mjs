@@ -1,11 +1,11 @@
-/* Robi dźwięki tury (src/assets/sounds/turn/*.wav): tyknięcie zegara, sygnał „Twoja tura”
-   i kucie ulepszenia.
-   Uruchomienie: node scripts/make-turn-sounds.mjs
+/* Robi dźwięki tury (originals/sounds/turn/*.wav): tyknięcie zegara, sygnał „Twoja tura”,
+   kucie ulepszenia i ruletkę.
+   Uruchomienie: node scripts/make-turn-sounds.mjs, a potem node scripts/compress-media.mjs turn
    Wszystkie są syntezowane, więc zamiast każdego pliku można wstawić własne nagranie. */
 import { mkdirSync, writeFileSync } from "node:fs";
 
 const RATE = 32000;
-const OUT = new URL("../src/assets/sounds/turn/", import.meta.url);
+const OUT = new URL("../originals/sounds/turn/", import.meta.url);
 const TAU = Math.PI * 2;
 
 let seed = 11;
@@ -81,6 +81,29 @@ save("forge.wav", FORGE_TIME, 0.85, (t) => {
   const hiss = after < 0 ? 0 : 0.3 * noise() * Math.min(1, after / 0.03) * Math.exp(-after / 0.16);
   const hits = FORGE_HITS.reduce((sum, at, i) => sum + (0.6 + i * 0.12) * clang(t - at * FORGE_TIME), 0);
   return hits + fire + hiss;
+});
+
+// Ruletka: piłka toczy się po torze coraz wolniej, a potem stuka o ścianki przegródek i wpada do jednej.
+// Chwile jak w locie piłki (casino.js): schodzi z toru po FALL, leży po LAND, a między nimi podskakuje
+const SPIN_TIME = 6.2;
+const LAND = 0.8 * SPIN_TIME;
+const FALL = 0.68 * LAND;
+const BOUNCES = [0.3, 0.55, 0.78, 0.93, 1].map((part) => FALL + (LAND - FALL) * part);
+const clack = (t) =>
+  t < 0
+    ? 0
+    : noise() * Math.exp(-t / 0.002) +
+      0.9 * Math.sin(TAU * 1750 * t) * Math.exp(-t / 0.012) +
+      0.6 * Math.sin(TAU * 620 * t) * Math.exp(-t / 0.03);
+let rolling = 0;
+save("roulette.wav", SPIN_TIME, 0.8, (t) => {
+  // prędkość piłki maleje do zera przy lądowaniu; szum i jego falowanie zwalniają razem z nią
+  const speed = Math.max(0, 1 - t / LAND) ** 0.75;
+  rolling += (noise() - rolling) * (0.08 + 0.25 * speed);
+  const lap = 1 + 0.35 * Math.sin(TAU * 6 * (1 - (1 - Math.min(1, t / LAND)) ** 1.75));
+  const roll = rolling * lap * speed * Math.min(1, t / 0.15) * (t < LAND ? 1 : 0);
+  const hits = BOUNCES.reduce((sum, at, i) => sum + (0.9 - i * 0.13) * clack(t - at), 0);
+  return roll + 0.8 * hits;
 });
 
 save("your-turn.wav", 1.5, 0.75, (t) => bell(t, 587.3) + 1.1 * bell(t - 0.17, 784));

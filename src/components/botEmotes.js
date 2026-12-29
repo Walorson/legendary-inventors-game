@@ -11,7 +11,7 @@ const LOSING_REST = 3;
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
 // Ostatni (albo jeden z ostatnich) i wyraźnie za liderem
-export function isLosing(player, players) {
+function isLosing(player, players) {
   const totals = players.map((entry) => getPoints(entry).total);
   const mine = getPoints(player).total;
   return mine === Math.min(...totals) && Math.max(...totals) - mine >= LOSING_GAP;

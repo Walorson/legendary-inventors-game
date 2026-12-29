@@ -6,7 +6,8 @@ import "./HaltScreen.css";
 
 // Gra sieciowa stoi, bo ktoś wyszedł: najpierw czekamy na jego powrót, potem pozostali głosują.
 // halt: { phase: "wait" | "vote", endsAt, bot, end, voters, mine }, names: na kogo czekamy
-export default function HaltScreen({ halt, names, onExit }) {
+// spectator: oglądam, więc nie głosuję
+export default function HaltScreen({ halt, names, spectator = false, onExit }) {
   const seconds = useSecondsTo(halt.endsAt);
   const voting = halt.phase === "vote";
   const vote = (choice, count, label) => (
@@ -14,6 +15,7 @@ export default function HaltScreen({ halt, names, onExit }) {
       type="button"
       className="halt__vote"
       aria-pressed={halt.mine === choice}
+      disabled={spectator}
       onClick={() => sendVote(choice)}
     >
       {label}
@@ -45,7 +47,7 @@ export default function HaltScreen({ halt, names, onExit }) {
           </>
         )}
         <button type="button" className="halt__exit" onClick={onExit}>
-          {t("Wyjdź do menu głównego")}
+          {spectator ? t("Wyjdź z trybu oglądania") : t("Wyjdź do menu głównego")}
         </button>
       </section>
     </div>

@@ -1,16 +1,19 @@
 import { useSyncExternalStore } from "react";
 import { io } from "socket.io-client";
-import { claimIdentity, pageId, rememberGame } from "./identity";
+import { claimIdentity, pageId } from "./identity";
+import { getSettings, subscribeSettings } from "../settings";
 
-/* Połączenie z serwerem gry (server/rooms.js). Stan leży poza Reactem, więc przeżywa
-   przejście z menu do gry i z powrotem; komponenty czytają go przez useOnline().
+/* Połączenie z serwerem gry (server/rooms.js), otwarte od wejścia do menu, żeby inni mogli nas
+   zaprosić. Stan leży poza Reactem, więc przeżywa przejście z menu do gry i z powrotem; komponenty
+   czytają go przez useOnline().
 
    status: "off" | "connecting" | "on"
    rooms: lista pokoi, room: mój pokój albo null (widok z serwera, viewFor), chat: rozmowa w nim
    resume: gra, do której mogę wrócić z menu { id, name, era }, albo null
    penaltyUntil: kiedy (performance.now()) mija kara za wyjście z gry, albo null,
      penaltyTotal: ile ms trwa cała; kicked: twórca wyrzucił mnie z ostatniego lobby
-   game: ustawienia trwającej gry sieciowej { id, seed, first, seats, seat, … } albo null
+   people: aktywni gracze [{ id, name, state }] albo null, invite: zaproszenie { id, name, from } albo null
+   game: ustawienia trwającej gry sieciowej { id, seed, first, seats, seat, spectator, … } albo null
    acts: ruchy tej gry po kolei (Game wykonuje je u siebie)
    synced: mam wszystkie ruchy i serwer wie, że jestem przy grze; session: rośnie z każdym powrotem
    lost: null | "gone" (gry już nie ma) | "replaced" (grę otworzyła inna karta) */
@@ -21,7 +24,7 @@ const SERVER = import.meta.env.VITE_SERVER_URL || `${location.protocol}//${locat
 const NO_GAME = { game: null, acts: [], synced: false, lost: null };
 let state = {
   status: "off", rooms: null, room: null, chat: [], resume: null, penaltyUntil: null,
-  penaltyTotal: 0, kicked: false, session: 0, ...NO_GAME,
+  penaltyTotal: 0, kicked: false, people: null, invite: null, session: 0, ...NO_GAME,
 };
 const listeners = new Set();
 const set = (patch) => {
@@ -60,10 +63,14 @@ function addActs(entries) {
 // Dogania grę, którą mam otwartą: po zerwanym połączeniu albo gdy brakuje któregoś ruchu
 async function sync() {
   if (!state.game) return;
-  const { id } = state.game;
-  const { error, acts } = await ask("game:return", { game: id, from: state.acts.length });
+  const { id, spectator } = state.game;
+  const from = state.acts.length;
+  const { error, game, acts } = spectator
+    ? await ask("game:watch", { ...watched, from })
+    : await ask("game:return", { game: id, from });
   if (state.game?.id !== id) return;
-  if (error === "gone") set({ lost: "gone" });
+  // w oglądanym pokoju mogła się już zacząć następna gra
+  if (["gone", "over", "banned"].includes(error) || (game && game.id !== id)) set({ lost: "gone" });
   else if (error) setTimeout(() => socket?.connected && !state.synced && sync(), 1000);
   else {
     addActs(acts);
@@ -72,7 +79,26 @@ async function sync() {
 }
 
 const startsAt = (left) => (left === null ? null : performance.now() + left);
-const reportPresence = () => socket?.emit("presence", { hidden: document.hidden });
+
+// Co widzą inni na liście aktywnych: mój pseudonim i czy gram właśnie u siebie
+let local = false;
+let reportedName = null;
+let nameTimer = null;
+const reportPresence = () => {
+  reportedName = getSettings().nickname;
+  socket?.emit("presence", { hidden: document.hidden, nickname: reportedName, local });
+};
+subscribeSettings(() => {
+  if (getSettings().nickname === reportedName) return;
+  // przy pisaniu w opcjach dopiero całość
+  clearTimeout(nameTimer);
+  nameTimer = setTimeout(reportPresence, 500);
+});
+export function reportLocalGame(on) {
+  if (local === on) return;
+  local = on;
+  reportPresence();
+}
 
 function open(token) {
   set({ status: "connecting" });
@@ -80,18 +106,21 @@ function open(token) {
   socket.on("connect", () => {
     set({ status: "on" });
     if (watching) socket.emit("rooms:watch");
+    if (inviting) socket.emit("people:watch");
     reportPresence();
     sync();
   });
   socket.on("disconnect", () => set({ status: "connecting", synced: false }));
   // ta sama gra w drugiej karcie: ta karta przestaje grać
   socket.on("replaced", () => {
-    set({ status: "off", rooms: null, room: null, resume: null, lost: state.game ? "replaced" : null });
+    set({ status: "off", rooms: null, room: null, resume: null, invite: null, lost: state.game ? "replaced" : null });
     socket.disconnect();
     socket = null;
     wanted = false;
   });
   socket.on("rooms", (rooms) => set({ rooms }));
+  socket.on("people", (people) => set({ people }));
+  socket.on("invite", (invite) => set({ invite }));
   socket.on("room", (room) =>
     set({
       room: room && {
@@ -109,21 +138,14 @@ function open(token) {
     const added = entries.filter(({ id }) => !known.has(id)).map((entry) => ({ ...entry, mine: Boolean(mine) }));
     set({ chat: [...state.chat, ...added].slice(-100) });
   });
-  socket.on("resume", (resume) => {
-    set({ resume });
-    if (resume) rememberGame(true);
-    else if (!state.game && !state.penaltyUntil) rememberGame(false);
-  });
-  socket.on("penalty", (left, total) => {
-    set({ penaltyUntil: left > 0 ? performance.now() + left : null, penaltyTotal: total });
-    // po odświeżeniu strony taśma z karą ma się pokazać od razu w menu
-    if (left > 0) rememberGame(true);
-  });
+  socket.on("resume", (resume) => set({ resume }));
+  socket.on("penalty", (left, total) =>
+    set({ penaltyUntil: left > 0 ? performance.now() + left : null, penaltyTotal: total })
+  );
   socket.on("kicked", () => set({ kicked: true }));
-  socket.on("game:start", (game) => {
-    rememberGame(true);
-    set({ ...NO_GAME, game, synced: true });
-  });
+  socket.on("game:start", (game) => set({ ...NO_GAME, game, invite: null, synced: true }));
+  // pokój, którego grę oglądam, został zamknięty
+  socket.on("game:gone", () => state.game?.spectator && set({ lost: "gone", room: null }));
   socket.on("game:act", (entry) => {
     if (!state.game) return;
     if (entry.n > state.acts.length) sync();
@@ -141,19 +163,8 @@ export async function connect() {
   if (wanted && !socket) open(token);
 }
 
-// Po wczytaniu strony: łączy się tylko, gdy może czekać niedokończona gra
-export async function connectIfPlaying() {
-  const { wasPlaying } = await claimIdentity();
-  if (wasPlaying) connect();
-}
-
-export function disconnect() {
-  wanted = false;
-  document.removeEventListener("visibilitychange", reportPresence);
-  socket?.disconnect();
-  socket = null;
-  set({ status: "off", rooms: null, room: null, chat: [], resume: null, kicked: false, ...NO_GAME });
-}
+// Wyjście z listy pokoi: komunikat o wyrzuceniu z lobby już nie wraca
+export const forgetKick = () => set({ kicked: false });
 
 // Lista pokoi przychodzi tylko wtedy, gdy ktoś na nią patrzy
 let watching = false;
@@ -164,6 +175,23 @@ export function watchRooms() {
     watching = false;
     socket?.emit("rooms:unwatch");
   };
+}
+
+// Lista aktywnych graczy, tak samo
+let inviting = false;
+export function watchPeople() {
+  inviting = true;
+  socket?.emit("people:watch");
+  return () => {
+    inviting = false;
+    socket?.emit("people:unwatch");
+    set({ people: null });
+  };
+}
+export const invitePlayer = (player) => ask("room:invite", { player });
+export function answerInvite(accepted) {
+  if (!accepted) socket?.emit("invite:decline", { id: state.invite?.id });
+  set({ invite: null });
 }
 
 export const createRoom = (data) => ask("room:create", data);
@@ -191,10 +219,7 @@ export const sendAct = (action) => send("game:act", action);
 export const sendEmote = (seat, emote) => send("game:emote", { seat, emote });
 export const sendVote = (choice) => send("game:vote", { choice });
 export const reportEra = (era) => send("game:era", { era });
-export const reportFinished = (game) => {
-  send("game:finished", { game });
-  rememberGame(false);
-};
+export const reportFinished = (game) => send("game:finished", { game });
 
 // Powrót z ekranu końcowego do lobby
 export const closeGame = () => set(NO_GAME);
@@ -215,3 +240,20 @@ export async function returnToGame() {
 
 // Wyjście na dobre: kara czasowa zamiast możliwości powrotu
 export const abandonGame = () => ask("game:abandon", {});
+
+/* ---------- Oglądanie cudzej gry ---------- */
+
+// data: { id, password, nickname } pokoju; zostają, żeby po zerwanym połączeniu wejść jeszcze raz
+let watched = null;
+export async function watchGame(data) {
+  const { error, game, acts } = await ask("game:watch", data);
+  if (error) return { error };
+  watched = data;
+  set({ ...NO_GAME, game: { ...game, replay: true }, acts, synced: true });
+  return { ok: true };
+}
+export function stopWatching() {
+  socket?.emit("game:unwatch");
+  watched = null;
+  set({ ...NO_GAME, room: null });
+}

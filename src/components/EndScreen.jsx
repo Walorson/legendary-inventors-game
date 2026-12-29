@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { BarsChart, PlacesChart, PointsChart } from "./EndCharts";
 import WorldMap, { CompassRose } from "./WorldMap";
+import { GameScene } from "./GameBackdrop";
 import { eraLabel, teamLabel } from "./gameLogic";
 import { inkOf } from "../data/playerColors";
 import { POINT_KINDS, entrantsOf, gainedIn, rowOf } from "./gameStats";
@@ -21,9 +22,9 @@ const DEEDS = [
 // rounds: stan po każdej erze (snapshotEra), startPoints: punkty każdego gracza na starcie
 // (start z oświeconymi wynalazcami może je dawać)
 // clock: zegar gry (gameClock.js), po finale już stoi: ile trwał mecz
-// online: zamiast nowej gry powrót do pokoju
+// online: zamiast nowej gry powrót do pokoju, a obserwującego (spectator) do listy pokoi
 // W trybie drużynowym klasyfikacja jest drużynowa, a pod każdą drużyną są jej gracze.
-export default function EndScreen({ players, rounds, startPoints, clock, online = false, onReplay, onExit }) {
+export default function EndScreen({ players, rounds, startPoints, clock, online = false, spectator = false, onReplay, onExit }) {
   const [deed, setDeed] = useState("items");
   const [matchTime] = useState(() => formatClock(clock.match.read() / 1000));
   const result = rounds.at(-1);
@@ -58,9 +59,13 @@ export default function EndScreen({ players, rounds, startPoints, clock, online 
     ...deeds.map(({ key, label }) => ({ key, label, valueOf: (row) => row[key] })),
   ];
   const bestOf = (valueOf) => Math.max(...result.rows.map(valueOf));
+  let again = t("Zagraj ponownie");
+  if (spectator) again = t("Wróć do listy pokoi");
+  else if (online) again = t("Wróć do pokoju");
 
   return (
     <div className="game end-screen">
+      <GameScene />
       <WorldMap />
       <header className="end-screen__header">
         <CompassRose className="end-screen__rose" />
@@ -78,7 +83,7 @@ export default function EndScreen({ players, rounds, startPoints, clock, online 
             {t("Menu główne")}
           </button>
           <button type="button" className="end-screen__primary" onClick={onReplay} autoFocus>
-            {online ? t("Wróć do pokoju") : t("Zagraj ponownie")}
+            {again}
           </button>
         </div>
       </header>

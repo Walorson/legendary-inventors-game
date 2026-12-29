@@ -8,6 +8,7 @@ import { portraitOf, quality } from "../images";
 import { SOUNDS, playEffect } from "../sounds";
 import { inventorName, t } from "../i18n";
 import "./Finale.css";
+import { reducedMotion } from "../utilities/reducedMotion";
 
 // Czasy (ms); wydłużanie pasków i zamiana miejsc: transition w Finale.css
 const INTRO = 1700; // sam napis i puste paski
@@ -16,8 +17,6 @@ const GROW = 1000; // liczenie punktów w pasku
 const DRUMS = 2700; // werbel przed ogłoszeniem
 const WINNER = 8000; // zwycięzca, potem samo przechodzi do podsumowania
 
-const isReduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
 // Liczba dolicza się płynnie do nowej wartości
 function CountUp({ value }) {
   const [shown, setShown] = useState(value);
@@ -25,7 +24,7 @@ function CountUp({ value }) {
   useEffect(() => {
     const from = shownRef.current;
     const start = performance.now();
-    const duration = isReduced() ? 0 : GROW;
+    const duration = reducedMotion() ? 0 : GROW;
     let frame = requestAnimationFrame(function step(now) {
       const progress = duration ? Math.min(1, Math.max(0, now - start) / duration) : 1;
       shownRef.current = Math.round(from + (value - from) * (1 - (1 - progress) ** 2));

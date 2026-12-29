@@ -1,10 +1,4 @@
 import { Fragment, createElement } from "react";
-import de from "./locales/de";
-import en from "./locales/en";
-import es from "./locales/es";
-import ko from "./locales/ko";
-import uk from "./locales/uk";
-import zh from "./locales/zh";
 import { INVENTIONS, INVENTORS } from "./names";
 import { loadFonts } from "./fonts";
 
@@ -32,7 +26,12 @@ export const LANGUAGES = [
   { value: "ko", label: "한국어" },
 ];
 
-const LOCALES = { en, de, es, uk, zh, ko };
+// Tłumaczenia pobierają się dopiero, gdy ktoś wybierze dany język; polski jest w kodzie
+const files = import.meta.glob("./locales/*.js", { import: "default" });
+const locales = { pl: {} };
+export async function loadLanguage(value) {
+  locales[value] ??= await files[`./locales/${value}.js`]();
+}
 
 let language = "pl";
 let plurals = new Intl.PluralRules(language);
@@ -45,7 +44,7 @@ export function setLanguage(value) {
   loadFonts(value);
 }
 
-const lookup = (text) => LOCALES[language]?.[text] ?? text;
+const lookup = (text) => locales[language]?.[text] ?? text;
 
 export const t = (text, values) =>
   values

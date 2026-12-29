@@ -7,14 +7,9 @@ import electricity from "../assets/icons/electricity.png";
 import mechanics from "../assets/icons/mechanics.png";
 import chemistry from "../assets/icons/chemistry.png";
 import math from "../assets/icons/math.png";
-import { quality } from "../images";
+import { portraitOf, quality } from "../images";
 import { useSettings } from "../settings";
 import { inventorName, t } from "../i18n";
-
-const images = import.meta.glob(
-  "../assets/inventors/**/*.jpg",
-  { eager: true, import: "default" }
-);
 
 // inventor: model Inventor (statystyki jako obiekt); kolejność pól jak na karcie wynalazku
 // team: klasa motywu drużyny, np. "modern-team" (albo samo "modern")
@@ -24,12 +19,6 @@ function InventorCard({ inventor = new Inventor(), team = "anquity", upgrades = 
   // po zmianie jakości grafiki obrazki przełączają się od razu
   useSettings();
   const teamClass = team.endsWith("-team") ? team : `${team}-team`;
-
-  const path = Object.keys(images).find((path) =>
-    path.endsWith(`/${inventor.name.toLowerCase()}.jpg`)
-  );
-
-  const image = images[path];
 
   return (
     <div className={`inventor-card inventor-card--steampunk ${teamClass}`}>
@@ -81,7 +70,7 @@ function InventorCard({ inventor = new Inventor(), team = "anquity", upgrades = 
         <div className="inventor-card__content">
           <div className="inventor-card__image-frame">
             <img
-              src={quality(image)}
+              src={quality(portraitOf(inventor.name))}
               alt={inventorName(inventor.name)}
               className="inventor-card__image"
             />

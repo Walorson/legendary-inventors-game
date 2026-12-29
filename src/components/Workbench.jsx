@@ -1,3 +1,4 @@
+import { memo } from "react";
 /* Stół rzemieślniczy pod wynalazkami: drewniany blat (tło w Game.css, .game-board),
    a między kartami narzędzia i ślady pracy: linijka, młotek, klucz, ołówek, cyrkiel,
    gwoździe, plamy po kawie i oleju, przypalenia, wióry. Tylko ozdoba, nie łapie kliknięć.
@@ -244,7 +245,7 @@ const STAINS = [
   [40, 66, 10, "dust"],
 ];
 
-export default function Workbench() {
+export default memo(function Workbench() {
   return (
     <div className="workbench" aria-hidden="true">
       <Defs />
@@ -265,4 +266,4 @@ export default function Workbench() {
       ))}
     </div>
   );
-}
+});

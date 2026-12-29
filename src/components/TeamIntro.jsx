@@ -1,25 +1,16 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import "./TeamIntro.css";
-import introMusic from "../assets/intro/team-show.mp3";
+import introMusic from "../assets/intro/team-show.m4a";
 import { particleFactor, volumeFactor } from "../settings";
-import { quality } from "../images";
+import { portraitOf, quality } from "../images";
 import { inventorName, t } from "../i18n";
+import { reducedMotion } from "../utilities/reducedMotion";
 
 /* Prezentacja drużyn przed grą, w steampunkowej fabryce: w tle kowale kują, koła zębate
    kręcą się i iskrzą, z kominów leci dym. Dla każdego gracza: plansza z nazwą gracza,
    po kolei jego wynalazcy (portret i nazwisko jak rozżarzony metal, przy położeniu
    sypią się iskry), cała drużyna razem w ogniu, a między graczami wybuch kuźni i VS.
    Klik / Enter / spacja: następny krok, Escape albo "Pomiń": od razu do gry. */
-
-const images = import.meta.glob("../assets/inventors/**/*.jpg", {
-  eager: true,
-  import: "default",
-});
-
-const imageOf = (name) => {
-  const path = Object.keys(images).find((p) => p.endsWith(`/${name.toLowerCase()}.jpg`));
-  return images[path];
-};
 
 // Ile trwa każdy krok (ms): napis musi dać się przeczytać, ale całość nie może się dłużyć
 const DURATION = {
@@ -93,8 +84,6 @@ function useIntroMusic(fadeOut) {
 }
 
 const random = (min, max) => min + Math.random() * (max - min);
-const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
 /* ---------- Iskry, żar i ogień (canvas nad tłem) ---------- */
 
 // Rysuje cząstki i udostępnia przez forgeRef: burst(x, y, ile, siła) i setFire(true/false).
@@ -448,7 +437,7 @@ function InventorStep({ inventor, index, total, forgeRef }) {
       <span className="intro-inventor__count">
         {index + 1} / {total}
       </span>
-      <HotPortrait src={imageOf(inventor.name)} alt={inventorName(inventor.name)} portraitRef={portraitRef} />
+      <HotPortrait src={portraitOf(inventor.name)} alt={inventorName(inventor.name)} portraitRef={portraitRef} />
       <HotText text={inventorName(inventor.name)} className="intro-inventor__name" />
     </div>
   );
@@ -460,7 +449,7 @@ function TeamMember({ inventor, index, forgeRef }) {
   return (
     <li style={{ "--i": index }}>
       <HotPortrait
-        src={imageOf(inventor.name)}
+        src={portraitOf(inventor.name)}
         alt={inventorName(inventor.name)}
         portraitRef={portraitRef}
         burning

@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import PointsToken from "./PointsToken";
 import InventorTile from "./InventorTile";
 import QuestGauge from "./QuestGauge";
-import { getQuest, isEnlightened } from "./gameLogic";
+import { getQuest, isEnlightened, questEarned, questPart } from "./gameLogic";
 import { STATS } from "../data/stats";
 import { fitWindow } from "./fitWindow";
 import { inventorName, t } from "../i18n";
@@ -17,6 +17,9 @@ export default function InventorPreview({ inventor, player, onClose }) {
     (total, goal, i) => total + Math.max(0, goal - inventor.stats[i]),
     0
   );
+
+  // „Częściowe zadanie”: ile daje jedna statystyka i ile z całej nagrody już ktoś dostał
+  const part = questPart(inventor);
 
   useEffect(() => {
     closeRef.current?.focus();
@@ -75,6 +78,16 @@ export default function InventorPreview({ inventor, player, onClose }) {
               {enlightened
                 ? t("Zadanie wykonane.")
                 : t("Podnieś każdą wskazówkę do kolorowego pola. Ulepszenia idą po kolei: 1, 2, 3, 4.")}
+              {!enlightened && part > 0 && (
+                <>
+                  {" "}
+                  {t("Każda ukończona statystyka: {part} pkt. Zdobyte: {earned} z {total}.", {
+                    part,
+                    earned: questEarned(inventor),
+                    total: inventor.questReward,
+                  })}
+                </>
+              )}
             </span>
             <span className="inventor-preview__reward">
               {inventor.rewardedTo

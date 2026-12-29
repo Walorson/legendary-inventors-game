@@ -18,7 +18,7 @@ const PLAYER_COUNTS = Array.from({ length: TEAMS.length - MIN_PLAYERS + 1 }, (_,
 }));
 
 // Ilu graczy przy stole. min: mniej się nie da, bo tylu już siedzi; only: tylko tylu może grać
-export function PlayerCount({ value, min = MIN_PLAYERS, only = null, onChange }) {
+function PlayerCount({ value, min = MIN_PLAYERS, only = null, onChange }) {
   return (
     <Choice
       label={t("Liczba graczy")}
@@ -106,18 +106,26 @@ export function GroupPicker({ group, label, full = [], disabled = false, onChang
   );
 }
 
-// Losowanie dla wszystkich graczy pod listą miejsc. teamPlay: jest też losowanie drużyn 2 na 2
-function ShuffleButtons({ teamPlay, onGroups, onTeams }) {
+// Pod listą miejsc: losowanie dla wszystkich graczy (teamPlay: jest też losowanie drużyn 2 na 2)
+// i zapraszanie do pokoju. Przycisk jest tylko wtedy, gdy ma co robić
+function SeatButtons({ onGroups, onTeams, onInvite }) {
   return (
     <div className="setup__shuffle">
-      {teamPlay && (
+      {onGroups && (
         <button type="button" onClick={onGroups}>
           {t("Wylosuj drużyny")}
         </button>
       )}
-      <button type="button" onClick={onTeams}>
-        {t("Wylosuj wynalazców")}
-      </button>
+      {onTeams && (
+        <button type="button" onClick={onTeams}>
+          {t("Wylosuj wynalazców")}
+        </button>
+      )}
+      {onInvite && (
+        <button type="button" className="setup__invite" onClick={onInvite}>
+          {t("Zaproś graczy")}
+        </button>
+      )}
     </div>
   );
 }
@@ -156,12 +164,16 @@ function Hint({ label, children }) {
 // rules: jak DEFAULT_RULES w LocalGameSetup, onChange({ …zmienione });
 // children: miejsca graczy (.setup__seat); locked: widać, ale nie można zmieniać.
 // onShuffleGroups, onShuffleTeams: losowanie numerów drużyn i wynalazców dla wszystkich.
+// onInvite: okno zapraszania (tylko w pokoju, dla każdego, kto w nim jest)
 // Od lewej według ważności: drużyny, liczba graczy i czas, na końcu boty i ery.
 export default function GameSettings({
   count, minCount, rules, hasBots, locked = false, onCount, onChange,
-  onShuffleGroups, onShuffleTeams, children,
+  onShuffleGroups, onShuffleTeams, onInvite, children,
 }) {
-  const { eras, botLevel, timed, turnTime, quick = false, teamPlay = false, crafting = false, shady = false, eureka = false, shuffle = false } = rules;
+  const {
+    eras, botLevel, timed, turnTime, quick = false, teamPlay = false, crafting = false, shady = false, eureka = false,
+    shuffle = false, partialQuests = false, noStash = false, gamble = false,
+  } = rules;
   const modes = [
     {
       key: "quick",
@@ -181,13 +193,13 @@ export default function GameSettings({
       key: "shady",
       on: shady,
       label: t("Szemrany"),
-      about: t("Przedmioty i patenty w panelach innych graczy są zabite dechami. Nie wiesz, co mają ani ile tego jest. W trybie drużynowym widzisz tylko rzeczy swojej drużyny."),
+      about: t("Naukowcy, przedmioty i patenty innych graczy są zabite dechami. Nie wiesz, co mają, ani kiedy ulepszają albo budzą naukowców. W trybie drużynowym widzisz tylko swoją drużynę."),
     },
     {
       key: "eureka",
       on: eureka,
       label: t("Eureka"),
-      about: t("Nie widać, czego wymagają wynalazki ani jakie dają żetony. Klocki wkładasz w ciemno, a te, które się nie zmieszczą, przepadają. Inni nie widzą, co się zmieściło. Na karcie możesz robić notatki tylko dla siebie."),
+      about: t("Nie widać, czego wymagają wynalazki ani jakie dają żetony. Klocki wkładasz w ciemno, a te, które się nie zmieszczą, przepadają. Wszyscy widzą, kto co włożył i ile weszło, a co turę odkrywa się jedno wymagane pole. Na karcie możesz robić notatki tylko dla siebie."),
     },
     {
       key: "shuffle",
@@ -202,6 +214,24 @@ export default function GameSettings({
       on: crafting,
       label: t("Kuźnia ulepszeń"),
       about: t("Z dwóch ulepszeń możesz wykuć jedno o sumie ich wartości, najwyżej 5, i dostać za nie tyle samo punktów. Kuźnię otwiera kowadło w rogu Twojego panelu albo klawisz C."),
+    },
+    {
+      key: "gamble",
+      on: gamble,
+      label: t("Hazard"),
+      about: t("Postaw swój patent na ruletce. Masz 1/5 szans, że będzie wart dwa razy więcej, 1/5 na losowe ulepszenie od 2 do 4 i 3/5 na to, że Galileusz Cię wyśmieje, a patent przepadnie. Kasyno otwiera ruletka na dole Twojego panelu albo klawisz H."),
+    },
+    {
+      key: "partialQuests",
+      on: partialQuests,
+      label: t("Częściowe zadanie"),
+      about: t("Każda statystyka naukowca podniesiona do celu daje od razu 1/4 punktów jego zadania, w dół. Resztę dostajesz za całe zadanie. Za zadanie warte 6 punktów to 1, 1 i 1, a na końcu 3."),
+    },
+    {
+      key: "noStash",
+      on: noStash,
+      label: t("Brak zmian"),
+      about: t("Z końcem Twojej tury przepadają wszystkie nieużyte żetony. Zostają tylko żetony z punktami i łańcuchy, bo działają same."),
     },
   ];
   // Serwer sprzed dodania trybów nie odsyła ich w ustawieniach pokoju i pominąłby każdą zmianę
@@ -225,7 +255,13 @@ export default function GameSettings({
       <fieldset className="setup__teams">
         <legend>{teamPlay ? t("Gracze i drużyny") : t("Drużyny")}</legend>
         {children}
-        {!locked && <ShuffleButtons teamPlay={teamPlay} onGroups={onShuffleGroups} onTeams={onShuffleTeams} />}
+        {(!locked || onInvite) && (
+          <SeatButtons
+            onGroups={locked || !teamPlay ? undefined : onShuffleGroups}
+            onTeams={locked ? undefined : onShuffleTeams}
+            onInvite={onInvite}
+          />
+        )}
       </fieldset>
 
       {/* locked wyłącza same opcje: pytajniki działają dla wszystkich.

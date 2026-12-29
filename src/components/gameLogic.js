@@ -37,7 +37,7 @@ export function seatName(seat, bots, nickname = "") {
 // klocki) jako tablicę. Kolejność taka jak na kartach (InventionCard):
 // [elektryczność, chemia, mechanika, matematyka]
 export const STAT_KEYS = ["electricity", "chemistry", "mechanics", "math"];
-export const toStatArray = (stats) => STAT_KEYS.map((key) => stats[key] ?? 0);
+const toStatArray = (stats) => STAT_KEYS.map((key) => stats[key] ?? 0);
 // i z powrotem, do wyświetlania na karcie: [1, 0, 2, 0] → { electricity: 1, chemistry: 0, ... }
 export const toStatObject = (values) =>
   Object.fromEntries(STAT_KEYS.map((key, i) => [key, values[i] ?? 0]));
@@ -46,7 +46,8 @@ export const toStatObject = (values) =>
 const QUICK_QUESTS = 0.5;
 
 // Wynalazcy gracza na podstawie wylosowanego zespołu.
-export const createInventors = (team, playerId, quick = false) =>
+// partialQuests: działa „Częściowe zadanie” (patrz questEarned)
+export const createInventors = (team, playerId, quick = false, partialQuests = false) =>
   team.inventors.map((inventor, i) => {
     const stats = toStatArray(inventor.stats);
     return {
@@ -59,6 +60,8 @@ export const createInventors = (team, playerId, quick = false) =>
       stats,
       upgrades: stats.map(() => 0), // ile razy ulepszono każdą statystykę
       questReward: inventor.questReward * (quick ? QUICK_QUESTS : 1),
+      partialQuests,
+      paid: 0, // przeplatanka: ile punktów z tego zadania wzięli już poprzedni właściciele
       asleep: false,
     };
   });
@@ -71,6 +74,22 @@ export const getQuest = (inventor) => toStatArray(inventor.model.quest);
 // Zadanie wykonane: wynalazca doznał Oświecenia
 export const isEnlightened = (inventor) =>
   getQuest(inventor).every((goal, i) => inventor.stats[i] >= goal);
+
+/* Częściowe zadanie (funkcja eksperymentalna): każda statystyka podniesiona do celu daje od razu
+   1/4 punktów zadania (w dół), a całe zadanie resztę. Statystyka, która od początku spełnia
+   swój cel, niczego sama nie daje, bo nikt jej nie ukończył. */
+export const questPart = (inventor) => (inventor.partialQuests ? Math.floor(inventor.questReward / 4) : 0);
+
+// Ile punktów dało już to zadanie, licząc wszystkich właścicieli wynalazcy
+export function questEarned(inventor) {
+  if (isEnlightened(inventor)) return inventor.questReward;
+  const start = toStatArray(inventor.model.stats);
+  const done = getQuest(inventor).filter((goal, i) => goal > start[i] && inventor.stats[i] >= goal);
+  return done.length * questPart(inventor);
+}
+
+// Ile z tego ma jego obecny właściciel
+export const questPoints = (inventor) => questEarned(inventor) - inventor.paid;
 
 /* ---------- Tryb drużynowy ---------- */
 
@@ -188,7 +207,7 @@ export const giveItems = (players, gifts) =>
 /* ---------- Szybka gra ---------- */
 
 // Po każdej erze gracz podnosi o 1 tyle różnych statystyk swoich wynalazców
-export const GROWTH_POINTS = 2;
+const GROWTH_POINTS = 2;
 const MAX_STAT = 4;
 
 export const canGrow = (inventor, statIndex) => inventor.stats[statIndex] < MAX_STAT;
@@ -225,19 +244,20 @@ export function drawPassing(count) {
   return sources;
 }
 
-// Zestawy idą z ulepszeniami i przychodzą wypoczęte. Za wykonane zadanie ma punkty ten, kto je
-// dokończył (player.doneQuests), a następny właściciel naukowca już ich nie dostaje (rewardedTo)
+// Zestawy idą z ulepszeniami i przychodzą wypoczęte. Za wykonane zadanie (albo jego część) ma punkty
+// ten, kto je dokończył (player.doneQuests), a następny właściciel naukowca już ich nie dostaje (paid).
+// rewardedTo: kto dokończył całe zadanie
 export function passInventors(players, sources) {
-  const isNew = (inventor) => isEnlightened(inventor) && !inventor.rewardedTo;
   return players.map((player, i) => {
     const from = players[sources[i]];
     return {
       ...player,
-      doneQuests: [...player.doneQuests, ...player.inventors.filter(isNew)],
+      doneQuests: [...player.doneQuests, ...player.inventors.filter((inventor) => questPoints(inventor) > 0)],
       inventors: from.inventors.map((inventor) => ({
         ...inventor,
         asleep: false,
-        rewardedTo: isNew(inventor) ? from.name : inventor.rewardedTo,
+        paid: questEarned(inventor),
+        rewardedTo: inventor.rewardedTo ?? (isEnlightened(inventor) ? from.name : undefined),
       })),
     };
   });
@@ -245,8 +265,9 @@ export function passInventors(players, sources) {
 
 /* ---------- Punkty zwycięstwa ---------- */
 
-// Karta wynalazku jest warta tyle punktów, który to numer ery (era 1 = 1, era 2 = 2...)
-export const inventionPoints = (invention) => invention.era;
+// Karta wynalazku jest warta tyle punktów, który to numer ery (era 1 = 1, era 2 = 2...),
+// a po wygranej w kasynie dwa razy więcej (boost, patrz settleSpin)
+export const inventionPoints = (invention) => invention.era * (invention.boost ?? 1);
 
 const total = (list) => list.reduce((sum, value) => sum + value, 0);
 
@@ -286,26 +307,27 @@ export function getChainFill(player, itemId) {
 // Za co gracz ma punkty, od najcenniejszych: karty wynalazków, sekwencje, żetony, zadania
 // i żetony wykute w kuźni.
 // Liczone z tego, co gracz ma, więc puli nie trzeba osobno zapisywać.
-//   [{ id, type: "invention" | "sequence" | "token" | "quest" | "forge", name, points, era?, steps?, item? }]
+// partial: na razie część zadania („Częściowe zadanie”)
+//   [{ id, type: "invention" | "sequence" | "token" | "quest" | "forge", name, points, era?, boost?, steps?, item?, partial? }]
 export function getPointSources(player) {
   const inventions = player.inventions.map((invention) => ({
     id: `invention-${invention.id}`,
     type: "invention",
     name: inventionTitle(invention),
     era: invention.era,
+    boost: invention.boost,
     points: inventionPoints(invention),
   }));
-  const quests = [
-    ...player.doneQuests,
-    ...player.inventors.filter((inventor) => isEnlightened(inventor) && !inventor.rewardedTo),
-  ]
-    .filter((inventor) => inventor.questReward > 0)
-    .map((inventor) => ({
-    id: `quest-${inventor.id}`,
-    type: "quest",
-    name: inventorName(inventor.name),
-    points: inventor.questReward,
-  }));
+  // ten sam naukowiec może być tu dwa razy: w Przeplatance wrócił i zrobił dalszą część zadania
+  const quests = [...player.doneQuests, ...player.inventors]
+    .map((inventor, i) => ({
+      id: `quest-${inventor.id}-${i}`,
+      type: "quest",
+      name: inventorName(inventor.name),
+      points: questPoints(inventor),
+      partial: !isEnlightened(inventor),
+    }))
+    .filter(({ points }) => points > 0);
   const tokens = player.equipment
     .filter((item) => getItemPoints(item) > 0)
     .map((item) => ({
@@ -331,23 +353,15 @@ export function getPointSources(player) {
   return [...quests, ...sequences, ...inventions, ...tokens, ...forged].sort((a, b) => b.points - a.points);
 }
 
+// Same sumy punktów: bot i tabela liczą je bardzo często, więc bez nazw i kolejności
 export function getPoints(player) {
-  const sources = getPointSources(player);
-  const pointsOf = (type) =>
-    total(sources.filter((source) => source.type === type).map((source) => source.points));
-  const inventions = pointsOf("invention");
-  const quests = pointsOf("quest");
-  const tokens = pointsOf("token");
-  const sequence = pointsOf("sequence");
-  const forge = pointsOf("forge");
-  return {
-    inventions,
-    sequence,
-    tokens,
-    quests,
-    forge,
-    total: inventions + sequence + tokens + quests + forge,
-  };
+  const quest = (sum, inventor) => sum + Math.max(0, questPoints(inventor));
+  const inventions = total(player.inventions.map(inventionPoints));
+  const quests = player.inventors.reduce(quest, player.doneQuests.reduce(quest, 0));
+  const tokens = total(player.equipment.map(getItemPoints));
+  const sequence = total(getSequences(player).map((steps) => sequencePoints(steps, player.flexSequences)));
+  const forge = total(player.forged);
+  return { inventions, sequence, tokens, quests, forge, total: inventions + sequence + tokens + quests + forge };
 }
 
 /* ---------- Sen wynalazców ---------- */
@@ -363,14 +377,6 @@ export const putToSleep = (players, playerId, inventorId) =>
     inventors.map((inventor) =>
       inventor.id === inventorId ? { ...inventor, asleep: true } : inventor
     )
-  );
-
-// Na początku tury gracza: jeśli śpią wszyscy jego wynalazcy, wszyscy się budzą
-export const wakeIfAllAsleep = (players, playerId) =>
-  updateInventors(players, playerId, (inventors) =>
-    inventors.every((inventor) => inventor.asleep)
-      ? inventors.map((inventor) => ({ ...inventor, asleep: false }))
-      : inventors
   );
 
 /* ---------- Ulepszanie wynalazców ---------- */
@@ -434,7 +440,7 @@ export const upgradeInventor = (players, playerId, inventorId, statIndex) =>
 // a w szybkiej grze o jeden więcej, niż jest graczy (ostatni wynalazek ery nie powstaje)
 export const boardSize = (playerCount, quick = false) => (quick ? 1 : 4) + playerCount;
 
-export const REWARD_ITEMS = 2;
+const REWARD_ITEMS = 2;
 
 // Tasuje żetony tak, żeby na jednej karcie nie leżały dwa takie same (o ile się da)
 function shuffleTokens(tokens) {
@@ -470,29 +476,71 @@ export function layBoard(inventions, tokens) {
   }));
 }
 
-/* Eureka (secret): wymagań, włożonych klocków i żetonów-nagród nie widać aż do ukończenia
-   wynalazku. Klocki wkłada się w ciemno, a te, które się nie zmieszczą, przepadają. */
+/* Eureka (secret): wymagań i żetonów-nagród nie widać aż do ukończenia wynalazku. Klocki wkłada się
+   w ciemno, a te, które się nie zmieszczą, przepadają. Wszyscy widzą, kto, gdzie i co próbował
+   włożyć i co z tego weszło (blindResult), a co turę odkrywa się jedno wymagane pole (revealSlot).
+     known: ile pierwszych pól każdej statystyki już odkryto
+     full:  statystyki, w których coś się nie zmieściło, więc na pewno są pełne */
 
-// Pól na notatki jest w każdym rzędzie tyle samo, żeby nic nie zdradzały (największe wymaganie to 5)
+const FIRST_REVEALS = 3; // na tylu losowych kartach od początku ery widać po jednym polu
+
+export const makeSecret = (board) => {
+  const secret = board.map((invention) => ({
+    ...invention,
+    secret: true,
+    known: STAT_KEYS.map(() => 0),
+    full: STAT_KEYS.map(() => false),
+  }));
+  const chosen = drawRandom(secret, FIRST_REVEALS).map(({ id }) => id);
+  return secret.map((invention) => (chosen.includes(invention.id) ? showSlot(invention, random()) : invention));
+};
+
+// Statystyki, w których jest jeszcze nieodkryte wolne pole; każda tyle razy, ile ma takich pól
+const hiddenSlots = ({ requirements, filled, known }) =>
+  requirements.flatMap((count, i) => Array(Math.max(0, count - Math.max(filled[i].length, known[i]))).fill(i));
+
+// Odkrywa następne wolne pole losowej statystyki, a z nim te przed nim (co w nie weszło, każdy już
+// widział). draw: liczba 0–1
+function showSlot(invention, draw) {
+  const hidden = hiddenSlots(invention);
+  const stat = hidden[Math.floor(draw * hidden.length)];
+  return {
+    ...invention,
+    known: invention.known.map((count, i) =>
+      i === stat ? Math.max(count, invention.filled[i].length) + 1 : count
+    ),
+  };
+}
+
+// Początek tury: jedno pole na losowej karcie. draws: dwie liczby 0–1 (karta i pole), wylosowane
+// wcześniej, więc w sieci u wszystkich takie same. Ostatni wynalazek ery i tak nie powstanie
+export function revealSlot(board, [card, slot]) {
+  const hidden = board.filter((invention) => invention?.secret && hiddenSlots(invention).length > 0);
+  if (hidden.length === 0 || board.filter(Boolean).length <= 1) return board;
+  const chosen = hidden[Math.floor(card * hidden.length)];
+  return board.map((invention) => (invention === chosen ? showSlot(invention, slot) : invention));
+}
+
+// Pól na notatki jest w każdym rzędzie tyle samo, żeby nic nie zdradzały (największe wymaganie to 5).
+// Włożone klocki widać tylko w odkrytych polach
 export const NOTE_SLOTS = 5;
 export const hideNeeds = (invention) => ({
   ...invention,
   requirements: STAT_KEYS.map(() => NOTE_SLOTS),
-  filled: STAT_KEYS.map(() => []),
+  filled: invention.filled.map((category, i) => category.slice(0, invention.known[i])),
 });
 
-// Co gracz wie o ukrytym wynalazku: ile sam włożył i gdzie coś mu się już nie zmieściło
-export const knownBlocks = (invention, playerId) =>
-  invention.filled.map((category, i) => ({
-    own: category.filter((id) => id === playerId).length,
-    full: Boolean(invention.full?.[playerId]?.[i]),
-  }));
+// Co weszło z próby włożenia: dla każdej użytej statystyki { stat: numer, tried, count }
+export const blindResult = (invention, stats) =>
+  getContribution(invention, stats).flatMap((count, stat) =>
+    stats[stat] > 0 ? [{ stat, tried: stats[stat], count }] : []
+  );
 
 // Nagrody za wynalazek: jego karta i żetony przydzielone mu na planszy
-export function createRewards(invention) {
-  const { rewardItems = [], filled: _filled, ...card } = invention;
+function createRewards(invention) {
+  const { rewardItems = [], ...card } = invention;
   return [
-    { type: "invention", id: uniqueId("card"), invention: { ...card, secret: false, tried: undefined, full: undefined } },
+    { type: "invention", id: uniqueId("card"), invention: { ...card, filled: undefined, secret: false, known: undefined, full: undefined } },
     ...rewardItems.map((item) => ({ type: "item", id: uniqueId("reward"), item })),
   ];
 }
@@ -506,17 +554,14 @@ export function countContributions(invention) {
   return counts;
 }
 
-const totalSlots = (invention) =>
-  invention.requirements.reduce((sum, count) => sum + count, 0);
-
 // Udziały procentowe, od największego: [{ playerId, count, share }]
 export function getShares(invention) {
-  const total = totalSlots(invention);
+  const slots = total(invention.requirements);
   return Object.entries(countContributions(invention))
     .map(([playerId, count]) => ({
       playerId: Number(playerId),
       count,
-      share: total ? count / total : 0,
+      share: slots ? count / slots : 0,
     }))
     .sort((a, b) => b.count - a.count);
 }
@@ -556,7 +601,9 @@ export const emptySlots = (invention) =>
 // Czy wynalazca ma co włożyć do wynalazku. Do ukrytego może próbować zawsze: czy coś się
 // zmieści, nie wiadomo
 export const canTry = (invention, inventor) =>
-  inventor.stats.some((value, i) => value > 0 && (invention.secret || emptySlots(invention)[i] > 0));
+  inventor.stats.some(
+    (value, i) => value > 0 && (invention.secret || invention.requirements[i] > invention.filled[i].length)
+  );
 
 // Czy któryś obudzony wynalazca gracza może dołożyć choć jeden klocek do wynalazku na planszy
 export const canAnyoneContribute = (player, board) =>
@@ -564,33 +611,26 @@ export const canAnyoneContribute = (player, board) =>
     (inventor) => !inventor.asleep && board.some((invention) => invention && canTry(invention, inventor))
   );
 
-export const isInventionComplete = (invention) =>
-  emptySlots(invention).every((empty) => empty === 0);
+export const isInventionComplete = ({ requirements, filled }) =>
+  requirements.every((count, i) => count === filled[i].length);
 
 // Ile klocków wynalazca włoży w każdą statystykę: tyle, ile ma punktów,
 // ale nie więcej niż jest wolnych pól
 export const getContribution = (invention, stats) =>
   emptySlots(invention).map((empty, i) => Math.min(empty, stats[i] ?? 0));
 
-export const contributionSize = (contribution) =>
-  contribution.reduce((sum, count) => sum + count, 0);
+export const contributionSize = total;
 
 // Wkłada klocki gracza do wynalazku na planszy; zwraca nową planszę
-// Ukryty wynalazek pamięta też dla każdego gracza, ile próbował włożyć (tried, to widzą wszyscy)
-// i które statystyki okazały się pełne (full, to wie tylko on)
+// Ukryty wynalazek pamięta też, które statystyki okazały się pełne (full)
 export function placeBlocks(board, inventionId, playerId, stats) {
   return board.map((invention) => {
     if (invention?.id !== inventionId) return invention;
     const contribution = getContribution(invention, stats);
-    const add = (counts) => stats.map((count, i) => (counts?.[playerId]?.[i] ?? 0) + count);
     return {
       ...invention,
       ...(invention.secret && {
-        tried: { ...invention.tried, [playerId]: add(invention.tried) },
-        full: {
-          ...invention.full,
-          [playerId]: stats.map((count, i) => count > contribution[i] || Boolean(invention.full?.[playerId]?.[i])),
-        },
+        full: invention.full.map((full, i) => full || (stats[i] ?? 0) > contribution[i]),
       }),
       filled: invention.filled.map((category, i) => [
         ...category,
@@ -691,11 +731,21 @@ export const flipItem = (players, playerId, itemId) =>
     )
   );
 
-// Zużywa żeton: znika z ekwipunku.
-// TODO: tu dopisać działanie przedmiotu (item.type, item.value, item.flipped)
+// Zużywa żeton: znika z ekwipunku
 export const spendItem = (players, playerId, itemId) =>
   updateEquipment(players, playerId, (equipment) =>
     equipment.filter((item) => item.id !== itemId)
+  );
+
+/* ---------- Brak zmian (funkcja eksperymentalna) ---------- */
+
+// Z końcem tury gracza znikają jego nieużyte żetony. Żetony punktów i łańcuchy działają same,
+// dopóki się je ma, więc nieodwrócone zostają
+export const expiringItems = (player) => player.equipment.filter((item) => getItemAction(item) !== null);
+
+export const dropItems = (players, playerId, items) =>
+  updateEquipment(players, playerId, (equipment) =>
+    equipment.filter(({ id }) => !items.some((item) => item.id === id))
   );
 
 /* ---------- Kuźnia (funkcja eksperymentalna) ---------- */
@@ -703,7 +753,7 @@ export const spendItem = (players, playerId, itemId) =>
 // Z dwóch ulepszeń powstaje jedno o sumie ich wartości, najwyżej 5: 1+1=2, 1+2=3, 2+3=5…
 // Liczy się strona, która leży do góry, więc każdy odwrócony żeton to 1.
 // Wykuty żeton (forged) nie nadaje się już do dalszego kucia.
-export const FORGE_MAX = 5;
+const FORGE_MAX = 5;
 
 const forgeValue = (item) => (item && !item.forged ? getUpgradeValue(item) : null);
 
@@ -742,6 +792,39 @@ export const forgeItems = (players, playerId, usedIds, forged) =>
         }
       : player
   );
+
+/* ---------- Hazard (funkcja eksperymentalna) ---------- */
+
+/* Gracz stawia patent na ruletce: 1/5 na podwojenie jego punktów, 1/5 na losowe ulepszenie od 2 do 4
+   (patent zostaje), a 3/5 na to, że patent przepada. Kręcić można, dopóki ma się patenty, także
+   tym samym patentem jeszcze raz (×2, ×4…). */
+
+// Przegródki koła po kolei: cztery razy ta sama piątka
+export const WHEEL = Array(4).fill(["double", "lose", "token", "lose", "lose"]).flat();
+const PRIZES = [2, 3, 4]; // wartości ulepszeń do wygrania
+
+// Zakręcenie: { pocket: numer przegródki, outcome, value: wartość ulepszenia }
+export function drawSpin() {
+  const pocket = Math.floor(random() * WHEEL.length);
+  return { pocket, outcome: WHEEL[pocket], value: PRIZES[Math.floor(random() * PRIZES.length)] };
+}
+
+// Skutek zakręcenia. token: wygrany żeton (tylko przy "token")
+export const settleSpin = (players, playerId, inventionId, outcome, token) =>
+  players.map((player) => {
+    if (player.id !== playerId) return player;
+    const played = { ...player, spins: player.spins + 1 };
+    if (outcome === "token") return { ...played, equipment: [...player.equipment, token] };
+    return {
+      ...played,
+      inventions:
+        outcome === "lose"
+          ? player.inventions.filter(({ id }) => id !== inventionId)
+          : player.inventions.map((invention) =>
+              invention.id === inventionId ? { ...invention, boost: (invention.boost ?? 1) * 2 } : invention
+            ),
+    };
+  });
 
 /* ---------- Wyświetlanie ---------- */
 

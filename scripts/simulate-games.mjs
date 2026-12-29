@@ -51,7 +51,7 @@ const deviation = (list) => {
   return Math.sqrt(mean(list.map((value) => (value - average) ** 2)));
 };
 
-// "upgrade-3" → value: 3, "points-2" → points: 2 (jak ITEMS w Game.jsx)
+// "upgrade-3" → value: 3, "points-2" → points: 2 (jak ITEMS w items.js)
 const toItem = (type) => {
   const number = Number(type.split("-")[1]);
   return {
@@ -80,7 +80,9 @@ function playGame(teams) {
     inventions: [],
     group: TEAM_PLAY ? (i % 2) + 1 : null,
     flexSequences: QUICK,
+    doneQuests: [],
     forged: [],
+    spins: 0,
     gifts: {},
   }));
   let turn = 0;

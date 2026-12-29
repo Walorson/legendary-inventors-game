@@ -46,19 +46,25 @@
     var(--ink);
 }
 
-/* obraz z menu, mocno przyciemniony i przebarwiony na brąz; tli się jak w świetle pieca */
-.game::before {
-  content: "";
+/* obraz z menu, mocno przyciemniony i przebarwiony na brąz; tli się jak w świetle pieca.
+   Filtry leżą na ::before, a rusza się element nad nim, więc obraz filtruje się raz */
+.game-scene {
   position: absolute;
   z-index: -2;
   inset: 0;
-  background:
-    radial-gradient(ellipse 60% 45% at 50% 110%, rgba(255, 120, 30, 0.3), transparent 70%),
-    url("../assets/menu/menu-background.jpg") 0% 30% / cover no-repeat;
   opacity: 0.2;
-  filter: blur(3px) sepia(0.9) saturate(1.2) hue-rotate(-10deg);
   pointer-events: none;
   animation: game-smoulder 5s ease-in-out infinite alternate;
+}
+
+.game-scene::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 60% 45% at 50% 110%, rgba(255, 120, 30, 0.3), transparent 70%),
+    url("../assets/menu/menu-background.webp") 0% 30% / cover no-repeat;
+  filter: blur(3px) sepia(0.9) saturate(1.2) hue-rotate(-10deg);
 }
 
 @keyframes game-smoulder {
@@ -105,29 +111,31 @@
 }
 
 /* dwie wolno obracające się zębatki po bokach odrzuconych elementów */
-.game__center::before,
-.game__center::after {
-  content: "";
+.game__cog {
   position: absolute;
   z-index: -1;
   bottom: 0;
+  left: 1.5%;
   width: 25%;
   aspect-ratio: 1;
   margin-bottom: calc(-12.5% - var(--gap));
-  background: var(--gear) center / contain no-repeat;
-  /* przyciemnione, żeby pasowały do nocnej sceny */
   opacity: 0.5;
-  filter: brightness(0.75) saturate(0.8);
   animation: game-turn 90s linear infinite;
 }
 
-.game__center::before {
-  left: 1.5%;
+.game__cog--right {
+  right: 1.5%;
+  left: auto;
+  animation-direction: reverse;
 }
 
-.game__center::after {
-  right: 1.5%;
-  animation-direction: reverse;
+.game__cog::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--gear) center / contain no-repeat;
+  /* przyciemnione, żeby pasowały do nocnej sceny */
+  filter: brightness(0.75) saturate(0.8);
 }
 
 @keyframes game-turn {
@@ -470,17 +478,6 @@
 .game-collection__card:focus-visible {
   outline: 2px solid var(--lamp);
   outline-offset: 3px;
-}
-
-.game-me__label {
-  flex: none;
-  margin: 0;
-  color: var(--text-muted);
-  font-family: var(--font-body);
-  font-size: calc(15px * var(--font-scale, 1));
-  font-weight: 500;
-  line-height: 1.3;
-  letter-spacing: 0;
 }
 
 /* ---------- Pozostali gracze (lewa strona) ---------- */
@@ -1068,52 +1065,19 @@ button.game-token__inner:focus-visible,
   margin-top: 8px;
 }
 
-.game-item-menu__question {
-  margin: 0;
-  color: var(--text);
-  font-size: calc(15px * var(--font-scale, 1));
-  line-height: 1.4;
-}
-
-.game-item-menu__actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
-.game-item-menu__button,
 .game-item-menu__flip {
   height: 40px;
   padding: 0 14px;
-  color: var(--text);
+  color: var(--lamp);
   font-family: var(--font-body);
   font-size: calc(15px * var(--font-scale, 1));
   font-weight: 500;
-  background: #3b474b;
+  background: none;
   border: 0;
   border-radius: 99px;
+  box-shadow: inset 0 0 0 1px rgba(220, 164, 76, 0.45);
   cursor: pointer;
   transition: background-color 0.15s;
-}
-
-.game-item-menu__button:hover {
-  background: #4a565a;
-}
-
-.game-item-menu__button--primary {
-  color: var(--ink);
-  font-weight: 600;
-  background: var(--brass);
-}
-
-.game-item-menu__button--primary:hover {
-  background: var(--lamp);
-}
-
-.game-item-menu__flip {
-  color: var(--lamp);
-  background: none;
-  box-shadow: inset 0 0 0 1px rgba(220, 164, 76, 0.45);
 }
 
 .game-item-menu__flip:hover {
@@ -1152,7 +1116,7 @@ button.game-token__inner:focus-visible,
 
 .game-board {
   display: grid;
-  /* karta zajmuje dwie kolumny (boardPlaces w Game.jsx) */
+  /* karta zajmuje dwie kolumny (placesOf w GameBoard.jsx) */
   grid-template-columns: repeat(6, minmax(0, 1fr));
   grid-template-rows: repeat(var(--rows, 3), minmax(0, 1fr));
   gap: var(--gap);
@@ -1324,15 +1288,27 @@ button.game-board__slot--bot {
 
 /* podgląd w oknie wynalazku: klocki, które gracz zaraz włoży */
 .invention-card__slot[data-state="preview"] {
+  position: relative;
   background: color-mix(in srgb, var(--slot-color) 35%, transparent);
   border-color: var(--slot-color);
   border-style: dashed;
+}
+
+/* pulsowanie: razem z tłem pola kolor dochodzi do 70% */
+.invention-card__slot[data-state="preview"]::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  background: var(--slot-color);
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
   animation: game-slot-pulse 1.1s ease-in-out infinite alternate;
 }
 
 @keyframes game-slot-pulse {
   to {
-    background: color-mix(in srgb, var(--slot-color) 70%, transparent);
+    opacity: 0.54;
   }
 }
 
@@ -1404,8 +1380,7 @@ button.game-board__slot--bot {
     order: 1;
   }
 
-  .game__center::before,
-  .game__center::after {
+  .game__cog {
     display: none;
   }
 
@@ -1419,12 +1394,11 @@ button.game-board__slot--bot {
     transition: none;
   }
 
-  .invention-card__slot[data-state="preview"] {
+  .invention-card__slot[data-state="preview"]::after {
     animation: none;
   }
 
-  .game__center::before,
-  .game__center::after {
+  .game__cog {
     animation: none;
   }
 }
@@ -1639,13 +1613,20 @@ body.is-dragging-item * {
 /* ---------- Świeżo zdobyte nagrody ---------- */
 
 /* zakładka, w której są nowe rzeczy */
-.game-tabs__tab--fresh {
+.game-tabs__tab--fresh::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 0 2px var(--lamp), 0 0 16px rgba(255, 207, 128, 0.55);
+  opacity: 0;
+  pointer-events: none;
   animation: game-fresh-tab 1.6s ease-in-out infinite;
 }
 
 @keyframes game-fresh-tab {
   50% {
-    box-shadow: 0 0 0 2px var(--lamp), 0 0 16px rgba(255, 207, 128, 0.55);
+    opacity: 1;
   }
 }
 
@@ -2422,4 +2403,38 @@ body.is-dragging-item * {
   .game-me--slide {
     animation: none;
   }
+}
+
+/* ---------- Oglądanie cudzej gry ---------- */
+
+/* wyjście w lewym dolnym rogu, tak jak w tutorialu */
+.game-unwatch {
+  position: fixed;
+  z-index: 940;
+  bottom: 14px;
+  left: 14px;
+  min-height: 44px;
+  padding: 0 22px;
+  color: var(--text);
+  font: 600 calc(16px * var(--font-scale, 1)) var(--font-body);
+  background: var(--panel);
+  border: 0;
+  border-radius: 99px;
+  box-shadow: 0 0 0 2px var(--brass), 0 6px 18px rgba(0, 0, 0, 0.6);
+  cursor: pointer;
+}
+
+.game-unwatch:hover {
+  color: var(--ink);
+  background: var(--lamp);
+}
+
+.game-unwatch:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+}
+
+/* karty graczy kończą się nad tym przyciskiem */
+.game:has(> .game-unwatch) .game-opponents {
+  padding-bottom: 58px;
 }

@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import background from "../assets/menu/menu-background.jpg";
+import background from "../assets/menu/menu-background.webp";
 import { quality } from "../images";
 import { SCREAMS, playEffect, prepareEffect } from "../sounds";
 import Jumpscare from "./Jumpscare";
 import { t } from "../i18n";
 import "./SplashScreen.css";
+import { reducedMotion } from "../utilities/reducedMotion";
 
 /* Ekran przed menu głównym: przyciemniony obraz z menu, tytuł i "Kliknij, aby wejść do gry".
    Przeglądarki nie pozwalają grać dźwięku przed pierwszym kliknięciem albo klawiszem,
@@ -18,15 +19,12 @@ const SOUND_WAIT = 250; // ms, najdłużej tyle skok czeka, aż krzyk zacznie gr
 const FADE_OUT = 600; // ms, tyle samo co splash-out w SplashScreen.css
 
 // Przy ograniczonych animacjach jumpscare'u nie ma nigdy, ekran tylko łagodnie gaśnie
-const prefersReducedMotion = () =>
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
 export default function SplashScreen({ title, onEnter }) {
   const [leaving, setLeaving] = useState(null); // null | "scare" | "fade"
   const leavingRef = useRef(false);
 
   // o jumpscarze decyduje los już na starcie: bez niego nie wczytują się ani twarze, ani krzyki
-  const [scary] = useState(() => Math.random() < SCARE_CHANCE && !prefersReducedMotion());
+  const [scary] = useState(() => Math.random() < SCARE_CHANCE && !reducedMotion());
 
   // krzyk wylosowany i wczytany od razu, żeby po kliknięciu ruszył bez opóźnienia
   const [scream] = useState(() => SCREAMS[Math.floor(Math.random() * SCREAMS.length)]);

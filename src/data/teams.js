@@ -16,7 +16,7 @@ export const xxCenturyTeam = new Team(
     ]
 )
 
-export const modernTeam = new Team(
+const modernTeam = new Team(
     "Modern",
     "modern-team",
     [
@@ -27,7 +27,7 @@ export const modernTeam = new Team(
     ]
 )
 
-export const earlyModernTeam = new Team(
+const earlyModernTeam = new Team(
     "Early Modern",
     "early-modern-team",
     [
@@ -38,7 +38,7 @@ export const earlyModernTeam = new Team(
     ]
 )
 
-export const medievalTeam = new Team(
+const medievalTeam = new Team(
     "Medieval",
     "medieval-team",
     [

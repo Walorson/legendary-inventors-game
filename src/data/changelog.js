@@ -6,6 +6,31 @@ import { t } from "../i18n";
 
 export const RELEASES = [
   {
+    version: "1.2",
+    groups: [
+      {
+        get items() {
+          return [
+            t("Nowy, krótszy tutorial: jedno zdanie na krok. Prowadzi przez całą pierwszą erę, pokazuje sekwencję i łańcuch, a na końcu rozdanie drugiej ery."),
+            t("Eureka: wszyscy widzą, kto gdzie włożył klocki, ile weszło, a ile nie. Na początku ery widać po jednym polu na trzech losowych kartach, a co turę odkrywa się następne."),
+            t("Szemrany: deski zasłaniają też naukowców innych graczy i nie widać, kiedy ich ulepszają albo budzą."),
+            t("Funkcja eksperymentalna Hazard: postaw patent na ruletce. Możesz podwoić jego punkty, wygrać ulepszenie albo stracić patent. Kasyno co erę wygląda inaczej."),
+            t("Funkcja eksperymentalna Częściowe zadanie: każda ukończona statystyka naukowca od razu daje 1/4 punktów jego zadania."),
+            t("Funkcja eksperymentalna Brak zmian: z końcem tury przepadają nieużyte żetony gracza."),
+            t("Trwającą grę można oglądać: na liście pokoi kliknij „Obserwuj grę”."),
+            t("W pokoju jest przycisk „Zaproś graczy” z listą wszystkich, którzy mają teraz otwartą grę. Zaproszenie wpuszcza do pokoju bez hasła."),
+            t("Kto pierwszy raz otwiera grę, dostaje losowy pseudonim. Można go zmienić w opcjach."),
+            t("W kole emotek są trzy nowe: Newton, Skłodowska-Curie i Franklin, każda z własnym dźwiękiem."),
+            t("Gra jest lżejsza: szybciej się uruchamia i mniej obciąża komputer, a wygląda i działa tak samo."),
+            t("Gra zajmuje prawie o połowę mniej miejsca: muzyka, dźwięki i obrazy są lepiej skompresowane."),
+            t("Przyciski w menu są szersze, więc mieszczą się na nich wszystkie napisy, także przy największej czcionce."),
+            t("Gdy ktoś straci połączenie pod koniec gry sieciowej, jego miejsce w pokoju zwalnia się i nie blokuje następnej gry."),
+          ];
+        },
+      },
+    ],
+  },
+  {
     version: "1.1.3",
     groups: [
       {

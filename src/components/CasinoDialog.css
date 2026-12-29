@@ -1,0 +1,457 @@
+/* Kasyno (CasinoDialog.jsx). Leży wewnątrz .game, więc korzysta z jej kolorów i krojów. */
+
+/* ---------- Przycisk w panelu gracza ---------- */
+
+/* w lewym dolnym rogu, tak jak kuźnia (.smithy-button) */
+.casino-button {
+  position: absolute;
+  bottom: 3px;
+  left: 3px;
+  z-index: 3;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.6));
+  transition: opacity 0.2s, scale 0.2s, filter 0.2s;
+}
+
+/* z kuźnią: na środku, a ekwipunek robi mu miejsce */
+.casino-button--centered {
+  bottom: 2px;
+  left: calc(50% - 21px);
+  width: 42px;
+  height: 42px;
+}
+
+.game-me:has(> .casino-button--centered) .game-me__equipment {
+  margin-bottom: 24px;
+}
+
+.casino-button:hover:enabled,
+.casino-button:focus-visible {
+  filter: drop-shadow(0 0 9px #ff9d3c);
+  scale: 1.15;
+}
+
+.casino-button:focus-visible {
+  outline: 2px solid var(--lamp);
+}
+
+.casino-button:disabled {
+  opacity: 0.4;
+  filter: grayscale(0.7);
+  cursor: default;
+}
+
+.casino-button svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.casino-button__rotor {
+  transition: rotate 0.9s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.casino-button:hover:enabled .casino-button__rotor {
+  rotate: 324deg;
+}
+
+/* ---------- Okno ---------- */
+
+.casino {
+  position: fixed;
+  z-index: 50;
+  inset: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  /* u góry miejsce na odliczanie czasu */
+  padding: 52px 12px 12px;
+  overflow: hidden;
+  background: rgba(8, 10, 20, 0.8);
+  animation: rewards-fade 0.2s ease-out;
+}
+
+.casino,
+.casino * {
+  box-sizing: border-box;
+}
+
+.casino__window {
+  display: grid;
+  grid-template-columns: 390px 560px;
+  width: 950px;
+  height: 690px;
+  overflow: hidden;
+  background: var(--panel);
+  border-radius: 28px;
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--player),
+    0 0 50px color-mix(in srgb, var(--player) 25%, transparent),
+    0 24px 60px rgba(0, 0, 0, 0.6);
+  animation: rewards-rise 0.35s cubic-bezier(0.2, 1.2, 0.4, 1);
+}
+
+.casino__side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  padding: 22px 20px 22px 24px;
+}
+
+.casino__title {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: calc(32px * var(--font-scale, 1));
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.casino__side h3 {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: calc(16px * var(--font-scale, 1));
+  font-weight: 600;
+}
+
+.casino__patents {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 10px;
+  min-height: 0;
+  padding: 10px;
+  overflow-y: auto;
+  background: var(--socket);
+  border-radius: 12px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--brass) transparent;
+}
+
+.casino__patent {
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: scale 0.15s;
+}
+
+.casino__patent:hover {
+  scale: 1.04;
+}
+
+.casino__patent[aria-pressed="true"] {
+  outline: 3px solid var(--lamp);
+  outline-offset: 2px;
+}
+
+.casino__patent:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
+}
+
+.casino__empty {
+  grid-column: 1 / -1;
+  margin: 24px 0;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.casino__odds {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  font-size: calc(15px * var(--font-scale, 1));
+  line-height: 1.2;
+  list-style: none;
+}
+
+.casino__odds li {
+  display: grid;
+  grid-template-columns: 30px 32px 1fr;
+  gap: 8px;
+  align-items: center;
+  min-height: 38px;
+}
+
+.casino__odds b {
+  color: var(--lamp);
+  font-size: 1.15em;
+}
+
+.casino__sign {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  color: #2a1804;
+  font-weight: 700;
+  background: var(--brass);
+  border-radius: 50%;
+}
+
+img.casino__sign {
+  padding: 4px;
+  background: #33474d;
+}
+
+/* sama twarz z portretu */
+.casino__sign--face {
+  position: relative;
+  overflow: hidden;
+  background: #000;
+}
+
+.casino__sign--face img {
+  position: absolute;
+  top: -13px;
+  left: -23px;
+  width: 78px;
+}
+
+/* ---------- Stół: tło zależy od ery ---------- */
+
+.casino__table {
+  --glow: rgba(224, 130, 50, 0.4);
+  --cloth: #38261a;
+  --cloth-dark: #150d08;
+
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) 46px 58px;
+  justify-items: center;
+  align-items: center;
+  gap: 8px;
+  padding: 18px 20px 22px;
+  background:
+    radial-gradient(circle at 50% 42%, var(--glow), transparent 62%),
+    radial-gradient(circle at 50% 42%, var(--cloth), var(--cloth-dark) 85%);
+}
+
+[data-era="2"] > .casino__table {
+  --glow: rgba(255, 226, 170, 0.35);
+  --cloth: #7d6a55;
+  --cloth-dark: #2b1f17;
+}
+
+[data-era="3"] > .casino__table {
+  --glow: rgba(255, 170, 70, 0.32);
+  --cloth: #3b3a40;
+  --cloth-dark: #111014;
+}
+
+[data-era="4"] > .casino__table {
+  --glow: rgba(240, 207, 116, 0.28);
+  --cloth: #2d4a52;
+  --cloth-dark: #0c1519;
+}
+
+[data-era="5"] > .casino__table {
+  --glow: rgba(255, 240, 180, 0.22);
+  --cloth: #0f6a3d;
+  --cloth-dark: #052414;
+}
+
+[data-era="6"] > .casino__table {
+  --glow: rgba(255, 63, 176, 0.3);
+  --cloth: #14204f;
+  --cloth-dark: #04060f;
+}
+
+.casino__close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 2;
+  width: 40px;
+  height: 40px;
+  color: var(--text);
+  font: inherit;
+  background: rgba(0, 0, 0, 0.45);
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.casino__close:hover {
+  color: var(--ink);
+  background: var(--lamp);
+}
+
+.casino__wheel {
+  position: relative;
+  width: 500px;
+  height: 500px;
+}
+
+.casino__status {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  width: 100%;
+  margin: 0;
+  color: var(--text);
+  font-size: calc(19px * var(--font-scale, 1));
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  text-shadow: 0 1px 4px #000;
+}
+
+.casino__status:is([data-outcome="double"], [data-outcome="token"]) {
+  color: var(--lamp);
+}
+
+.casino__status[data-outcome="lose"] {
+  color: #ffb3a6;
+}
+
+.casino__spin {
+  min-width: 220px;
+  height: 54px;
+  padding: 0 34px;
+  color: var(--ink);
+  font: 700 calc(22px * var(--font-scale, 1)) var(--font-display);
+  background: linear-gradient(#ffe0a0, var(--brass));
+  border: 0;
+  border-radius: 99px;
+  box-shadow: 0 5px 0 #7d5420, 0 10px 20px rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+}
+
+.casino__spin:hover:enabled {
+  filter: brightness(1.1);
+}
+
+.casino__spin:active:enabled {
+  box-shadow: 0 2px 0 #7d5420;
+  translate: 0 3px;
+}
+
+.casino__spin:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.casino :is(.casino__spin, .casino__close):focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 3px;
+}
+
+/* ---------- Wynik na środku koła ---------- */
+
+.casino__won {
+  --token: 130px;
+
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  animation: casino-pop 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
+}
+
+.casino__won--double {
+  color: #ffe9b0;
+  font: 700 150px/1 var(--font-display);
+  text-shadow:
+    0 0 34px #ffb03a,
+    0 4px 0 #7d4d10,
+    0 8px 20px #000;
+}
+
+.casino__galileo {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  animation: casino-pop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
+}
+
+.casino__galileo img {
+  width: 230px;
+  height: 230px;
+  object-fit: cover;
+  object-position: 50% 0;
+  border: 6px solid var(--brass);
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px #20120a, 0 16px 40px #000;
+  /* trzęsie się ze śmiechu */
+  animation: casino-laugh 0.19s ease-in-out infinite alternate;
+}
+
+.casino__galileo q {
+  position: absolute;
+  top: 34px;
+  max-width: 330px;
+  padding: 12px 20px;
+  color: #2a1804;
+  font: 700 calc(22px * var(--font-scale, 1)) / 1.15 var(--font-display);
+  text-align: center;
+  background: #fff3d8;
+  border-radius: 20px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
+  quotes: none;
+}
+
+.casino__galileo q::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  border: 12px solid transparent;
+  border-top-color: #fff3d8;
+  translate: -50% 0;
+}
+
+@keyframes casino-pop {
+  from {
+    opacity: 0;
+    scale: 0.3;
+  }
+}
+
+@keyframes casino-laugh {
+  from {
+    transform: translateY(5px) rotate(-3deg);
+  }
+
+  to {
+    transform: translateY(-5px) rotate(3deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .casino,
+  .casino__window,
+  .casino__won,
+  .casino__galileo,
+  .casino__galileo img {
+    animation: none;
+  }
+}
+
+/* wąski ekran: koło pod listą patentów, a całe okno zmniejsza fitWindow */
+@media (max-width: 700px) {
+  .casino__window {
+    grid-template: 380px 690px / 560px;
+    width: 560px;
+    height: 1070px;
+  }
+
+  .casino__patents {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

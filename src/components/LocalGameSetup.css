@@ -372,6 +372,13 @@
   background: var(--lamp);
 }
 
+/* zapraszanie to nie losowanie: pełny kolor */
+.setup__shuffle .setup__invite {
+  color: #14181f;
+  background: var(--amber);
+  border-color: transparent;
+}
+
 .setup__shuffle button:focus-visible {
   outline: 2px solid var(--spark);
   outline-offset: 2px;

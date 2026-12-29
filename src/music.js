@@ -2,9 +2,10 @@ import { subscribeSettings, volumeFactor } from "./settings";
 import { shuffled } from "./sounds";
 
 /* Muzyka w trakcie gry. Playlista to wszystkie nagrania z assets/music/: żeby dodać utwór,
-   wystarczy wrzucić tam plik .mp3. Nazwa na gramofonie bierze się z nazwy pliku. */
+   wystarczy wrzucić tam plik .mp3, a lżejszy będzie .m4a, który robi scripts/compress-media.mjs
+   z nagrania w originals/music/. Nazwa na gramofonie bierze się z nazwy pliku. */
 
-const FILES = import.meta.glob("./assets/music/*.mp3", { eager: true, import: "default" });
+const FILES = import.meta.glob("./assets/music/*.{m4a,mp3}", { eager: true, import: "default" });
 
 // Głośność względem suwaka Muzyka. Nagrania są nierówno głośne, więc niektóre mają własną
 const DEFAULT_LEVEL = 0.6;
@@ -24,7 +25,7 @@ const titleOf = (name) =>
     .replace(/ (Of|The|And|In|To|A) (?=\S)/g, (word) => word.toLowerCase());
 
 const TRACKS = Object.entries(FILES).map(([path, url]) => {
-  const name = path.split("/").pop().replace(/\.mp3$/, "");
+  const name = path.split("/").pop().replace(/\.\w+$/, "");
   return { url, title: titleOf(name), level: LEVELS[name] ?? DEFAULT_LEVEL };
 });
 

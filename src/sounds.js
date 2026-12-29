@@ -1,40 +1,46 @@
 import { effectsVolumeFactor } from "./settings";
-import wakingUp from "./assets/sounds/waking-up.mp3";
-import puttingBlocks from "./assets/sounds/putting-blocks.mp3";
-import menuHover from "./assets/sounds/menu-hover.mp3";
-import itemGet from "./assets/sounds/item-get.mp3";
-import inventorUpgrade from "./assets/sounds/inventor-upgrade.mp3";
-import inventorSleep from "./assets/sounds/inventor-sleep.mp3";
-import inventionOpening from "./assets/sounds/invention-opening.mp3";
-import inventionFinish from "./assets/sounds/invention-finish.mp3";
-import gameButton from "./assets/sounds/game-button.mp3";
-import cardSlam from "./assets/sounds/card-slam.mp3";
-import fireIntro from "./assets/sounds/fire-intro.mp3";
-import eraStart from "./assets/sounds/era-start.mp3";
-import discardToken from "./assets/sounds/discard-token.mp3";
-import tick from "./assets/sounds/turn/tick.wav";
-import forge from "./assets/sounds/turn/forge.wav";
-import yourTurn from "./assets/sounds/turn/your-turn.wav";
-import fanfare from "./assets/sounds/finale/fanfare.wav";
-import drumRoll from "./assets/sounds/finale/drum-roll.wav";
-import scoreCount from "./assets/sounds/finale/score-count.wav";
-import firework1 from "./assets/sounds/finale/firework-1.wav";
-import firework2 from "./assets/sounds/finale/firework-2.wav";
-import firework3 from "./assets/sounds/finale/firework-3.wav";
-import scream1 from "./assets/sounds/screams/scream1.mp3";
-import scream2 from "./assets/sounds/screams/scream2.mp3";
-import scream3 from "./assets/sounds/screams/scream3.mp3";
-import emoteAngry from "./assets/sounds/emotes/angry.mp3";
-import emoteCry from "./assets/sounds/emotes/cry.mp3";
-import emoteLaugh from "./assets/sounds/emotes/laugh.mp3";
-import emoteLike from "./assets/sounds/emotes/like.mp3";
+import wakingUp from "./assets/sounds/waking-up.m4a";
+import puttingBlocks from "./assets/sounds/putting-blocks.m4a";
+import menuHover from "./assets/sounds/menu-hover.m4a";
+import itemGet from "./assets/sounds/item-get.m4a";
+import inventorUpgrade from "./assets/sounds/inventor-upgrade.m4a";
+import inventorSleep from "./assets/sounds/inventor-sleep.m4a";
+import inventionOpening from "./assets/sounds/invention-opening.m4a";
+import inventionFinish from "./assets/sounds/invention-finish.m4a";
+import gameButton from "./assets/sounds/game-button.m4a";
+import cardSlam from "./assets/sounds/card-slam.m4a";
+import fireIntro from "./assets/sounds/fire-intro.m4a";
+import eraStart from "./assets/sounds/era-start.m4a";
+import discardToken from "./assets/sounds/discard-token.m4a";
+import tick from "./assets/sounds/turn/tick.m4a";
+import forge from "./assets/sounds/turn/forge.m4a";
+import roulette from "./assets/sounds/turn/roulette.m4a";
+import yourTurn from "./assets/sounds/turn/your-turn.m4a";
+import fanfare from "./assets/sounds/finale/fanfare.m4a";
+import drumRoll from "./assets/sounds/finale/drum-roll.m4a";
+import scoreCount from "./assets/sounds/finale/score-count.m4a";
+import firework1 from "./assets/sounds/finale/firework-1.m4a";
+import firework2 from "./assets/sounds/finale/firework-2.m4a";
+import firework3 from "./assets/sounds/finale/firework-3.m4a";
+import scream1 from "./assets/sounds/screams/scream1.m4a";
+import scream2 from "./assets/sounds/screams/scream2.m4a";
+import scream3 from "./assets/sounds/screams/scream3.m4a";
+import emoteAngry from "./assets/sounds/emotes/angry.m4a";
+import emoteCry from "./assets/sounds/emotes/cry.m4a";
+import emoteDisagree from "./assets/sounds/emotes/disagree.m4a";
+import emoteLaugh from "./assets/sounds/emotes/laugh.m4a";
+import emoteLike from "./assets/sounds/emotes/like.m4a";
+import emoteRude from "./assets/sounds/emotes/rude.m4a";
+import emoteQuestion from "./assets/sounds/voices/female/hm2.m4a";
 import { FEMALE_INVENTORS } from "./data/teams";
 
-/* Dźwięki gry, z głośnością z Opcje → Efekty. Muzyka w trakcie gry: music.js. */
+/* Dźwięki gry, z głośnością z Opcje → Efekty. Muzyka w trakcie gry: music.js.
+   Pliki .m4a robi scripts/compress-media.mjs z nagrań w originals/sounds/. */
 
 // Ustawienia każdego efektu:
 //   volume: względna głośność, start: od której sekundy nagrania (pomija ciszę na początku),
-//   maxDuration: najdłużej ile ms gra (potem cichnie przez `fade` ms i milknie)
+//   maxDuration: najdłużej ile ms gra (potem cichnie przez `fade` ms i milknie). Plik jest przycięty
+//   niewiele dalej: żeby grał dłużej, trzeba też zmienić LENGTH w compress-media.mjs
 export const SOUNDS = {
   wakingUp: { url: wakingUp, volume: 0.5, maxDuration: 2000, fade: 700 },
   // dźwięk narasta: najgłośniej jest 0,7 s od początku nagrania
@@ -59,6 +65,8 @@ export const SOUNDS = {
   tick: { url: tick },
   // kuźnia: trzy uderzenia młota równo z animacją (ForgeDialog.css)
   forge: { url: forge, volume: 0.6 },
+  // kasyno: piłka toczy się i wpada do przegródki, tak długo jak w animacji (SPIN_TIME w casino.js)
+  roulette: { url: roulette, volume: 0.5 },
   // finał gry (pliki robi scripts/make-finale-sounds.mjs, można je podmienić na nagrania):
   // podliczanie punktów, werbel (uderzenie 2,2 s od początku) i fanfary zwycięzcy
   scoreCount: { url: scoreCount, volume: 0.7 },
@@ -72,6 +80,10 @@ export const EMOTE_SOUNDS = {
   cry: { url: emoteCry },
   laugh: { url: emoteLaugh },
   like: { url: emoteLike },
+  // nagrania nierówno głośne: volume wyrównuje je do pozostałych emotek
+  disagree: { url: emoteDisagree, volume: 2 },
+  question: { url: emoteQuestion, volume: 1.4 },
+  rude: { url: emoteRude, volume: 0.35 },
 };
 
 // Wybuchy fajerwerków (losowany jeden), cichsze od fanfar
@@ -138,8 +150,8 @@ export function playEffect(sound, options = {}) {
 
 const voices = (files) => Object.values(files);
 const VOICES = {
-  male: voices(import.meta.glob("./assets/sounds/voices/male/*.mp3", { eager: true, import: "default" })),
-  female: voices(import.meta.glob("./assets/sounds/voices/female/*.mp3", { eager: true, import: "default" })),
+  male: voices(import.meta.glob("./assets/sounds/voices/male/*.m4a", { eager: true, import: "default" })),
+  female: voices(import.meta.glob("./assets/sounds/voices/female/*.m4a", { eager: true, import: "default" })),
 };
 
 const voiceGroup = (name) => (FEMALE_INVENTORS.has(name) ? "female" : "male");

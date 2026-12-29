@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useRef } from "react";
 import { particleFactor } from "../settings";
 import { FIREWORKS, playEffect } from "../sounds";
+import { reducedMotion } from "../utilities/reducedMotion";
 
 const GRAVITY = 0.09;
 const SPARKS = 90;
@@ -15,7 +16,7 @@ export default function Fireworks({ colors }) {
   const nextColor = useEffectEvent(() => pick(colors));
 
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
+    if (reducedMotion()) return undefined;
     const canvas = canvasRef.current;
     const context = canvas.getContext("2d");
     let rockets = [];

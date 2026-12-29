@@ -1,33 +1,71 @@
 import { STATS } from "../data/stats";
 import { quality } from "../images";
 import { t } from "../i18n";
-import { knownBlocks } from "./gameLogic";
 import "./BlindBlocks.css";
 
-/* Eureka: co gracz sam wie o ukrytym wynalazku i jego notatki (reguły: secret w gameLogic) */
+/* Eureka: co wiadomo o ukrytym wynalazku i notatki gracza (reguły: secret w gameLogic) */
 
-// Moje klocki w tym wynalazku; znaczek ✓: coś się tu już nie zmieściło, więc statystyka jest pełna
-function OwnBlocks({ invention, playerId }) {
-  const known = knownBlocks(invention, playerId);
-  if (known.every(({ own, full }) => own === 0 && !full)) {
-    return <p className="invention-dialog__none">{t("Nie ma tu jeszcze Twoich klocków")}</p>;
+// Co z próby włożenia weszło, a co nie, np. +2 elektryczności, 0 matematyki.
+// entries: patrz blindResult w gameLogic; chip: klasa płytki, names: także nazwy statystyk
+export function BlindChips({ entries, chip = "invention-dialog__chip", names = false }) {
+  return entries.map(({ stat, tried, count }) => {
+    const { name, icon } = STATS[stat];
+    return (
+      <span
+        className={`${chip} ${count < tried ? "blind__chip--lost" : ""}`}
+        title={t("{stat}: weszło {count} z {total}", { stat: name, count, total: tried })}
+        key={stat}
+      >
+        <img src={quality(icon)} alt={names ? "" : name} />
+        {names && name} {count > 0 ? `+${count}` : 0}
+        {count > 0 && count < tried && <small>/{tried}</small>}
+      </span>
+    );
+  });
+}
+
+// To, co mówiły już komunikaty: kto ile tu włożył i które statystyki są pełne,
+// bo coś się w nich nie zmieściło
+function PlacedBlocks({ invention, players }) {
+  const rows = players
+    .map((player) => ({
+      player,
+      counts: invention.filled.map((category) => category.filter((id) => id === player.id).length),
+    }))
+    .filter(({ counts }) => counts.some((count) => count > 0));
+  const isFull = invention.full.some(Boolean);
+  if (rows.length === 0 && !isFull) {
+    return <p className="invention-dialog__none">{t("Nikt jeszcze nic nie włożył")}</p>;
   }
   return (
-    <span className="invention-dialog__chips">
-      {known.map(({ own, full }, i) =>
-        own > 0 || full ? (
-          <span
-            className={`invention-dialog__chip ${full ? "blind__chip--full" : ""}`}
-            title={full ? `${STATS[i].name}: ${t("komplet")}` : STATS[i].name}
-            key={STATS[i].name}
-          >
-            <img src={quality(STATS[i].icon)} alt={STATS[i].name} />
-            {own}
-            {full && <small>{t("komplet")}</small>}
-          </span>
-        ) : null
+    <ul className="blind__placed">
+      {rows.map(({ player, counts }) => (
+        <li key={player.id}>
+          <span className="blind__mark" style={{ "--mark": player.color }} aria-hidden="true" />
+          <span className="blind__name">{player.name}</span>
+          {counts.map((count, i) =>
+            count > 0 ? (
+              <span className="invention-dialog__chip" title={STATS[i].name} key={STATS[i].name}>
+                <img src={quality(STATS[i].icon)} alt={STATS[i].name} />
+                {count}
+              </span>
+            ) : null
+          )}
+        </li>
+      ))}
+      {isFull && (
+        <li>
+          {t("Komplet:")}
+          {invention.full.map((full, i) =>
+            full ? (
+              <span className="invention-dialog__chip blind__chip--full" title={STATS[i].name} key={STATS[i].name}>
+                <img src={quality(STATS[i].icon)} alt={STATS[i].name} />
+              </span>
+            ) : null
+          )}
+        </li>
       )}
-    </span>
+    </ul>
   );
 }
 
@@ -52,12 +90,12 @@ function Palette({ players, value, onChange }) {
   );
 }
 
-export default function BlindBlocks({ invention, playerId, players, brush, onBrush }) {
+export default function BlindBlocks({ invention, players, brush, onBrush }) {
   return (
     <div className="invention-dialog__shares blind">
       <div className="blind__own">
-        <h3 className="invention-dialog__label">{t("Twoje klocki")}</h3>
-        <OwnBlocks invention={invention} playerId={playerId} />
+        <h3 className="invention-dialog__label">{t("Włożone klocki")}</h3>
+        <PlacedBlocks invention={invention} players={players} />
       </div>
       <h3 className="invention-dialog__label">{t("Notatki")}</h3>
       <p className="blind__hint">{t("Wybierz kolor i klikaj pola na karcie. Widzisz je tylko Ty.")}</p>
@@ -66,26 +104,18 @@ export default function BlindBlocks({ invention, playerId, players, brush, onBru
   );
 }
 
-// Po włożeniu w ciemno: co się zmieściło, a ile przepadło. result: { title, contribution, lost }
-export function BlindResult({ result, color }) {
-  const { title, contribution, lost } = result;
+// Po moim włożeniu w ciemno: co się zmieściło, a ile przepadło. O ruchach innych mówi pasek nad
+// stołem (TurnNotice). result: { title, color, entries }
+export function BlindResult({ result }) {
+  const { title, color, entries } = result;
+  const lost = entries.reduce((sum, { tried, count }) => sum + tried - count, 0);
   return (
     <div className="blind-result" style={{ "--player": color }} role="status" data-overlay>
       <strong>{title}</strong>
-      {contribution.some((count) => count > 0) ? (
-        <span className="blind-result__row">
-          {t("Weszło:")}
-          {contribution.map((count, i) =>
-            count > 0 ? (
-              <span className="invention-dialog__chip" key={STATS[i].name}>
-                <img src={quality(STATS[i].icon)} alt={STATS[i].name} />+{count}
-              </span>
-            ) : null
-          )}
-        </span>
-      ) : (
-        <span className="blind-result__row">{t("Nic się nie zmieściło")}</span>
-      )}
+      <span className="blind-result__row">
+        <BlindChips entries={entries} names />
+      </span>
+      {entries.every(({ count }) => count === 0) && <span>{t("Nic się nie zmieściło")}</span>}
       {lost > 0 && <span className="blind-result__lost">{t("Przepadło klocków: {count}", { count: lost })}</span>}
     </div>
   );

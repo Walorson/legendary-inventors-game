@@ -6,7 +6,6 @@
 
 const ANSWER_TIME = 150; // ms na odpowiedź innych kart
 const TOKEN = "online-player-";
-const PLAYING = "online-game-";
 const TAB = "online-slot";
 
 const randomToken = () =>
@@ -24,8 +23,7 @@ const read = (storage, key) => {
 };
 const write = (storage, key, value) => {
   try {
-    if (value === null) window[storage].removeItem(key);
-    else window[storage].setItem(key, value);
+    window[storage].setItem(key, value);
   } catch {
     // jak wyżej
   }
@@ -51,13 +49,8 @@ async function claimSlot() {
 
   const token = read("localStorage", TOKEN + slot) ?? randomToken();
   write("localStorage", TOKEN + slot, token);
-  return { token, wasPlaying: read("localStorage", PLAYING + slot) !== null };
+  return { token };
 }
 
 let claimed = null;
-// { token, wasPlaying }: wasPlaying – ostatnio był w trwającej grze, więc warto zapytać serwer
 export const claimIdentity = () => (claimed ??= claimSlot());
-
-export const rememberGame = (on) => {
-  if (slot !== null) write("localStorage", PLAYING + slot, on ? "1" : null);
-};

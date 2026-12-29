@@ -100,6 +100,23 @@
   line-height: 1;
 }
 
+/* podwojony w kasynie: czerwona pieczęć przy zębatce */
+.patent__boost {
+  position: absolute;
+  top: 9cqw;
+  right: 10cqw;
+  padding: 0.6cqw 1.6cqw;
+  color: #fff3d0;
+  font-family: var(--font-display, serif);
+  font-size: 6.4cqw;
+  font-weight: 700;
+  line-height: 1;
+  background: #a8261f;
+  border-radius: 1.4cqw;
+  box-shadow: 0 0 0 0.4cqw #fbe6ac;
+  transform: rotate(-8deg);
+}
+
 /* numer do sekwencji: wyryta tabliczka z ikoną kategorii, w lewym górnym rogu */
 .patent__sequence {
   position: absolute;

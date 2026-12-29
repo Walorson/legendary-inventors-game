@@ -1,3 +1,4 @@
+import { memo } from "react";
 import "./GameBackdrop.css";
 import { useSettings } from "../settings";
 
@@ -29,7 +30,10 @@ const HOT_SPOTS = [
   [56, 52, 34],
 ];
 
-export default function GameBackdrop() {
+// Obraz pod całym tłem, także na ekranie końcowym (style w Game.css)
+export const GameScene = () => <div className="game-scene" aria-hidden="true" />;
+
+export default memo(function GameBackdrop() {
   const { graphics } = useSettings();
   return (
     <div className="game-backdrop" aria-hidden="true">
@@ -68,7 +72,7 @@ export default function GameBackdrop() {
 
     </div>
   );
-}
+});
 
 // Płomienie nad panelami na wejście do gry; same opadają i gasną
 export function EntranceFire() {

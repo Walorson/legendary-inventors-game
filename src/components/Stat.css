@@ -28,7 +28,6 @@
 
 /* ========== PANEL IKONY ========== */
 
-.stat__icon-panel,
 .stat__iconPanel {
     display: flex;
     align-items: center;
@@ -58,7 +57,6 @@
 
 /* Rozmiar obrazka */
 
-.stat__icon-panel img,
 .stat__iconPanel img {
     display: block;
 
@@ -73,7 +71,6 @@
 
 /* ========== PANEL WARTOŚCI ========== */
 
-.stat__value-panel,
 .stat__valuePanel {
     position: relative;
 
@@ -198,16 +195,25 @@
     box-shadow:
         0 0 0 2px #f0c35abf,
         0 0 16px 3px #ffc8508c;
+}
+
+.stat--eligible::after {
+    content: "";
+    position: absolute;
+    inset: -2px;
+    border-radius: 4px;
+    box-shadow:
+        0 0 0 2px #ffe18cf2,
+        0 0 26px 7px #ffc850bf;
+    pointer-events: none;
 
     animation: stat-eligible 0.9s
         ease-in-out infinite alternate;
 }
 
 @keyframes stat-eligible {
-    to {
-        box-shadow:
-            0 0 0 2px #ffe18cf2,
-            0 0 26px 7px #ffc850bf;
+    from {
+        opacity: 0;
     }
 }
 
@@ -228,8 +234,7 @@
         0 0 30px 10px #ffd25ad9;
 }
 
-.stat--target .stat__valuePanel::after,
-.stat--target .stat__value-panel::after {
+.stat--target .stat__valuePanel::after {
     content: "+1";
 
     position: absolute;
@@ -252,9 +257,12 @@
     }
 
     .stat--upgraded .stat__value,
-    .stat__arrow,
-    .stat--eligible {
+    .stat__arrow {
         animation: none;
+    }
+
+    .stat--eligible::after {
+        display: none;
     }
 
     .stat--target {

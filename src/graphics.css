@@ -10,8 +10,7 @@ html[data-graphics="low"] * {
 }
 
 /* tło gry: bez rozmycia, ziarna i ruchu */
-html[data-graphics="low"] .game::before {
-  filter: sepia(0.9);
+html[data-graphics="low"] .game-scene {
   animation: none;
 }
 
@@ -19,20 +18,19 @@ html[data-graphics="low"] .game::after {
   background: radial-gradient(ellipse at center, transparent 60%, rgba(0, 0, 0, 0.55) 100%);
 }
 
-html[data-graphics="low"] .game__center::before,
-html[data-graphics="low"] .game__center::after {
+html[data-graphics="low"] :is(.game__cog, .game-backdrop__gear, .game-backdrop__hot) {
   animation: none;
+}
+
+html[data-graphics="low"] :is(.game__cog, .game-backdrop__hot)::before {
   filter: none;
 }
 
-html[data-graphics="low"] .game-backdrop__gear {
+html[data-graphics="low"] .game-backdrop__gear::before {
   filter: sepia(0.6) brightness(0.9);
-  animation: none;
 }
 
 html[data-graphics="low"] .game-backdrop__hot {
-  filter: none;
-  animation: none;
   opacity: 0.6;
 }
 
@@ -56,7 +54,8 @@ html[data-graphics="low"] .game-board:not(.game-board--dealing) .workbench {
 }
 
 /* rozmyte tło gry: pomniejszona kopia obrazu z menu */
-html[data-graphics="low"] .game::before {
+html[data-graphics="low"] .game-scene::before {
+  filter: sepia(0.9);
   background:
     radial-gradient(ellipse 60% 45% at 50% 110%, rgba(255, 120, 30, 0.3), transparent 70%),
     url("./assets/low/menu/menu-background.jpg") 0% 30% / cover no-repeat;
@@ -113,26 +112,39 @@ html[data-graphics="high"] .invention-card::after {
   opacity: 0.85;
 }
 
-html[data-graphics="high"] .invention-card::before {
+/* sam połysk jest osobnym elementem szerszym od karty: przesuwa się bez malowania karty od nowa */
+.invention-card__sheen {
+  position: absolute;
+  z-index: 1;
+  inset: 7px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.invention-card__sheen::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 250%;
   background: linear-gradient(
-      115deg,
-      transparent 35%,
-      rgba(255, 240, 200, 0.14) 47%,
-      rgba(255, 255, 255, 0.2) 50%,
-      rgba(255, 240, 200, 0.14) 53%,
-      transparent 65%
-    )
-    -150% 0 / 250% 100% no-repeat;
+    115deg,
+    transparent 35%,
+    rgba(255, 240, 200, 0.14) 47%,
+    rgba(255, 255, 255, 0.2) 50%,
+    rgba(255, 240, 200, 0.14) 53%,
+    transparent 65%
+  );
+  transform: translateX(-90%);
   animation: graphics-sheen 7s ease-in-out infinite;
 }
 
 @keyframes graphics-sheen {
   0%,
   60% {
-    background-position: 150% 0;
+    transform: translateX(-90%);
   }
   100% {
-    background-position: -150% 0;
+    transform: translateX(90%);
   }
 }
 
@@ -145,12 +157,12 @@ html[data-graphics="high"] .game-token__face {
 }
 
 /* tło: koła zębate mocniej się żarzą, rozgrzane punkty jaśniejsze */
-html[data-graphics="high"] .game-backdrop__gear {
+html[data-graphics="high"] .game-backdrop__gear::before {
   filter: blur(var(--blur)) sepia(0.6) brightness(1)
     drop-shadow(0 0 16px rgba(255, 130, 40, 0.75));
 }
 
-html[data-graphics="high"] .game-backdrop__hot {
+html[data-graphics="high"] .game-backdrop__hot::before {
   filter: blur(4px) brightness(1.2);
 }
 
@@ -164,7 +176,7 @@ html[data-graphics="high"] .main-menu__panel {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html[data-graphics="high"] .invention-card::before {
+  .invention-card__sheen::before {
     animation: none;
   }
 }

@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { memo, useState } from "react";
 import { inkOf } from "../data/playerColors";
 import { formatClock } from "../gameClock";
 import { t, tx } from "../i18n";
+import useBeat from "./useBeat";
 import "./PocketWatch.css";
 
 const LOW_TIME = 5; // s, od kiedy zegarek ostrzega
@@ -9,10 +10,7 @@ const LOW_TIME = 5; // s, od kiedy zegarek ostrzega
 // Odczyt zegara kilka razy na sekundę
 function useTime(stopwatch) {
   const [time, setTime] = useState(stopwatch.read);
-  useEffect(() => {
-    const timer = setInterval(() => setTime(stopwatch.read()), 200);
-    return () => clearInterval(timer);
-  }, [stopwatch]);
+  useBeat(() => setTime(stopwatch.read()));
   return time / 1000;
 }
 
@@ -77,7 +75,7 @@ function Dial({ x, text, part = 0, ring = false, off = false }) {
 // clock: createGameClock (gameClock.js); limit: sekundy na turę albo null; color: kto ma turę
 // label: do czego odlicza lewa tarcza
 // urgent: kończy się moja tura, więc przez ostatnie sekundy zegarek rośnie
-export default function PocketWatch({ clock, limit, color, urgent = false, label = t("Do końca tury") }) {
+export default memo(function PocketWatch({ clock, limit, color, urgent = false, label = t("Do końca tury") }) {
   const turn = useTurnTime(clock, limit ?? 0);
   const match = useTime(clock.match);
   const ending = urgent && turn.low;
@@ -126,7 +124,7 @@ export default function PocketWatch({ clock, limit, color, urgent = false, label
       </dl>
     </section>
   );
-}
+});
 
 // Otwarte okno zasłania zegarek, a tura trwa: czas do jej końca widać u góry ekranu
 export function TurnCountdown({ clock, limit, color, urgent = false, label = t("Do końca tury") }) {

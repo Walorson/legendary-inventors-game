@@ -20,13 +20,22 @@ export function PauseButton({ onOpen }) {
 }
 
 // Menu gry: gra stoi, można wrócić albo wyjść do menu głównego. Escape zamyka (obsługuje Game).
-// tutorial: wyjście z tutorialu zamiast z gry; online: gra innych toczy się dalej
-export default function PauseMenu({ tutorial = false, online = false, onResume, onExit }) {
+// tutorial: wyjście z tutorialu zamiast z gry; online: gra innych toczy się dalej; spectator: tylko ją oglądam
+export default function PauseMenu({ tutorial = false, online = false, spectator = false, onResume, onExit }) {
   let title = t("Gra wstrzymana");
   let text = t("Czas tury i boty czekają. Po wyjściu ta rozgrywka przepadnie.");
+  let back = t("Wróć do gry");
+  let leave = t("Wyjdź do menu głównego");
   if (tutorial) {
+    back = t("Wróć do tutorialu");
+    leave = t("Zakończ tutorial");
     title = t("Tutorial wstrzymany");
     text = t("Możesz go zacząć od nowa w każdej chwili z menu głównego.");
+  } else if (spectator) {
+    title = t("Oglądasz grę");
+    text = t("Gracze grają dalej. Możesz wyjść w każdej chwili.");
+    back = t("Oglądaj dalej");
+    leave = t("Wyjdź z trybu oglądania");
   } else if (online) {
     title = t("Menu gry");
     text = t("Gra sieciowa toczy się dalej. Po wyjściu możesz do niej wrócić z menu głównego.");
@@ -55,10 +64,10 @@ export default function PauseMenu({ tutorial = false, online = false, onResume, 
           ref={resumeRef}
           onClick={onResume}
         >
-          {tutorial ? t("Wróć do tutorialu") : t("Wróć do gry")}
+          {back}
         </button>
         <button type="button" className="pause-menu__button" onClick={onExit}>
-          {tutorial ? t("Zakończ tutorial") : t("Wyjdź do menu głównego")}
+          {leave}
         </button>
       </div>
     </div>

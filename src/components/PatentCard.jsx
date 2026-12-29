@@ -31,6 +31,12 @@ export default function PatentCard({ invention, withBack = false, bodyStyle }) {
             <span className="patent__points-value" aria-hidden="true">
               {points}
             </span>
+            {/* podwojony w kasynie */}
+            {invention.boost > 1 && (
+              <span className="patent__boost" aria-hidden="true">
+                ×{invention.boost}
+              </span>
+            )}
           </span>
           <span className="patent__sequence" role="img" aria-label={t("Numer do sekwencji: {number}", { number: invention.category })}>
             <img src={CATEGORY_INFO[invention.category].icon} alt="" draggable={false} />

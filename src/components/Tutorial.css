@@ -28,18 +28,24 @@
   border: 3px solid var(--lamp);
   border-radius: 6px;
   box-shadow: 0 0 22px rgba(255, 190, 100, 0.55);
+}
+
+.tutorial__ring::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 6px;
+  box-shadow: 0 0 34px 6px rgba(255, 190, 100, 0.8);
   animation: tutorial-pulse 1.4s ease-in-out infinite alternate;
 }
 
 .tutorial__ring--nudge {
-  animation:
-    tutorial-nudge 0.4s ease-out,
-    tutorial-pulse 1.4s ease-in-out 0.4s infinite alternate;
+  animation: tutorial-nudge 0.4s ease-out;
 }
 
 @keyframes tutorial-pulse {
-  to {
-    box-shadow: 0 0 34px 6px rgba(255, 190, 100, 0.8);
+  from {
+    opacity: 0;
   }
 }
 
@@ -162,6 +168,13 @@
 }
 
 /* wyjście w lewym dolnym rogu ekranu, widoczne przez cały tutorial */
+/* przewinięty element nie chowa się pod przyciskiem w rogu (na bardzo niskim ekranie szkoda miejsca) */
+@media (min-height: 500px) {
+  html:has(.tutorial) {
+    scroll-padding-bottom: 72px;
+  }
+}
+
 .tutorial__quit--corner {
   position: absolute;
   z-index: 1;
@@ -299,10 +312,26 @@
   background: repeating-linear-gradient(90deg, var(--brass) 0 8px, transparent 8px 10px);
 }
 
-.tutorial-leonardo {
+/* karta, a pod nią podpisy: numer z lewej, punkty z prawej, tak jak na karcie */
+.tutorial-patent {
   display: grid;
-  place-items: center;
-  height: 84px;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.tutorial-patent .patent {
+  grid-column: 1 / -1;
+  width: 250px;
+  justify-self: center;
+}
+
+.tutorial-patent > span:last-child {
+  text-align: right;
+}
+
+.tutorial-patent strong {
+  display: block;
+  color: var(--lamp);
 }
 
 /* ---------- Gratulacje ---------- */
@@ -372,14 +401,13 @@
   margin-top: 6px;
 }
 
-/* w tutorialu zegarek jest wyraźny bez najeżdżania */
-.game:has(> .tutorial) .pocket-watch:not(:hover) {
-  opacity: 1;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .tutorial__ring,
   .tutorial-sequence li {
     animation: none;
+  }
+
+  .tutorial__ring::after {
+    display: none;
   }
 }

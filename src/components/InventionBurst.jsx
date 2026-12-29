@@ -9,6 +9,7 @@ import "./InventionBurst.css";
 import { getSettings, particleFactor } from "../settings";
 import { SOUNDS, playEffect, playVoice } from "../sounds";
 import { inventorName, t, tx } from "../i18n";
+import { reducedMotion } from "../utilities/reducedMotion";
 
 // Czasy (ms); muszą się zgadzać z animacjami w InventionBurst.css
 const INFLATE = 1700; // pojawienie się + nadymanie
@@ -159,7 +160,7 @@ export default function InventionBurst({ invention, slots, colors, player, inven
   const [flight] = useState(drawFlight);
 
   useEffect(() => {
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduced = reducedMotion();
     const reveal = () => {
       setRevealed(true);
       if (inventor) playVoice(inventor.name);

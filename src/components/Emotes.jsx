@@ -6,8 +6,9 @@ import "./Emotes.css";
 
 /* Emotki: koło zębate do wyboru, przycisk w panelu gracza i emotka pokazana przy graczu. */
 
-// Koło zębate o pięciu zębach (środek w 0,0); pierwszy ząb u góry
-const TEETH = 5;
+// Koło zębate (środek w 0,0): na każdą emotkę jeden ząb i jedno pole, pierwsze u góry
+const TEETH = EMOTES.length;
+const STEP = 360 / TEETH; // stopnie na jedno pole
 const BODY = 170;
 const TIP = 204;
 const GEAR = (() => {
@@ -15,20 +16,31 @@ const GEAR = (() => {
     const angle = ((degrees - 90) * Math.PI) / 180;
     return `${(Math.cos(angle) * radius).toFixed(1)} ${(Math.sin(angle) * radius).toFixed(1)}`;
   };
-  const step = 360 / TEETH;
   const parts = Array.from({ length: TEETH }, (_, i) => {
-    const middle = i * step;
+    const middle = i * STEP;
     // ząb: szeroki u podstawy, węższy na końcu; dalej łuk do następnego zęba
     return [
       `${i === 0 ? "M" : "L"}${at(BODY, middle - 15)}`,
       `L${at(TIP, middle - 9)}`,
       `A${TIP} ${TIP} 0 0 1 ${at(TIP, middle + 9)}`,
       `L${at(BODY, middle + 15)}`,
-      `A${BODY} ${BODY} 0 0 1 ${at(BODY, middle + step - 15)}`,
+      `A${BODY} ${BODY} 0 0 1 ${at(BODY, middle + STEP - 15)}`,
     ].join("");
   });
   return `${parts.join("")}Z`;
 })();
+
+// Punkt tarczy w procentach pola: radius od środka, kąt od góry zgodnie z zegarem
+const onPlate = (radius, degrees) => {
+  const angle = ((degrees - 90) * Math.PI) / 180;
+  return [50 + Math.cos(angle) * radius, 50 + Math.sin(angle) * radius].map((value) => `${value.toFixed(2)}%`);
+};
+// Pole nr i: wycinek tarczy (sięga za jej brzeg, resztę ucina zaokrąglenie) i miejsce emotki
+const fieldStyle = (i) => {
+  const edge = (side) => onPlate(75, (i + side / 2) * STEP).join(" ");
+  const [x, y] = onPlate(36, i * STEP);
+  return { "--x": x, "--y": y, clipPath: `polygon(50% 50%, ${edge(-1)}, ${edge(1)})` };
+};
 
 // Przycisk w rogu panelu gracza. wait: ms przerwy po ostatniej emotce (0: można wysłać następną)
 export function EmoteButton({ wait, onOpen }) {
@@ -40,7 +52,7 @@ export function EmoteButton({ wait, onOpen }) {
       title={t("Emotki (E)")}
       aria-haspopup="dialog"
       disabled={wait > 0}
-      style={{ "--wait": `${wait}ms` }}
+      style={{ "--wait": `${wait}ms`, "--tooth": `${STEP}deg` }}
       onClick={onOpen}
     >
       <svg viewBox="-210 -210 420 420" aria-hidden="true">
@@ -72,7 +84,7 @@ export function EmoteWheel({ color, onPick, onClose }) {
     <div
       className="emote-wheel"
       data-overlay
-      style={{ "--player": color }}
+      style={{ "--player": color, "--tooth": `${STEP}deg` }}
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -89,12 +101,12 @@ export function EmoteWheel({ color, onPick, onClose }) {
           <path className="emote-wheel__body" d={GEAR} />
           <circle className="emote-wheel__plate" r="158" />
           {/* przegrody między polami */}
-          {[45, 135, 225, 315].map((angle) => (
+          {EMOTES.map(({ id }, i) => (
             <path
               className="emote-wheel__spoke"
-              key={angle}
+              key={id}
               d="M76 0H157"
-              transform={`rotate(${angle})`}
+              transform={`rotate(${(i + 0.5) * STEP - 90})`}
             />
           ))}
         </svg>
@@ -104,7 +116,7 @@ export function EmoteWheel({ color, onPick, onClose }) {
             type="button"
             key={emote.id}
             className="emote-wheel__field"
-            data-side={["top", "right", "bottom", "left"][i]}
+            style={fieldStyle(i)}
             aria-label={emote.label}
             title={emote.label}
             onClick={() => onPick(emote.id)}

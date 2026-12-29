@@ -11,7 +11,7 @@ import { t } from "../i18n";
 // Żeton "Dwa dowolne punkty wynalazku" upuszczony na wynalazek:
 // gracz klika do dwóch wolnych pól (dowolne statystyki). Tura się nie kończy.
 // Jeśli wybierze tylko jedno pole, drugi klocek przepada; żeton i tak zostaje zużyty.
-// Eureka: pola są wszędzie, bo nie wiadomo, gdzie coś się zmieści.
+// Eureka: pola są wszędzie, bo nie wiadomo, gdzie coś się zmieści; odkryte są wyraźniejsze.
 export default function BonusBlocksDialog({ invention: target, item, player, players, onConfirm, onCancel }) {
   const invention = target.secret ? hideNeeds(target) : target;
   // ile klocków gracz dokłada do każdej statystyki
@@ -28,7 +28,7 @@ export default function BonusBlocksDialog({ invention: target, item, player, pla
     ...category.map((playerId) => ({ color: colorOf(playerId) })),
     ...Array(selected[i]).fill({ color: player.color, preview: true }),
     ...Array(canAddMore ? free[i] - selected[i] : 0).fill({ color: player.color, hint: true }),
-  ]);
+  ].map((slot, index) => (index < (target.known?.[i] ?? 0) ? { ...slot, known: true, block: !slot.preview && !slot.hint } : slot)));
 
   const toggleSlot = (stat, index) => {
     const isPreview = index >= invention.filled[stat].length && index < invention.filled[stat].length + selected[stat];

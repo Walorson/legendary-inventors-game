@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { DEFAULT_SETTINGS, FONT_SIZES, GRAPHICS, setSetting, useSettings } from "../settings";
+import { DEFAULT_SETTINGS, FONT_SIZES, GRAPHICS, chooseLanguage, setSetting, useSettings } from "../settings";
 import { SOUNDS, playEffect } from "../sounds";
 import { Choice, MenuButton } from "./MenuControls";
 import SettingsPreview from "./SettingsPreview";
@@ -105,7 +105,7 @@ export default function OptionsScreen({ glitch, defaultGlitch, onGlitchChange, o
               label={t("Język")}
               options={LANGUAGES}
               value={settings.language}
-              onChange={(value) => setSetting("language", value)}
+              onChange={chooseLanguage}
             />
           </div>
           <Nickname value={settings.nickname} />

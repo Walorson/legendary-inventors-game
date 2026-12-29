@@ -29,6 +29,12 @@ function measure(selector) {
   return { x: Math.round(left), y: Math.round(top), w: Math.round(right - left), h: Math.round(bottom - top) };
 }
 
+// Na małym ekranie gra się przewija: pokaż to, o czym mówi krok (pierwszy element najważniejszy)
+function reveal(selectors) {
+  const elements = selectors.map((selector) => document.querySelector(selector)).filter(Boolean);
+  elements.reverse().forEach((element) => element.scrollIntoView({ block: "nearest", inline: "nearest" }));
+}
+
 const overlap = (a, b) =>
   Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) *
   Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
@@ -72,14 +78,14 @@ export default function Tutorial({ steps, index, game, paused, onStep, onQuit, o
   const bubbleRef = useRef(null);
   const nextRef = useRef(null);
   const [nudge, setNudge] = useState(0); // rośnie po kliknięciu w złe miejsce
-  const visible = layout.index === index && !paused && !game.timeUp;
+  const visible = layout.index === index && !paused;
 
   // Co klatkę: czy krok już może się pokazać, czy jest zaliczony i gdzie są podświetlane rzeczy
-  const progress = useRef({ index: -1, ready: false, left: false });
+  const progress = useRef({ index: -1, ready: false, left: false, revealed: false });
   const tick = useEffectEvent(() => {
     if (paused) return;
     const state = progress.current;
-    if (state.index !== index) Object.assign(state, { index, ready: false, left: false });
+    if (state.index !== index) Object.assign(state, { index, ready: false, left: false, revealed: false });
     if (state.left) return;
     if (!state.ready) state.ready = !step.ready || Boolean(step.ready(game));
     if (!state.ready) return;
@@ -89,9 +95,13 @@ export default function Tutorial({ steps, index, game, paused, onStep, onQuit, o
       return;
     }
     const targets = [...list(step.target), ...list(step.also)];
-    const holes = targets.map(measure).filter(Boolean);
     // okno dopiero się otwiera: dymek czeka na swój element
-    if (targets.length > 0 && holes.length === 0) return;
+    if (targets.length > 0 && !targets.some(measure)) return;
+    if (!state.revealed) {
+      state.revealed = true;
+      reveal(targets);
+    }
+    const holes = targets.map(measure).filter(Boolean);
     const box = bubbleRef.current;
     const next = {
       index,
@@ -164,7 +174,7 @@ export default function Tutorial({ steps, index, game, paused, onStep, onQuit, o
             {t("Gratulacje!")}
           </h2>
           <p>
-            {t("Tutorial ukończony. Umiesz już budować wynalazki, dzielić nagrody, ulepszać wynalazców i układać sekwencje. Czas na prawdziwą grę!")}
+            {t("Wiesz już, jak grać. Po ostatniej erze wygrywa ten, kto ma najwięcej punktów.")}
           </p>
           <div className="tutorial__end-actions">
             <button type="button" className="tutorial__next" ref={nextRef} autoFocus onClick={onExit}>

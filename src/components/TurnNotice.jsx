@@ -1,6 +1,7 @@
 import { STATS } from "../data/stats";
 import { quality } from "../images";
 import ItemToken from "./ItemToken";
+import { BlindChips } from "./BlindBlocks";
 import { t, tx } from "../i18n";
 import "./TurnNotice.css";
 
@@ -13,7 +14,7 @@ const Arrow = () => (
   </span>
 );
 
-// Dokładane klocki: ikona statystyki i liczba (w trybie Eureka ich nie widać)
+// Dokładane klocki: ikona statystyki i liczba (w trybie Eureka dopiero po włożeniu, patrz "blind")
 function Blocks({ contribution }) {
   if (!contribution) return null;
   return contribution.map((count, i) =>
@@ -25,19 +26,32 @@ function Blocks({ contribution }) {
   );
 }
 
-// Ruch bota; dane zebrane w chwili zapowiedzi (noticeOf w Game.jsx)
+// Ruch bota; dane zebrane w chwili zapowiedzi (moveNotice.js)
 function Move({ notice }) {
   const { type, inventor, title, contribution, statIndex, from, item } = notice;
   switch (type) {
     case "place":
+      // Szemrany: nie widać, który to naukowiec
       return (
         <>
-          <b>{inventor}</b>
+          {inventor ? <b>{inventor}</b> : t("dokłada klocki")}
           <Arrow />
           <b>{title}</b>
           <Blocks contribution={contribution} />
         </>
       );
+    // Eureka: co z włożonych klocków weszło, a co nie
+    case "blind":
+      return (
+        <>
+          <Arrow />
+          <b>{title}</b>
+          <BlindChips entries={notice.entries} chip="turn-notice__chip" />
+        </>
+      );
+    // na kogo czekają pozostali (u obserwującego)
+    case "wait":
+      return t("Czekamy na: {names}", { names: notice.names.join(", ") });
     case "bonus":
       return (
         <>
@@ -76,6 +90,17 @@ function Move({ notice }) {
           <ItemToken item={notice.other} as="span" />
           <Arrow />
           <ItemToken item={notice.forged} as="span" />
+        </>
+      );
+    // kasyno: najpierw sam zakład, a po zakręceniu wynik
+    case "spin":
+      return (
+        <>
+          {t("stawia w kasynie:")} <b>{title}</b>
+          {notice.outcome && <Arrow />}
+          {notice.outcome === "double" && <b>×2</b>}
+          {notice.outcome === "token" && <ItemToken item={item} as="span" />}
+          {notice.outcome === "lose" && t("patent przepada")}
         </>
       );
     case "gift":
@@ -154,6 +179,8 @@ export default function TurnNotice({ player, notice, resting, mine, hotseat, pic
     );
   } else if (notice?.type === "help") {
     content = <Help notice={notice} />;
+  } else if (notice?.type === "wait") {
+    content = <Move notice={notice} />;
   } else if (notice) {
     content = (
       <>

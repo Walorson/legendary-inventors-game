@@ -25,13 +25,11 @@ import "./InventionDialog.css";
 import { quality } from "../images";
 import { SOUNDS, playEffect, playVoice } from "../sounds";
 import { t, tx } from "../i18n";
+import { reducedMotion } from "../utilities/reducedMotion";
 
 // Czasy animacji wkładania klocków (ms)
 const MIN_SHOW = 1900; // okno zostaje co najmniej tyle po kliknięciu
 const FADE_OUT = 800; // tyle samo co transition w .invention-dialog--closing
-
-const prefersReducedMotion = () =>
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // Co dany wynalazca włoży: same niezerowe statystyki
 function ContributionChips({ contribution }) {
@@ -111,7 +109,7 @@ export default function InventionDialog({
   const selected = options.find((option) => option.inventor.id === selectedId);
 
   const slots = secret
-    ? noteSlots(notes, colorOf)
+    ? noteSlots(invention, notes, colorOf)
     : buildSlots(
         invention,
         colorOf,
@@ -144,7 +142,7 @@ export default function InventionDialog({
     if (phase !== "placing" || !placement) return undefined;
     const timers = [];
 
-    if (prefersReducedMotion()) {
+    if (reducedMotion()) {
       timers.push(setTimeout(() => setPhase("closing"), 300));
       return () => timers.forEach(clearTimeout);
     }
@@ -254,7 +252,6 @@ export default function InventionDialog({
             {secret ? (
               <BlindBlocks
                 invention={invention}
-                playerId={player.id}
                 players={players}
                 brush={brush}
                 onBrush={setBrush}

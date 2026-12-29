@@ -29,7 +29,7 @@ import Tutorial from "./Tutorial";
 import {
   boardSize, newToken, startRewardRound, getCurrentPicker, pickReward, takeAllRewards, isRoundFinished, giveRewards,
   removeFromBoard, flipItem, spendItem, placeBlocks, getContribution, contributionSize, drawRandom,
-  drawPassing, drawSpin, settleSpin, passInventors, hideNeeds, revealSlot,
+  drawPassing, drawSpin, settleSpin, buyPatent, canPay, passInventors, hideNeeds, revealSlot,
   blindResult as blindEntries, expiringItems, dropItems, isInventionComplete, buildSlots,
   inventionTitle, getShares, putToSleep, getForgedValue, forgeItems, giftsLeft,
   getUpgradeValue, getItemAction, isTurnOnlyAction, wakeAll, allAsleep, canAnyoneContribute,
@@ -45,7 +45,7 @@ import { DISCARD_SLOTS, createPlayers, dealEra, layTutorialBoard } from "./gameS
 import { addToTally, createTally, snapshotEra } from "./gameStats";
 import {
   TURN_GAP, AFTER_BOT, AFTER_BLIND, BOT_THINK, BOT_ACT, BOT_UPGRADE_SHOW, BOT_PICK,
-  BOT_EMOTE_DELAY, LAST_CALL, LAST_CALL_SHOW, LAST_CALL_BOT, LAST_CALL_END, EMOTE_PAUSE, REST_SHOW,
+  BOT_EMOTE_DELAY, LAST_CALL, LAST_CALL_SHOW, LAST_CALL_BOT, LAST_CALL_END, LAST_SPIN, EMOTE_PAUSE, REST_SHOW,
   SECRET_REST, BLIND_SHOW, TIME_UP_SHOW, TURN_FLASH, GROWTH_TIME, HELP_TIME, HELP_BOT, GROWTH_BOT,
   GROWTH_END, TICK_VOLUMES, REMOTE_ACT, CATCH_UP_FROM, CATCH_UP_ACT, REMOTE_NOTICE, IDLE_GRACE,
   SECRET_ACT, DEAL_STEP, DEAL_FALL, dealTiming, NEXT_ERA_DELAY, FINALE_DELAY, HELP_SHOW,
@@ -78,7 +78,10 @@ const SHOW_TEAM_INTRO = false;
 const TeamIntro = SHOW_TEAM_INTRO ? lazy(() => import("./TeamIntro")) : null;
 
 // Szemrany: ruchy na żetonach, patentach i naukowcach, których u innych graczy nie widać
-const SECRET_MOVES = new Set(["upgrade", "flip", "forge", "coffee", "rest", "spin"]);
+const SECRET_MOVES = new Set(["upgrade", "flip", "forge", "coffee", "rest", "spin", "buy"]);
+
+// Dokąd leci patent przegrany w kasynie: na zakładkę rynku, a gdy okno jest zamknięte, na przycisk kasyna
+const MARKET_SPOT = ".casino__tab--market, .game:not(:has(.casino)) .casino-button";
 
 // Ruchy możliwe tylko w swojej turze; do odpowiedzi serwera gracz nie zrobi następnego
 const TURN_ACTS = new Set(["place", "bonus", "coffee", "rest", "end", "timeup"]);
@@ -103,7 +106,7 @@ const uniqueEffectId = () => `fx-${nextEffectId++}`;
 // shuffle: Przeplatanka, co erę zestawy naukowców przechodzą do innych graczy
 // partialQuests: „Częściowe zadanie”, punkty także za pojedyncze statystyki zadania
 // noStash: „Brak zmian”, z końcem tury przepadają nieużyte żetony
-// gamble: Hazard, na ruletce można postawić patent
+// gamble: Hazard, na ruletce można postawić patent, a przegrane wykupić za żetony
 // groups: tryb drużynowy, numer drużyny każdego gracza; null = każdy gra dla siebie
 // Gdy ludzi jest kilku (hotseat), po lewej są wszyscy, a po prawej ten, kto ma turę.
 // onReplay: jeszcze raz z tymi samymi ustawieniami (z ekranu końcowego),
@@ -239,6 +242,7 @@ export default function Game({
   // before: moje patenty sprzed wyniku, settled: piłka już leży, więc wynik widać }
   const [casinoOpen, setCasinoOpen] = useState(false);
   const [spin, setSpin] = useState(null);
+  const [market, setMarket] = useState([]); // patenty przegrane przez wszystkich, do wykupienia
   const [emotes, setEmotes] = useState([]);
   const finishEmote = useCallback(
     (id) => setEmotes((current) => current.filter((entry) => entry.id !== id)),
@@ -332,6 +336,7 @@ export default function Game({
   const [lastCall, setLastCall] = useState(null);
   const [callEnded, setCallEnded] = useState(false); // w sieci: boty skończyły dogrywkę
   const [callSent, setCallSent] = useState(false); // w sieci: moje "Gotowe" jest wysłane
+  const [timedOutSeat, setTimedOutSeat] = useState(null); // komu minął już czas dogrywki
   const openLastCall = (seats) => {
     clock.turn.reset();
     setLastCall(seats);
@@ -354,6 +359,12 @@ export default function Game({
     );
     return { group, gifts: ids.map((playerId, i) => ({ playerId, items: [items[i]] })) };
   };
+  // Co jeszcze da się zrobić przed podliczeniem: użyć żetonów, postawić patent w kasynie
+  // albo coś dostać lub oddać w drużynie
+  const hasLastMoves = (player) =>
+    player.equipment.length > 0 ||
+    (gamble && player.inventions.length > 0) ||
+    players.some((other) => isMate(player, other));
   const saveRound = () => setRounds([...rounds, snapshotEra(era, players, tally)]);
   const leaveEra = () => {
     if (nextEra !== undefined) {
@@ -361,14 +372,8 @@ export default function Game({
       startNextEra();
       return;
     }
-    // kto nie ma żetonów, nie ma czego ulepszać (ale może coś dostać albo oddać w drużynie)
     openLastCall(
-      players.flatMap((player, seat) =>
-        !player.isBot &&
-        (online || player.equipment.length > 0 || players.some((other) => isMate(player, other)))
-          ? [seat]
-          : []
-      )
+      players.flatMap((player, seat) => (!player.isBot && (online || hasLastMoves(player)) ? [seat] : []))
     );
   };
   // Szybka gra: ulepszenia po każdej erze. Zwykła gra: ostatni gracze wybierają żetony
@@ -1184,18 +1189,28 @@ export default function Game({
   const canEmote = !spectator && !emoteWait && !isBlocked && !dragging && !tutorial;
   useShortcut(canEmote, isEmoteKey, () => setEmoteWheel(true));
 
-  // Kuźnia (klawisz C) i kasyno (klawisz H): tak samo, także poza swoją turą
-  const canCraft = !tutorial && !spectator && !isBlocked && !dragging && !(online && callSent);
+  // Kuźnia (klawisz C) i kasyno (klawisz H): tak samo, także poza swoją turą i w dogrywce,
+  // dopóki gracz nie powie w niej, że gotowe
+  const callDone = lastCall !== null && (online ? callSent : lastCall.length === 0);
+  const canCraft = !tutorial && !spectator && !isBlocked && !dragging && !callDone;
   const canForge = crafting && canCraft;
   const canGamble = gamble && canCraft;
   useShortcut(canForge, isForgeKey, () => setForgeOpen(true));
   useShortcut(canGamble, isCasinoKey, () => setCasinoOpen(true));
 
-  // Skutek zakręcenia na ekranie: punkty albo żeton lecą do gracza, a stracony patent do odrzuconych
+  // Skutek zakręcenia na ekranie: punkty albo żeton lecą do gracza, a stracony patent na rynek
   const showSpin = (player, { patent, outcome, token }) => {
     if (outcome === "double") flyPoints(player.id, inventionPoints(patent), 0);
     else if (outcome === "token") flyReward(player.id, { type: "item", item: token });
-    else addEffect({ type: "spent", color: player.color, entry: { kind: "invention", invention: patent } });
+    else {
+      addEffect({
+        type: "loot",
+        reward: { type: "invention", invention: patent },
+        color: player.color,
+        index: 0.5,
+        target: MARKET_SPOT,
+      });
+    }
   };
   const spinNotice = ({ id, patent, outcome, token }) => ({
     key: id,
@@ -1206,6 +1221,11 @@ export default function Game({
   });
   // Piłka się zatrzymała (albo gracz zamknął okno wcześniej): dopiero teraz widać, co się stało
   const spinning = spin !== null && !spin.settled;
+  // Dopóki się kręci, wyniku nie zdradzają ani moje patenty, ani rynek
+  const shownMe = spinning
+    ? { ...me, inventions: [...spin.before, ...me.inventions.filter(({ id }) => !spin.before.some((entry) => entry.id === id))] }
+    : me;
+  const lots = spinning ? market.filter(({ id }) => id !== spin.patent.id) : market;
   const finishSpin = () => {
     setSpin({ ...spin, settled: true });
     playEffect(spin.outcome === "lose" ? EMOTE_SOUNDS.laugh : SOUNDS.itemGet);
@@ -1390,6 +1410,7 @@ export default function Game({
       level: botLevel,
       expiring: noStash,
       gamble,
+      market: lots,
       // zostało czasu najwyżej na ten ruch i jeszcze jeden
       hurry: Boolean(
         turnTime && clock.turn.read() > turnTime * 1000 - (2 * BOT_ACT + BOT_UPGRADE_SHOW + TURN_GAP)
@@ -1412,7 +1433,7 @@ export default function Game({
     setBotStep((step) => step + 1);
     // następna decyzja w tej samej turze; koniec tury ma swoją przerwę
     if (isSecretMove(activePlayer, move.type)) botWait.current = BOT_THINK;
-    else if (["upgrade", "forge", "spin"].includes(move.type)) botWait.current = BOT_UPGRADE_SHOW;
+    else if (["upgrade", "forge", "spin", "buy"].includes(move.type)) botWait.current = BOT_UPGRADE_SHOW;
     else if (move.type === "flip" || move.type === "coffee") botWait.current = BOT_THINK;
 
     if (move.type === "upgrade") {
@@ -1423,6 +1444,9 @@ export default function Game({
       forgeTokens(activePlayer, move.item, move.other);
     } else if (move.type === "spin") {
       spinPatent(activePlayer, move.patent);
+    } else if (move.type === "buy") {
+      // przy jednym komputerze człowiek mógł go w tym czasie sam wykupić
+      if (market.includes(move.patent)) takeFromMarket(activePlayer, move.patent, move.items);
     } else if (move.type === "coffee") {
       drinkCoffee(activePlayer, move.item, panelCenter(activePlayer));
     } else if (move.type === "rest") {
@@ -1549,8 +1573,8 @@ export default function Game({
   const lastSeat = online
     ? (waitingSeats?.find((seat) => seat === online.seat && !callSent) ?? null)
     : (lastCall?.[0] ?? null);
-  // w sieci kto nie ma żetonów, od razu jest gotowy
-  const lastLimit = online && me.equipment.length === 0 && !hasMates ? 0 : LAST_CALL;
+  // w sieci kto nie ma już nic do zrobienia, od razu jest gotowy
+  const lastLimit = online && !hasLastMoves(me) ? 0 : LAST_CALL;
   const endLastSeat = () => {
     closeWindows();
     if (online) {
@@ -1559,7 +1583,11 @@ export default function Game({
     } else openLastCall(lastCall.slice(1));
   };
   // zegar wyzerował openLastCall; po powrocie z menu gry idzie dalej
-  useCountdown(clock.turn, lastSeat !== null && !halted, endLastSeat, lastLimit * 1000, lastSeat);
+  const callRuns = lastSeat !== null && !halted;
+  useCountdown(clock.turn, callRuns, () => setTimedOutSeat(lastSeat), lastLimit * 1000, lastSeat);
+  // Ruletka puszczona przed końcem czasu kręci się do końca i widać jeszcze jej wynik
+  const timedOut = lastSeat !== null && timedOutSeat === lastSeat;
+  useTimeout(callRuns && timedOut && !spinning, endLastSeat, spin ? LAST_SPIN : 0, lastSeat);
   // Kto przestał odpowiadać, nie zatrzyma podliczenia
   const callIsOpen = isOnline && lastCall !== null && isDriver && !halted;
   useTimeout(
@@ -1572,7 +1600,7 @@ export default function Game({
   // lastPlan: pierwszy z nich, który ma jeszcze co ulepszyć, i jego ruch
   const lastPlan = (lastCall ? players : [])
     .filter((player) => player.isBot)
-    .map((player) => ({ player, move: decideLastUpgrade(player, botLevel, crafting) }))
+    .map((player) => ({ player, move: decideLastUpgrade(player, botLevel, crafting, lots) }))
     .find(({ move }) => move);
   const lastBot = lastPlan?.player;
   const lastBotId = lastBot?.id ?? null;
@@ -1590,6 +1618,7 @@ export default function Game({
       return;
     }
     if (move.type === "forge") forgeTokens(lastBot, move.item, move.other);
+    else if (move.type === "buy") takeFromMarket(lastBot, move.patent, move.items);
     else applyUpgrade(lastBot, move.item, move.inventorId, move.statIndex);
     setLastUpgrade({ player: lastBot, notice: noticeOf(move, lastBot, board, turnNumber) });
   };
@@ -1600,8 +1629,9 @@ export default function Game({
     LAST_CALL_BOT,
     `${lastBotId}-${botStep}`
   );
-  // W sieci prowadzący ogłasza, że boty skończyły
-  const botsDone = callIsOpen && !callEnded && caughtUp && lastBotId === null && !lastUpgrade;
+  // W sieci prowadzący ogłasza, że boty skończyły: dopiero po ludziach, bo mogą jeszcze wykupić ich patenty
+  const botsDone =
+    callIsOpen && !callEnded && caughtUp && waitingSeats.length === 0 && lastBotId === null && !lastUpgrade;
   useTimeout(botsDone, () => act({ type: "lastEnd" }), 200);
 
   // Powiadomienie nad stołem: ruch bota w tej turze, a w dogrywce jego kolejne ulepszenie
@@ -1635,7 +1665,9 @@ export default function Game({
   };
   // Szemrany: o ruchach na żetonach i naukowcach innych graczy pasek milczy
   const open = (entry) => (entry && !isSecretMove(entry.player, entry.notice.type) ? entry : null);
-  const tableNotice = (help || helpChoosing || growthWait || null) ?? open(lastShown);
+  // Stół po końcu ery pokazuje tylko to; w dogrywce także kasyno, kuźnię i zakupy innych graczy
+  const tableNotice =
+    (help || helpChoosing || growthWait || null) ?? open(lastShown) ?? (lastCall ? open(remoteNotice) : null);
   const shown =
     tableNotice ??
     open(remoteNotice) ??
@@ -1685,16 +1717,18 @@ export default function Game({
     sendAct(full);
     if (full.seat !== online.seat) return;
     if (TURN_ACTS.has(full.type)) setSentTurn(turnNumber);
-    const sentId = sentIdOf(full);
-    if (sentId) {
-      views.current[sentId] = view;
-      if (full.type !== "flip") setSentItems((current) => [...current, sentId]);
+    const sentIds = sentIdsOf(full);
+    if (sentIds.length > 0) {
+      views.current[sentIds[0]] = view;
+      if (full.type !== "flip") setSentItems((current) => [...current, ...sentIds]);
     }
   }
 
-  // Żeton albo patent, który znika z ekwipunku, dopóki ruch jest w drodze
-  function sentIdOf({ type, itemId, inventionId }) {
-    return itemId ?? (type === "gift" ? inventionId : undefined);
+  // Żetony albo patent, które znikają z ekwipunku, dopóki ruch jest w drodze
+  function sentIdsOf({ type, itemId, inventionId, tokens }) {
+    if (type === "buy") return tokens;
+    const id = itemId ?? (type === "gift" ? inventionId : undefined);
+    return id === undefined ? [] : [id];
   }
 
   // Kuźnia: dwa żetony zamieniają się w jeden, który leci do ekwipunku.
@@ -1724,6 +1758,7 @@ export default function Game({
     const id = `spin-${player.id}-${player.spins}`;
     const token = outcome === "token" ? { ...itemOf(`upgrade-${value}`), id, flipped: false } : undefined;
     setPlayers((current) => settleSpin(current, player.id, patent.id, outcome, token));
+    if (outcome === "lose") setMarket((current) => [...current, patent]);
     if (hidesStash(player)) return;
     if (token && isMine(player.id)) setArriving((current) => [...current, id]);
     const result = { id, patent, pocket, outcome, token };
@@ -1734,6 +1769,24 @@ export default function Game({
     }
     showSpin(player, result);
     setRemoteNotice({ player, notice: spinNotice(result) });
+  };
+
+  // Rynek: żetony (items) idą do odrzuconych, a patent do gracza
+  const takeFromMarket = (player, patent, items) => {
+    setMarket((current) => current.filter(({ id }) => id !== patent.id));
+    setPlayers((current) => buyPatent(current, player.id, patent, items.map(({ id }) => id)));
+    count(player.id, "items", items.length);
+    if (hidesStash(player)) return;
+    if (isMine(player.id)) {
+      setArriving((current) => [...current, patent.id]);
+      playEffect(SOUNDS.itemGet);
+    }
+    items.forEach((item) =>
+      addEffect({ type: "spent", item, color: player.color, entry: { kind: "item", item, color: player.color } })
+    );
+    // patent i punkty lecą obok siebie
+    flyReward(player.id, { type: "invention", invention: patent }, { index: 0 });
+    flyPoints(player.id, inventionPoints(patent), 0, 1.4);
   };
 
   // Gołąb niesie żeton albo patent do gracza z drużyny; widzą to wszyscy
@@ -1787,6 +1840,7 @@ export default function Game({
       contribution: move.contribution,
       flipped: move.type === "flip" ? true : undefined,
       withId: move.other?.id,
+      tokens: move.items?.map(({ id }) => id),
       ...(move.type === "gift" && { to: seatOf(move.toId), era }),
     });
   }
@@ -1831,7 +1885,8 @@ export default function Game({
     if (!player) return;
     const item = player.equipment.find((entry) => entry.id === action.itemId);
     const other = player.equipment.find((entry) => entry.id === action.withId); // kuźnia
-    const patent = player.inventions.find((entry) => entry.id === action.inventionId); // gołąb i kasyno
+    // gołąb i kasyno: mój patent, a przy zakupie ten z rynku
+    const patent = (type === "buy" ? market : player.inventions).find((entry) => entry.id === action.inventionId);
     const invention = board.find((entry) => entry?.id === action.inventionId);
     const inventor = player.inventors.find((entry) => entry.id === action.inventorId);
     const inTurn =
@@ -1850,9 +1905,14 @@ export default function Game({
       coffee: () => item && getItemAction(item) === "coffee",
       forge: () => crafting && getForgedValue(item, other) !== null,
       spin: () => gamble && patent,
+      buy: () => gamble && patent && canPay(player, patent, action.tokens),
     };
     const possible = !isPossible[type] || Boolean(isPossible[type]());
-    const move = { ...action, item, other, patent, inventor: type === "place" ? inventor : undefined };
+    const move = {
+      ...action, item, other, patent,
+      items: type === "buy" ? player.equipment.filter(({ id }) => action.tokens?.includes(id)) : undefined,
+      inventor: type === "place" ? inventor : undefined,
+    };
 
     if (type === "takeover" || type === "return") {
       plannedStep.current = null;
@@ -1936,7 +1996,7 @@ export default function Game({
       return;
     }
 
-    if (["upgrade", "flip", "forge", "spin"].includes(type)) {
+    if (["upgrade", "flip", "forge", "spin", "buy"].includes(type)) {
       // w dogrywce tylko dopóki gracz (albo boty) nie powiedział, że gotowe
       const callOver = lastCall && (player.isBot ? callEnded : !lastCall.includes(seat));
       if (!possible || (online && (finale || callOver))) return;
@@ -1949,9 +2009,10 @@ export default function Game({
         spinPatent(player, patent);
         return;
       }
-      if (type === "forge") {
+      if (type === "forge" || type === "buy") {
         if (watched) setRemoteNotice({ player, notice: noticeOf(move, player, board, turnNumber) });
-        forgeTokens(player, item, other);
+        if (type === "forge") forgeTokens(player, item, other);
+        else takeFromMarket(player, patent, move.items);
         return;
       }
       applyUpgrade(player, item, inventor.id, action.statIndex, view);
@@ -2016,6 +2077,7 @@ export default function Game({
       case "flip":
       case "forge":
       case "spin":
+      case "buy":
         if (!players[seat]?.isBot) return false;
         break;
       case "gift":
@@ -2039,14 +2101,14 @@ export default function Game({
   const canTake = nextAct !== undefined && !waits(nextAct);
   const takeAct = () => {
     const { seat, type } = nextAct;
-    const itemId = sentIdOf(nextAct);
+    const sentIds = sentIdsOf(nextAct);
     setCursor(cursor + 1);
     if (seat === online.seat) {
       if (TURN_ACTS.has(type)) setSentTurn(null);
-      if (itemId) setSentItems((current) => current.filter((id) => id !== itemId));
+      if (sentIds.length > 0) setSentItems((current) => current.filter((id) => !sentIds.includes(id)));
     }
-    applyAct(nextAct, seat === online.seat ? views.current[itemId] : undefined);
-    delete views.current[itemId];
+    applyAct(nextAct, seat === online.seat ? views.current[sentIds[0]] : undefined);
+    delete views.current[sentIds[0]];
   };
   useTimeout(canTake, takeAct, 0, cursor);
 
@@ -2230,6 +2292,8 @@ export default function Game({
               limit={LAST_CALL}
               player={lastSeat === null ? null : players[lastSeat]}
               onDone={endLastSeat}
+              onForge={crafting ? () => setForgeOpen(true) : undefined}
+              onCasino={gamble ? () => setCasinoOpen(true) : undefined}
               key={lastSeat}
             />
           )}
@@ -2250,7 +2314,7 @@ export default function Game({
         {/* key: nowy gracz w panelu zaczyna od czystych zakładek i wsuwa się z boku */}
         <MyPanel
           key={me.id}
-          player={spinning ? { ...me, inventions: spin.before } : me}
+          player={shownMe}
           teamScore={teamScoreOf(me)}
           readOnly={spectator}
           covered={hidesStash(me)}
@@ -2270,6 +2334,7 @@ export default function Game({
           canForge={canForge}
           onCasino={gamble && !spectator ? () => setCasinoOpen(true) : undefined}
           canGamble={canGamble}
+          lots={lots.length}
           showItems={forgedCount}
           slideIn={!deal?.entrance}
           drag={
@@ -2316,11 +2381,15 @@ export default function Game({
 
       {casinoOpen && (
         <CasinoDialog
-          player={spinning ? { ...me, inventions: spin.before } : me}
+          // żetony w drodze na serwer są już zajęte
+          player={{ ...shownMe, equipment: me.equipment.filter(({ id }) => !sentItems.includes(id)) }}
           era={era}
           spin={spin}
+          lots={lots}
+          closing={timedOut}
           still={still}
           onSpin={(inventionId) => act({ type: "spin", inventionId })}
+          onBuy={(inventionId, tokens) => act({ type: "buy", inventionId, tokens })}
           onClose={closeCasino}
         />
       )}

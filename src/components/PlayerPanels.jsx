@@ -347,7 +347,7 @@ function EquipmentTabs({
 // onPass: oddanie tury, tylko gdy nikt nie śpi i nikt nie może nic dołożyć (inaczej null)
 // onEmote: otwiera koło emotek; emoteWait: ms przerwy po ostatniej emotce (0: można)
 // slideIn: panel właśnie zmienił gracza, więc wsuwa się z boku
-// onForge, onCasino: otwiera kuźnię, kasyno (undefined: gra jest bez nich); showItems: patrz EquipmentTabs
+// onForge, onCasino: otwiera kuźnię, kasyno (undefined: gra jest bez nich); lots: ile patentów jest na rynku; showItems: patrz EquipmentTabs
 // readOnly: ogląda go obserwujący, więc nic się tu nie da zrobić; covered: patrz OpponentCard
 export function MyPanel({
   player,
@@ -373,6 +373,7 @@ export function MyPanel({
   canForge,
   onCasino,
   canGamble,
+  lots,
   showItems,
 }) {
   // liczy się tylko chwila pojawienia się panelu
@@ -452,7 +453,9 @@ export function MyPanel({
 
       {!readOnly && <EmoteButton wait={emoteWait} onOpen={onEmote} />}
       {onForge && <ForgeButton equipment={player.equipment} disabled={!canForge} onOpen={onForge} />}
-      {onCasino && <CasinoButton centered={Boolean(onForge)} disabled={!canGamble} onOpen={onCasino} />}
+      {onCasino && (
+        <CasinoButton centered={Boolean(onForge)} disabled={!canGamble} lots={lots} onOpen={onCasino} />
+      )}
 
       {/* w trakcie przeciągania okienko żetonu się chowa */}
       {menuItem && !drag?.draggingId && (

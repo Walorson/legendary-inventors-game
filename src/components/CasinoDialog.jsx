@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import CasinoMarket from "./CasinoMarket";
 import CasinoWheel from "./CasinoWheel";
 import ItemToken from "./ItemToken";
 import PatentCard from "./PatentCard";
@@ -12,10 +13,12 @@ import "./CasinoWheel.css";
 import "./CasinoDialog.css";
 
 /* Kasyno (funkcja eksperymentalna Hazard): przycisk na dole panelu gracza i okno z ruletką.
-   Po lewej patent do postawienia i szanse, po prawej koło w stylu bieżącej ery. */
+   Po lewej patent do postawienia i szanse albo rynek przegranych patentów, po prawej koło
+   w stylu bieżącej ery. */
 
 // Mała ruletka. centered: obok jest też kuźnia, więc kasyno stoi na środku
-export function CasinoButton({ disabled, centered, onOpen }) {
+// lots: ile patentów czeka na rynku
+export function CasinoButton({ disabled, centered, lots, onOpen }) {
   return (
     <button
       type="button"
@@ -45,6 +48,11 @@ export function CasinoButton({ disabled, centered, onOpen }) {
         </g>
         <circle cx="26" cy="-27" r="6" fill="#fff6e2" stroke="#1b1210" strokeWidth="1.5" />
       </svg>
+      {lots > 0 && (
+        <span className="casino-button__lots" title={t("Patenty na rynku: {count}", { count: lots })}>
+          {lots}
+        </span>
+      )}
     </button>
   );
 }
@@ -67,16 +75,19 @@ const Odds = () => (
       <span className="casino__sign casino__sign--face">
         <img src={quality(portraitOf("Galileo Galilei"))} alt="" />
       </span>
-      {t("Galileusz Cię wyśmieje, a patent przepadnie")}
+      {t("Galileusz Cię wyśmieje, a patent trafi na rynek")}
     </li>
   </ul>
 );
 
 // player: gracz sprzed wyniku, dopóki piłka się kręci; era: od niej zależy wygląd koła
 // spin: ostatnie zakręcenie { id, pocket, outcome, patent, token, settled } albo null
-// onSpin(id patentu): ruch; onClose: także w trakcie kręcenia (wynik i tak się liczy)
-export default function CasinoDialog({ player, era, spin, still, onSpin, onClose }) {
+// lots: patenty na rynku; closing: czas minął, okno czeka już tylko na wynik
+// onSpin(id patentu), onBuy (patrz CasinoMarket): ruch; onClose: także w trakcie kręcenia (wynik i tak się liczy)
+export default function CasinoDialog({ player, era, spin, lots, closing, still, onSpin, onBuy, onClose }) {
   const windowRef = useRef(null);
+  // kto nie ma czego postawić, od razu widzi rynek
+  const [inMarket, setInMarket] = useState(player.inventions.length === 0 && lots.length > 0);
   const [chosenId, setChosenId] = useState(null);
   // w sieci zakręcenie wraca z serwera po chwili: numer tego, które było przed kliknięciem
   const [sentAfter, setSentAfter] = useState(undefined);
@@ -110,7 +121,7 @@ export default function CasinoDialog({ player, era, spin, still, onSpin, onClose
       points: inventionPoints(result.patent) * 2,
     });
   } else if (result?.outcome === "token") status = t("Wygrana! {name}", { name: result.token.name });
-  else if (result) status = t("Przegrana. {title} przepada", { title: inventionTitle(result.patent) });
+  else if (result) status = t("Przegrana. Patent trafia na rynek: {title}", { title: inventionTitle(result.patent) });
 
   return (
     <div
@@ -131,27 +142,46 @@ export default function CasinoDialog({ player, era, spin, still, onSpin, onClose
         tabIndex={-1}
         ref={windowRef}
       >
-        <section className="casino__side">
+        <section className={`casino__side ${inMarket ? "casino__side--market" : ""}`}>
           <h2 className="casino__title" id="casino-title">
             {t("Kasyno")}
           </h2>
-          <h3>{t("Postaw patent")}</h3>
-          <div className="casino__patents" role="group" aria-label={t("Patenty")} inert={spinning}>
-            {player.inventions.map((invention) => (
-              <button
-                type="button"
-                className="casino__patent"
-                aria-pressed={invention.id === chosenId}
-                aria-label={inventionTitle(invention)}
-                onClick={() => setChosenId(invention.id)}
-                key={invention.id}
-              >
-                <PatentCard invention={invention} />
-              </button>
-            ))}
-            {player.inventions.length === 0 && <p className="casino__empty">{t("Brak patentów")}</p>}
+          <div className="casino__tabs" role="group" aria-label={t("Kasyno")}>
+            <button type="button" className="casino__tab" aria-pressed={!inMarket} onClick={() => setInMarket(false)}>
+              {t("Postaw patent")}
+            </button>
+            <button
+              type="button"
+              className="casino__tab casino__tab--market"
+              aria-pressed={inMarket}
+              onClick={() => setInMarket(true)}
+            >
+              {t("Rynek patentów")}
+              <span className="casino__count">{lots.length}</span>
+            </button>
           </div>
-          <Odds />
+          {inMarket ? (
+            <CasinoMarket player={player} lots={lots} closed={closing} onBuy={onBuy} />
+          ) : (
+            <>
+              <div className="casino__patents" role="group" aria-label={t("Patenty")} inert={spinning}>
+                {player.inventions.map((invention) => (
+                  <button
+                    type="button"
+                    className="casino__patent"
+                    aria-pressed={invention.id === chosenId}
+                    aria-label={inventionTitle(invention)}
+                    onClick={() => setChosenId(invention.id)}
+                    key={invention.id}
+                  >
+                    <PatentCard invention={invention} />
+                  </button>
+                ))}
+                {player.inventions.length === 0 && <p className="casino__empty">{t("Brak patentów")}</p>}
+              </div>
+              <Odds />
+            </>
+          )}
         </section>
 
         <section className="casino__table">
@@ -183,7 +213,7 @@ export default function CasinoDialog({ player, era, spin, still, onSpin, onClose
           <button
             type="button"
             className="casino__spin"
-            disabled={!chosen || spinning}
+            disabled={!chosen || spinning || closing}
             data-own-sound
             onClick={() => {
               setSentAfter(spin?.id ?? null);

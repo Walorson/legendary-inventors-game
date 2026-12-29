@@ -100,7 +100,18 @@ function Move({ notice }) {
           {notice.outcome && <Arrow />}
           {notice.outcome === "double" && <b>×2</b>}
           {notice.outcome === "token" && <ItemToken item={item} as="span" />}
-          {notice.outcome === "lose" && t("patent przepada")}
+          {notice.outcome === "lose" && t("patent trafia na rynek")}
+        </>
+      );
+    case "buy":
+      return (
+        <>
+          {t("wykupuje patent")}
+          {notice.items.map((token) => (
+            <ItemToken item={token} as="span" key={token.id} />
+          ))}
+          <Arrow />
+          <b>{title}</b>
         </>
       );
     case "gift":

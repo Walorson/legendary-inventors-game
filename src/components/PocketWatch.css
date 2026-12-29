@@ -282,6 +282,28 @@
   border-radius: 3px;
 }
 
+/* kuźnia i kasyno: obrysowane, bo ważniejsze jest „Gotowe” */
+.last-call__places {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+}
+
+.last-call__places button {
+  padding: 8px 24px;
+  color: #4a2c12;
+  font: 600 calc(17px * var(--font-scale, 1)) var(--font-body);
+  background: none;
+  border: 2px solid #4a2c12;
+  border-radius: 99px;
+  cursor: pointer;
+}
+
+.last-call__places button:hover {
+  background: rgba(74, 44, 18, 0.14);
+}
+
 .last-call__done {
   margin-top: 4px;
   padding: 10px 30px;
@@ -297,7 +319,7 @@
   background: #67401c;
 }
 
-.last-call__done:focus-visible {
+:is(.last-call__done, .last-call__places button):focus-visible {
   outline: 2px solid #4a2c12;
   outline-offset: 3px;
 }

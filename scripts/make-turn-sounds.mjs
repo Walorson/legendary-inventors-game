@@ -1,5 +1,5 @@
 /* Robi dźwięki tury (originals/sounds/turn/*.wav): tyknięcie zegara, sygnał „Twoja tura”,
-   kucie ulepszenia i ruletkę.
+   kucie ulepszenia, ruletkę i misę dźwiękową Nirwany.
    Uruchomienie: node scripts/make-turn-sounds.mjs, a potem node scripts/compress-media.mjs turn
    Wszystkie są syntezowane, więc zamiast każdego pliku można wstawić własne nagranie. */
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -105,5 +105,21 @@ save("roulette.wav", SPIN_TIME, 0.8, (t) => {
   const hits = BOUNCES.reduce((sum, at, i) => sum + (0.9 - i * 0.13) * clack(t - at), 0);
   return roll + 0.8 * hits;
 });
+
+// Nirwana: uderzenie w misę dźwiękową, która długo wybrzmiewa i lekko faluje, a nad nią trzy jasne tony
+const BOWL = [[1, 1, 1.5], [2.71, 0.55, 0.9], [5.18, 0.22, 0.45]];
+const bowl = (t) =>
+  Math.min(1, t / 0.02) *
+  BOWL.reduce(
+    (sum, [ratio, gain, decay]) =>
+      sum +
+      gain * Math.exp(-t / decay) *
+        // dwa prawie równe tony razem falują
+        (Math.sin(TAU * 196 * ratio * t) + Math.sin(TAU * (196 * ratio + 2.4) * t)),
+    0
+  );
+save("nirvana.wav", 3.6, 0.8, (t) =>
+  bowl(t) + [[0.35, 784], [0.6, 987.8], [0.85, 1174.7]].reduce((sum, [at, pitch]) => sum + 0.4 * bell(t - at, pitch), 0)
+);
 
 save("your-turn.wav", 1.5, 0.75, (t) => bell(t, 587.3) + 1.1 * bell(t - 0.17, 784));

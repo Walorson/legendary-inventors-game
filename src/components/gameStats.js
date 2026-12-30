@@ -75,4 +75,5 @@ export const POINT_KINDS = [
   { key: "tokens", get label() { return t("Żetony punktów"); }, get short() { return t("Żetony"); } },
   { key: "quests", get label() { return t("Zadania naukowców"); }, get short() { return t("Zadania"); } },
   { key: "forge", get label() { return t("Wykute żetony"); }, get short() { return t("Kuźnia"); } },
+  { key: "leonardo", get label() { return t("Zdobycia Leonarda"); }, get short() { return t("Leonardo"); } },
 ];

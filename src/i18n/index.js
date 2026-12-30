@@ -22,8 +22,6 @@ export const LANGUAGES = [
   { value: "de", label: "Deutsch" },
   { value: "es", label: "Español" },
   { value: "uk", label: "Українська" },
-  { value: "zh", label: "中文" },
-  { value: "ko", label: "한국어" },
 ];
 
 // Tłumaczenia pobierają się dopiero, gdy ktoś wybierze dany język; polski jest w kodzie
@@ -40,7 +38,7 @@ let plurals = new Intl.PluralRules(language);
 export function setLanguage(value) {
   language = value;
   plurals = new Intl.PluralRules(value);
-  document.documentElement.lang = value === "zh" ? "zh-CN" : value;
+  document.documentElement.lang = value;
   loadFonts(value);
 }
 
@@ -73,12 +71,10 @@ export function tx(text, values = {}) {
 export const T = ({ text }) => tx(text);
 
 // Odmiana: formy w kolejności kategorii Intl danego języka (polski i ukraiński: 1, 2–4, 5+;
-// angielski, niemiecki i hiszpański: 1, reszta; chiński i koreański: jedna)
+// angielski, niemiecki i hiszpański: 1, reszta)
 const FORMS = {
   pl: ["one", "few", "many"],
   uk: ["one", "few", "many"],
-  zh: ["other"],
-  ko: ["other"],
 };
 export function tn(count, text) {
   const forms = lookup(text).split("|");
@@ -94,6 +90,6 @@ const nameIn = (row, fallback) => row?.[LANGUAGE_ORDER.indexOf(language)] ?? row
 export const inventionName = (name) => nameIn(INVENTIONS[name]);
 export const inventorName = (name) => nameIn(INVENTORS[name], name);
 
-// Ile miejsca zajmuje tekst w "łacińskich literach": znaki chińskie i koreańskie są szersze
+// Ile miejsca zajmuje tekst w "łacińskich literach": znaki chińskie i koreańskie (nazwy graczy) są szersze
 export const textWidth = (text) =>
   [...String(text)].reduce((sum, ch) => sum + (/[\u1100-\u11ff\u3000-\u9fff\uac00-\ud7af\uff00-\uffef]/.test(ch) ? 1.7 : 1), 0);

@@ -55,7 +55,9 @@ export default function EndScreen({ players, rounds, startPoints, clock, online 
 
   const columns = [
     { key: "total", label: t("Punkty"), strong: true, valueOf: (row) => row.points.total },
-    ...POINT_KINDS.filter(({ key }) => key !== "forge" || result.rows.some(({ points }) => points.forge > 0)).map(({ key, short }) => ({ key, label: short, valueOf: (row) => row.points[key] })),
+    // kuźnia i Leonardo tylko wtedy, gdy ktoś ma z nich punkty
+    ...POINT_KINDS.filter(({ key }) => !["forge", "leonardo"].includes(key) || result.rows.some(({ points }) => points[key] > 0))
+      .map(({ key, short }) => ({ key, label: short, valueOf: (row) => row.points[key] })),
     ...deeds.map(({ key, label }) => ({ key, label, valueOf: (row) => row[key] })),
   ];
   const bestOf = (valueOf) => Math.max(...result.rows.map(valueOf));

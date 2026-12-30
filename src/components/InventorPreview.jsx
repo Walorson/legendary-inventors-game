@@ -2,21 +2,35 @@ import { useEffect, useRef } from "react";
 import PointsToken from "./PointsToken";
 import InventorTile from "./InventorTile";
 import QuestGauge from "./QuestGauge";
-import { getQuest, isEnlightened, questEarned, questPart } from "./gameLogic";
+import { NIRVANA_POWER, isEnlightened, isNirvana, nextQuest, questEarned, questPart, questPoints } from "./gameLogic";
 import { STATS } from "../data/stats";
 import { fitWindow } from "./fitWindow";
 import { inventorName, t } from "../i18n";
 import "./InventorPreview.css";
 
-// Podgląd wynalazcy (dowolnego gracza): aktualne statystyki i zadanie do Oświecenia
+// Podgląd wynalazcy (dowolnego gracza): aktualne statystyki i zadanie do Oświecenia,
+// a u Naukowca po Oświeceniu zadanie do Nirwany
 export default function InventorPreview({ inventor, player, onClose }) {
   const closeRef = useRef(null);
-  const quest = getQuest(inventor);
+  const { quest, reward } = nextQuest(inventor);
   const enlightened = isEnlightened(inventor);
+  const nirvana = isNirvana(inventor);
   const missing = quest.reduce(
     (total, goal, i) => total + Math.max(0, goal - inventor.stats[i]),
     0
   );
+
+  const isDone = missing === 0;
+  const toNirvana = enlightened && !isDone;
+  let title = nirvana ? t("Nirwana!") : t("Oświecenie!");
+  if (!isDone) title = toNirvana ? t("Do Nirwany brakuje ulepszeń: {missing}", { missing }) : t("Do Oświecenia brakuje ulepszeń: {missing}", { missing });
+  let hint = t("Podnieś każdą wskazówkę do kolorowego pola. Ulepszenia idą po kolei: 1, 2, 3, 4.");
+  if (isDone) hint = nirvana ? t("Każda statystyka działa odtąd o {power} mocniej.", { power: NIRVANA_POWER }) : t("Zadanie wykonane.");
+  if (toNirvana) hint = t("Oświecenie już jest. Nirwana obudzi cały zespół i wzmocni każdą statystykę tego wynalazcy o {power}.", { power: NIRVANA_POWER });
+  let state = "";
+  if (inventor.asleep) state = t("śpi");
+  else if (inventor.drowsy) state = t("Ospałość: ulepszenia wrócą po drugiej pobudce");
+  else if (inventor.tired > 0) state = t("Ospałość: stopień {level} z 2", { level: inventor.tired });
 
   // „Częściowe zadanie”: ile daje jedna statystyka i ile z całej nagrody już ktoś dostał
   const part = questPart(inventor);
@@ -55,14 +69,14 @@ export default function InventorPreview({ inventor, player, onClose }) {
           <header>
             <p className="inventor-preview__owner">
               <strong>{player.name}</strong>
-              {inventor.asleep && ` · ${t("śpi")}`}
+              {state && ` · ${state}`}
             </p>
             <h2 className="inventor-preview__title" id="inventor-preview-title">
               {inventorName(inventor.name)}
             </h2>
           </header>
 
-          <ul className="quest-gauges" aria-label={t("Zadanie do Oświecenia")}>
+          <ul className="quest-gauges" aria-label={toNirvana ? t("Zadanie do Nirwany") : t("Zadanie do Oświecenia")}>
             {STATS.map(({ name, icon }, i) => (
               <QuestGauge key={name} name={name} icon={icon} value={inventor.stats[i]} goal={quest[i]} />
             ))}
@@ -73,11 +87,9 @@ export default function InventorPreview({ inventor, player, onClose }) {
               enlightened ? "inventor-preview__quest--done" : ""
             }`}
           >
-            <strong>{enlightened ? t("Oświecenie!") : t("Do Oświecenia brakuje ulepszeń: {missing}", { missing })}</strong>
+            <strong>{title}</strong>
             <span>
-              {enlightened
-                ? t("Zadanie wykonane.")
-                : t("Podnieś każdą wskazówkę do kolorowego pola. Ulepszenia idą po kolei: 1, 2, 3, 4.")}
+              {hint}
               {!enlightened && part > 0 && (
                 <>
                   {" "}
@@ -90,10 +102,10 @@ export default function InventorPreview({ inventor, player, onClose }) {
               )}
             </span>
             <span className="inventor-preview__reward">
-              {inventor.rewardedTo
+              {isDone && inventor.rewardedTo && questPoints(inventor) === 0
                 ? t("Nagroda trafiła do: {name}", { name: inventor.rewardedTo })
-                : enlightened ? t("Zdobyta nagroda:") : t("Nagroda:")}
-              <PointsToken points={inventor.questReward} />
+                : isDone ? t("Zdobyta nagroda:") : t("Nagroda:")}
+              <PointsToken points={reward} />
             </span>
           </p>
 

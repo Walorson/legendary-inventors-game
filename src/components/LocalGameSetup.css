@@ -337,6 +337,31 @@
   border-color: rgba(224, 168, 78, 0.55);
 }
 
+/* mieszane składy: lista kolorów w wybranym kolorze */
+.setup__seat .setup__color {
+  color: color-mix(in srgb, var(--team) 80%, #fff);
+  border-color: var(--team);
+}
+
+/* profesje: zamiast portretów lista profesji i pytajnik */
+.setup--professions .setup__faces {
+  display: none;
+}
+
+.setup--professions .setup__seat {
+  grid-template-columns: 6.8em minmax(0, 1fr) minmax(0, 1fr) 22px;
+  gap: 8px;
+}
+
+.setup--professions.setup--groups .setup__seat {
+  grid-template-columns: 6.8em 3.2em minmax(0, 1fr) minmax(0, 1fr) 22px;
+}
+
+.setup--professions .setup__seat select {
+  padding: 0 4px;
+  font-size: calc(14px * var(--font-scale, 1));
+}
+
 /* losowanie dla wszystkich, na dole ramki */
 .setup__shuffle {
   position: absolute;
@@ -449,6 +474,11 @@
   .setup__teams {
     min-height: 0;
   }
+
+  .setup__teams legend {
+    height: auto;
+    padding-bottom: 8px;
+  }
 }
 
 /* długi pseudonim nie rozpycha kolumn */
@@ -489,6 +519,30 @@
 
   .setup--groups .setup__seat select:not(.setup__group) {
     grid-column: 1 / 3;
+  }
+
+  .setup--professions .setup__seat {
+    grid-template-columns: minmax(0, 1fr) 28px;
+  }
+
+  .setup--professions.setup--groups .setup__seat {
+    grid-template-columns: minmax(0, 1fr) 3.6em;
+  }
+
+  .setup--professions .setup__seat > :is(.setup__who, .lobby__who) {
+    grid-column: 1;
+  }
+
+  .setup--professions .setup__seat > select:not(.setup__group) {
+    grid-column: 1 / 3;
+  }
+
+  .setup--professions .setup__seat > select:has(+ .setup__hint) {
+    grid-column: 1;
+  }
+
+  .setup--professions .setup__hint {
+    justify-self: center;
   }
 
   .setup__faces {

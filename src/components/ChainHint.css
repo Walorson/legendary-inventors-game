@@ -1,4 +1,4 @@
-/* Dymek łańcucha. Leży wewnątrz .game, więc korzysta z jej kolorów i krojów. */
+/* Dymek łańcucha i profesji. Leży wewnątrz .game, więc korzysta z jej kolorów i krojów. */
 
 .chain-hint {
   position: fixed;

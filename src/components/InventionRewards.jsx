@@ -46,6 +46,7 @@ export default function InventionRewards({
   isSolo,
   folded = false, // okno zwinięte do paska na dole
   onFold, // (czy zwinąć); bez tego okna nie da się zwinąć
+  nobel, // co finalista dostaje jako Nobel: { playerId, points } za Leonarda
   queue = [], // kolejność wybierania: [{ id, name, color, share, bonus }]; bonus: dostanie też niewybraną nagrodę
   onPick,
   onTakeAll,
@@ -144,6 +145,15 @@ export default function InventionRewards({
             );
           })}
         </ul>
+
+        {nobel && (
+          <p className="rewards__nobel">
+            <span>
+              {tx("Nobel: <strong>{name}</strong> zdobywa Leonarda i dostaje", { name: nameOf(nobel.playerId) })}
+            </span>
+            <PointsToken points={nobel.points} />
+          </p>
+        )}
 
         {isSolo && canPick ? (
           <button type="button" className="rewards__take-all" onClick={onTakeAll}>

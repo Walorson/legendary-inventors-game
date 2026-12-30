@@ -1,0 +1,143 @@
+/* Certyfikat profesji (ProfessionDialog.jsx): pergamin z podwójną ramką i medalem */
+
+.profession-dialog,
+.profession-dialog [class^="profession-dialog"] {
+  box-sizing: border-box;
+}
+
+.profession-dialog {
+  position: fixed;
+  z-index: 60;
+  inset: 0;
+  display: grid;
+  /* okno wyższe niż ekran wystaje po równo z obu stron, a fitWindow je zmniejsza */
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  padding: 12px;
+  overflow: hidden;
+  background: rgba(10, 7, 4, 0.82);
+  animation: rewards-fade 0.2s ease-out;
+}
+
+.profession-dialog__window {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(100%, 620px);
+  padding: 34px 48px 32px;
+  color: #3b2410;
+  text-align: center;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255, 252, 238, 0.75), transparent 62%),
+    linear-gradient(170deg, #f3e3bd, #d9bc85);
+  border-radius: 10px;
+  outline: 3px double #8a5a24;
+  outline-offset: -14px;
+  box-shadow:
+    0 0 0 3px #5d3a14,
+    0 0 0 5px var(--player),
+    0 24px 60px rgba(0, 0, 0, 0.6);
+  animation: rewards-rise 0.35s cubic-bezier(0.2, 1.2, 0.4, 1);
+}
+
+.profession-dialog__emblem {
+  width: 116px;
+  height: 116px;
+  margin-bottom: 12px;
+  filter: drop-shadow(0 5px 8px rgba(60, 35, 10, 0.45));
+}
+
+.profession-dialog__kicker {
+  margin: 0;
+  color: #7d5526;
+  font-size: calc(14px * var(--font-scale, 1));
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.profession-dialog__title {
+  margin: 4px 0 6px;
+  font-family: var(--font-display);
+  font-size: calc(36px * var(--font-scale, 1));
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.profession-dialog__owner {
+  margin: 0;
+  color: #6b4a22;
+  font-size: calc(16px * var(--font-scale, 1));
+}
+
+.profession-dialog__owner strong {
+  color: #3b2410;
+  text-decoration: underline;
+  text-decoration-color: var(--player);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 4px;
+}
+
+.profession-dialog__rules {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  margin: 20px 0 24px;
+  padding: 20px 0 0;
+  font-size: calc(16px * var(--font-scale, 1));
+  line-height: 1.4;
+  text-align: left;
+  list-style: none;
+  border-top: 1.5px solid rgba(138, 90, 36, 0.5);
+}
+
+.profession-dialog__rules li {
+  position: relative;
+  padding-left: 24px;
+}
+
+.profession-dialog__rules li::before {
+  content: "";
+  position: absolute;
+  top: 0.42em;
+  left: 2px;
+  width: 9px;
+  height: 9px;
+  background: color-mix(in srgb, var(--profession) 70%, #5d3a14);
+  border-radius: 2px;
+  rotate: 45deg;
+}
+
+.profession-dialog__close {
+  height: 46px;
+  padding: 0 34px;
+  color: #fbeecb;
+  font: inherit;
+  font-weight: 600;
+  background: #5d3a14;
+  border: 0;
+  border-radius: 99px;
+  cursor: pointer;
+}
+
+.profession-dialog__close:hover {
+  background: #7a4d1c;
+}
+
+.profession-dialog__close:focus-visible {
+  outline: 2px solid #3b2410;
+  outline-offset: 3px;
+}
+
+@media (max-width: 560px) {
+  .profession-dialog__window {
+    padding: 30px 28px 26px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .profession-dialog,
+  .profession-dialog__window {
+    animation: none;
+  }
+}

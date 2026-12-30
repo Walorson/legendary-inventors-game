@@ -4,7 +4,7 @@
    a każdy gracz wykonuje je po kolei u siebie. Rozdanie jest to samo, bo wszyscy losują
    z tego samego ziarna (seed). Boty i zegar nieobecnych prowadzi jeden z graczy (driver).
 
-   Miejsce (seat): { kind: "open" | "bot" | "human", playerId, team, ready,
+   Miejsce (seat): { kind: "open" | "bot" | "human", playerId, team, profession, ready,
      away: gracza nie ma przy grze, bot: na razie gra za niego bot, paused: gra już raz na niego
      czekała, vacated: wyszedł na dobre }
 
@@ -16,8 +16,9 @@
    Trwającą grę można oglądać (game:watch): obserwujący dostaje to samo co gracze, ale nie ma miejsca
    przy stole, nie głosuje, niczego nie prowadzi i nikogo nie zatrzymuje. Gracza, który nic nie robi,
    można zaprosić do pokoju (room:invite); zaproszony wchodzi bez hasła.
-   Drużyna (team) to nazwa zestawu wynalazców z data/teams.js albo null (losowa), a group to numer
-   drużyny graczy w trybie drużynowym (1, 2 albo null: przydzieli się przy starcie). Wtedy miejsc
+   Drużyna (team) to nazwa zestawu wynalazców z data/teams.js albo null (losowa); w mieszanych
+   składach liczy się z niej tylko kolor. Profesja (profession) to id z data/professions.js albo null
+   (losowa; liczy się tylko w trybie Profesje), a group to numer drużyny graczy w trybie drużynowym (1, 2 albo null: przydzieli się przy starcie). Wtedy miejsc
    jest zawsze TEAM_SEATS, a na starcie po równo w każdej drużynie. */
 
 import { randomInt, randomUUID, timingSafeEqual } from "node:crypto";
@@ -58,8 +59,8 @@ const ACTION_FIELDS = [
 ];
 
 // Tryby i funkcje włączane przełącznikiem, w kolejności z listy pokoi: drużynowy, szybka gra,
-// szemrany, eureka, przeplatanka, hazard, kuźnia, częściowe zadanie, brak zmian
-const MODES = ["teamPlay", "quick", "shady", "eureka", "shuffle", "gamble", "crafting", "partialQuests", "noStash"];
+// szemrany, eureka, przeplatanka, mieszane składy, profesje, hazard, kuźnia, częściowe zadanie, brak zmian
+const MODES = ["teamPlay", "quick", "shady", "eureka", "shuffle", "mixed", "professions", "gamble", "crafting", "partialQuests", "noStash"];
 const forModes = (value) => Object.fromEntries(MODES.map((mode) => [mode, value]));
 
 const DEFAULT_SETTINGS = { eras: [1, 2, 3, 4, 5, 6], botLevel: "easy", turnTime: 45, timed: true, ...forModes(false) };
@@ -83,7 +84,7 @@ const SETTINGS = {
 // Numer drużyny należy do miejsca i zostaje, gdy zmienia się gracz
 const MAX_GROUP = 2;
 const TEAM_SEATS = 4;
-const openSeat = (group) => ({ kind: "open", playerId: null, team: null, group, ready: false, away: false, bot: false, paused: false });
+const openSeat = (group) => ({ kind: "open", playerId: null, team: null, profession: null, group, ready: false, away: false, bot: false, paused: false });
 const MAX_TEAMS = 30; // najwyżej tyle nazw drużyn wynalazców przyjmuje losowanie
 const groupFor = (index) => (index % 2) + 1; // na początku dwie drużyny na zmianę
 
@@ -234,6 +235,7 @@ export function attachRooms(io) {
       kind: seat.kind,
       name: seat.kind === "human" ? (memberOf(room, seat.playerId)?.nickname ?? "") : "",
       team: seat.team,
+      profession: seat.profession,
       group: seat.group,
       ready: seat.kind === "bot" || seat.ready,
       away: seat.away,
@@ -303,6 +305,7 @@ export function attachRooms(io) {
         bot: seat.kind === "bot",
         name: seat.kind === "human" ? (memberOf(room, seat.playerId)?.nickname ?? "") : "",
         team: seat.team,
+        profession: seat.profession,
         group: teamPlay ? seat.group : null,
       })),
     };
@@ -473,7 +476,8 @@ export function attachRooms(io) {
 
   const enterRoom = (player, room) => {
     const seat = room.seats.find(({ kind }) => kind === "open");
-    Object.assign(seat, { ...openSeat(seat.group), kind: "human", playerId: player.id, team: seat.team });
+    const { group, team, profession } = seat;
+    Object.assign(seat, { ...openSeat(group), kind: "human", playerId: player.id, team, profession });
     player.room = room;
     player.spectating = null;
     player.socket.leave("browse");
@@ -719,6 +723,7 @@ export function attachRooms(io) {
       if (!seat || seat.kind === "human") return;
       seat.kind = bot ? "bot" : "open";
       seat.team = null;
+      seat.profession = null;
     });
 
     // Wyrzucony gracz nie wejdzie już do tego pokoju
@@ -731,15 +736,17 @@ export function attachRooms(io) {
       leaveRoom(kicked);
     });
 
-    // Drużyna: każdy wybiera swoją, a twórca pokoju także drużyny botów
-    onLobby("room:team", (room, { seat: index, team }) => {
-      const seat = room.seats[index];
-      if (!seat) return;
-      const allowed = seat.playerId === player.id || (seat.kind === "bot" && room.hostId === player.id);
-      const name = team === null ? null : toText(team, 40);
-      if (!allowed || name === "" || (name && room.seats.some((other) => other !== seat && other.team === name))) return;
-      seat.team = name;
-    });
+    // Drużyna i profesja: każdy wybiera swoją, a twórca pokoju także za boty. Zajętej nie można wziąć
+    for (const key of ["team", "profession"]) {
+      onLobby(`room:${key}`, (room, data) => {
+        const seat = room.seats[data.seat];
+        if (!seat) return;
+        const allowed = seat.playerId === player.id || (seat.kind === "bot" && room.hostId === player.id);
+        const name = data[key] === null ? null : toText(data[key], 40);
+        if (!allowed || name === "" || (name && room.seats.some((other) => other !== seat && other[key] === name))) return;
+        seat[key] = name;
+      });
+    }
 
     // Numer drużyny: każdy ustawia tylko swój, twórca pokoju też; null to na razie bez drużyny.
     // Z pełnej drużyny na jego miejsce przechodzi puste miejsce albo bot, a gdy są w niej sami

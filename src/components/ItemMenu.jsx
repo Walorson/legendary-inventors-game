@@ -7,7 +7,7 @@ import { t } from "../i18n";
 // Podpowiedź, jak użyć żetonu (wszystkie działają przez przeciągnięcie)
 const HINTS = {
   get coffee() { return t("W swojej turze przeciągnij kawę na swojego wynalazcę: obudzi wszystkich śpiących."); },
-  get bonus() { return t("W swojej turze przeciągnij żeton na wynalazek i wybierz dwa pola."); },
+  get bonus() { return t("W swojej turze przeciągnij żeton na wynalazek i wybierz wolne pola."); },
 };
 
 // Opis działania żetonu

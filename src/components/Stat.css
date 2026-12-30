@@ -103,9 +103,9 @@
     text-shadow: 1px 2px 3px #000;
 }
 
-/* Miejsce na strzałki, żeby nie nachodziły na liczbę */
+/* Miejsce na strzałki i „+1”, żeby nie nachodziły na liczbę */
 
-.stat:has(.stat__arrow) .stat__value,
+.stat:has(.stat__arrow, .stat__change) .stat__value,
 .stat--target .stat__value {
     margin-right: 12px;
 }
@@ -185,6 +185,32 @@
         opacity: 0;
         transform: translateY(8px) scale(0.4);
     }
+}
+
+/* ========== OSPAŁOŚĆ (na razie mniej) I NIRWANA (na stałe więcej) ========== */
+
+.stat--lowered .stat__value {
+    color: #a9b9ff;
+}
+
+.stat--raised .stat__value {
+    color: #f0d0ff;
+    text-shadow: 0 0 10px #b45cff, 1px 2px 3px #000;
+}
+
+.stat--raised .stat__change {
+    color: #e2a8ff;
+}
+
+.stat__change {
+    position: absolute;
+
+    bottom: 2px;
+    right: 2px;
+
+    color: #ff9d8a;
+    font: 700 20px/1 "Cinzel", var(--lang-display), Georgia, serif;
+    text-shadow: 0 1px 3px #000;
 }
 
 /* ========== DOSTĘPNE ULEPSZENIE ========== */

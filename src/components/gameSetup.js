@@ -17,21 +17,27 @@ export const DISCARD_SLOTS = 5; // ile ostatnio odrzuconych elementów widać
 // groups: numery drużyn w trybie drużynowym albo null
 // quick: szybka gra (tańsze zadania i kilka sekwencji od dowolnego numeru)
 // partialQuests: „Częściowe zadanie” (patrz questEarned)
-export const createPlayers = (teams, bots, names, groups, quick, partialQuests) =>
+// professions: profesje graczy albo null
+export const createPlayers = (teams, bots, names, groups, quick, partialQuests, professions) =>
   teams.map((team, i) => ({
     id: i + 1,
     name: names?.[i] || seatName(i, bots, names ? "" : getSettings().nickname),
     isBot: bots[i],
     color: teamColor(team.name),
     team: team.name,
+    theme: team.mixed ? team.color : null, // „Mieszane składy”: karty wynalazców mają zawsze kolor gracza
     group: groups?.[i] ?? null,
-    inventors: createInventors(team, i + 1, quick, partialQuests),
+    profession: professions?.[i] ?? null,
+    inventors: createInventors(team, i + 1, quick, partialQuests, professions?.[i]),
     equipment: [], // przedmioty: na start pusto
     inventions: [], // ukończone wynalazki (patenty)
     flexSequences: quick,
     doneQuests: [], // przeplatanka: oświeceni naukowcy, którzy przeszli już do kogoś innego
     forged: [], // kuźnia: wartości wykutych żetonów (tyle samo punktów)
     spins: 0, // kasyno: ile razy już kręcił
+    leonardos: [], // Nobel: punkty za kolejne zdobycia Leonarda
+    nobelIn: null, // Nobel: era, w której je ostatnio dostał
+    doubledIn: null, // Udziałowiec: era, w której wykorzystał podwójny ruch
     gifts: {}, // tryb drużynowy: ile żetonów wysłał w każdej erze
   }));
 

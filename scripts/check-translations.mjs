@@ -49,7 +49,7 @@ const load = async (file) => server.ssrLoadModule(file);
 const placeholders = (text) => (text.match(/\{\w+\}|<\/?\w+>/g) ?? []).sort().join(" ");
 const problems = [];
 
-for (const language of ["en", "de", "es", "uk", "zh", "ko"]) {
+for (const language of ["en", "de", "es", "uk"]) {
   const { default: locale } = await load(`/src/i18n/locales/${language}.js`);
   for (const text of used) {
     if (!(text in locale)) problems.push(`${language}: brak „${text}”`);
@@ -62,7 +62,7 @@ const { INVENTIONS, INVENTORS } = await load("/src/i18n/names.js");
 const { INVENTIONS: cards } = await load("/src/data/inventions.js");
 const { TEAMS } = await load("/src/data/teams.js");
 const check = (names, table) => {
-  for (const name of names) if (table[name]?.length !== 7) problems.push(`names.js: niepełny wiersz „${name}”`);
+  for (const name of names) if (table[name]?.length !== 5) problems.push(`names.js: niepełny wiersz „${name}”`);
 };
 check(cards.map(({ name }) => name), INVENTIONS);
 check(TEAMS.flatMap(({ inventors }) => inventors.map(({ name }) => name)), INVENTORS);

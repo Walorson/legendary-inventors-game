@@ -38,6 +38,9 @@ function Move({ notice }) {
           <Arrow />
           <b>{title}</b>
           <Blocks contribution={contribution} />
+          {notice.slipped > 0 && (
+            <span className="turn-notice__more">{t("Wypadły klocki: {count}", { count: notice.slipped })}</span>
+          )}
         </>
       );
     // Eureka: co z włożonych klocków weszło, a co nie
@@ -72,6 +75,9 @@ function Move({ notice }) {
             <Arrow />
             {from + 1}
           </span>
+          {notice.reached && (
+            <b className="turn-notice__reached">{notice.reached === "nirvana" ? t("Nirwana!") : t("Oświecenie!")}</b>
+          )}
         </>
       );
     case "flip":

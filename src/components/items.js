@@ -1,4 +1,4 @@
-import { getItemAction, upgradeLabel } from "./gameLogic";
+import { getItemAction, hasProfession, upgradeLabel } from "./gameLogic";
 import { t } from "../i18n";
 import upgradeIcon from "../assets/items/upgrade.svg";
 import coffeeIcon from "../assets/items/coffee.svg";
@@ -30,6 +30,12 @@ const ITEMS = new Map([
 ].map((item) => [item.type, item]));
 
 export const itemOf = (type) => ITEMS.get(type);
+
+// Żeton taki, jak działa u tego gracza: klocki Udziałowca liczą się podwójnie (bonusBlocks w gameLogic)
+export const itemFor = (player, item) =>
+  hasProfession(player, "shareholder") && getItemAction(item) === "bonus"
+    ? { ...item, name: t("Cztery dowolne punkty wynalazku"), badge: "×4" }
+    : item;
 
 // Żeton wykuty z dwóch innych. Bez losowania: id z obu zużytych, więc w sieci u wszystkich takie samo
 export const forgedItem = (value, first, second) => ({

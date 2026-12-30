@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import ItemToken from "./ItemToken";
 import PointsToken from "./PointsToken";
 import { SequenceSteps, SequenceTrack } from "./SequenceSteps";
-import { eraLabel, getCardNumbers, getPointSources, getPoints, getSequences } from "./gameLogic";
+import { eraLabel, getCardNumbers, getPointSources, getPoints, getSequences, hasProfession } from "./gameLogic";
 import { t } from "../i18n";
 import "./PointsDialog.css";
 
@@ -12,6 +12,7 @@ const kindLabel = ({ type, era, boost, partial }) => {
   if (type === "token") return t("Żeton");
   if (type === "sequence") return t("Sekwencja");
   if (type === "forge") return t("Kuźnia");
+  if (type === "leonardo") return t("Nobel");
   return `${t("Karta")} · ${eraLabel(era)}${boost > 1 ? ` · ×${boost}` : ""}`;
 };
 
@@ -19,7 +20,7 @@ const kindLabel = ({ type, era, boost, partial }) => {
 export default function PointsDialog({ player, onClose }) {
   const closeRef = useRef(null);
   const sources = getPointSources(player);
-  const { inventions, sequence, tokens, quests, forge, total } = getPoints(player);
+  const { inventions, sequence, tokens, quests, forge, leonardo, total } = getPoints(player);
   const groups = [
     { label: t("Karty"), points: inventions },
     { label: t("Sekwencja"), points: sequence },
@@ -27,6 +28,8 @@ export default function PointsDialog({ player, onClose }) {
     { label: t("Zadania"), points: quests },
     // tylko z kuźnią
     ...(forge > 0 ? [{ label: t("Kuźnia"), points: forge }] : []),
+    // tylko Nobel
+    ...(leonardo > 0 ? [{ label: t("Leonardo"), points: leonardo }] : []),
   ];
 
   useEffect(() => {
@@ -78,6 +81,8 @@ export default function PointsDialog({ player, onClose }) {
             {player.flexSequences
               ? t("Każde co najmniej dwa kolejne numery to osobna sekwencja: 2 punkty za każdy numer po pierwszym, na przykład 3, 4, 5 to 4 punkty. W sekwencji połączonej łańcuchem liczy się też pierwszy numer. Powtórzone karty nic nie dodają.")
               : t("Sekwencja numerów z kart wynalazków zaczyna się od 0 i daje dwa razy tyle punktów, ile wynosi jej ostatni numer, najwyżej 18. Liczy się tylko raz: powtórzone karty nic do niej nie dodają.")}
+            {hasProfession(player, "archivist") &&
+              ` ${t("Mistrz dokumentacji: każdy łańcuch w sekwencji podwaja punkty za nią, razem najwyżej ×4.")}`}
           </p>
         </section>
 

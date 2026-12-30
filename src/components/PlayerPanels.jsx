@@ -6,11 +6,15 @@ import ItemToken from "./ItemToken";
 import LeonardoBadge from "./LeonardoBadge";
 import MailBird from "./MailBird";
 import PatentCard from "./PatentCard";
+import ProfessionBadge from "./ProfessionBadge";
+import { itemFor } from "./items";
 import { BoardedInventors, BoardedStash } from "./Planks";
 import { CasinoButton } from "./CasinoDialog";
 import { EmoteButton } from "./Emotes";
 import { ForgeButton } from "./ForgeDialog";
-import { GIFTS_PER_ERA, STAT_KEYS, getChainFill, getPoints, inventionTitle, teamLabel } from "./gameLogic";
+import {
+  GIFTS_PER_ERA, STAT_KEYS, getChainFill, getPoints, inventionTitle, needsWaking, teamLabel,
+} from "./gameLogic";
 import { t, textWidth, tn } from "../i18n";
 
 /* Panele graczy: mój po prawej (MyPanel) i karty pozostałych po lewej (Opponents) */
@@ -178,7 +182,7 @@ function Equipment({
 }) {
   // Najechany łańcuch: { id, element }; dymek pokazuje, co uzupełnia
   const [hint, setHint] = useState(null);
-  const items = player.equipment;
+  const items = player.equipment.map((item) => itemFor(player, item));
   if (items.length === 0) {
     return <p className="game-equipment__empty">{t("Brak przedmiotów")}</p>;
   }
@@ -345,6 +349,8 @@ function EquipmentTabs({
 // drag: { canDrag, onItemDragStart, draggingId, hover } do przeciągania żetonów na wynalazców
 // loot: świeżo zdobyte nagrody; onWake: przycisk pobudki (null, gdy nie teraz)
 // onPass: oddanie tury, tylko gdy nikt nie śpi i nikt nie może nic dołożyć (inaczej null)
+// onEnd: Udziałowiec użył już kogoś w tej turze i sam ją kończy (inaczej null)
+// onOpenProfession(id gracza): certyfikat z zasadami jego profesji
 // onEmote: otwiera koło emotek; emoteWait: ms przerwy po ostatniej emotce (0: można)
 // slideIn: panel właśnie zmienił gracza, więc wsuwa się z boku
 // onForge, onCasino: otwiera kuźnię, kasyno (undefined: gra jest bez nich); lots: ile patentów jest na rynku; showItems: patrz EquipmentTabs
@@ -360,12 +366,14 @@ export function MyPanel({
   onOpenPatent,
   onOpenInventor,
   onOpenPoints,
+  onOpenProfession,
   onFlipItem,
   drag,
   waking,
   loot,
   onWake,
   onPass,
+  onEnd,
   onEmote,
   emoteWait,
   slideIn,
@@ -421,8 +429,14 @@ export function MyPanel({
         />
       )}
       {/* stałe miejsce: przycisk pojawia się i znika, a portrety zostają tam, gdzie były */}
-      <div className="game-me__action">
-        {!readOnly && <WakeButton player={player} onWake={onWake} />}
+      <div className={`game-me__action ${player.profession ? "game-me__action--profession" : ""}`}>
+        {player.profession && <ProfessionBadge player={player} onOpen={onOpenProfession} />}
+        {!readOnly && !onEnd && !covered && <WakeButton player={player} onWake={onWake} />}
+        {onEnd && (
+          <button type="button" className="game-wake" onClick={onEnd}>
+            {t("Zakończ turę")}
+          </button>
+        )}
         {onPass && (
           <button type="button" className="game-wake" onClick={onPass}>
             {t("Brak ruchu, oddaj turę")}
@@ -474,7 +488,7 @@ export function MyPanel({
 // Przycisk pod wynalazcami: pobudka śpiących (kawą albo kosztem tury).
 // Widoczny, gdy ktoś śpi; aktywny tylko w mojej turze.
 function WakeButton({ player, onWake }) {
-  const sleeping = player.inventors.filter((inventor) => inventor.asleep).length;
+  const sleeping = player.inventors.filter(needsWaking).length;
   if (sleeping === 0) return null;
 
   return (
@@ -543,6 +557,7 @@ const OpponentCard = memo(function OpponentCard({
   onOpenPatent,
   onOpenInventor,
   onOpenPoints,
+  onOpenProfession,
   waking,
   leonardo,
   upgrade,
@@ -613,6 +628,11 @@ const OpponentCard = memo(function OpponentCard({
             {isOpen ? t("Zwiń") : t("Rozwiń")}
           </span>
         </button>
+        {player.profession && (
+          <span className="game-opponent__profession">
+            <ProfessionBadge player={player} small onOpen={onOpenProfession} />
+          </span>
+        )}
       </div>
     </section>
   );
@@ -635,6 +655,7 @@ export function Opponents({
   onOpenPatent,
   onOpenInventor,
   onOpenPoints,
+  onOpenProfession,
   waking,
   leonardoId,
   upgrade,
@@ -677,6 +698,7 @@ export function Opponents({
           onOpenPatent={onOpenPatent}
           onOpenInventor={onOpenInventor}
           onOpenPoints={onOpenPoints}
+          onOpenProfession={onOpenProfession}
           waking={waking}
           upgrade={upgrade?.playerId === player.id ? upgrade : undefined}
           onToggle={toggle}

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { canGrow, eraLabel, getQuest, growthLimit } from "./gameLogic";
+import { canGrow, eraLabel, growthLimit, nextQuest } from "./gameLogic";
 import { StatGauge } from "./QuestGauge";
 import { fitWindow } from "./fitWindow";
 import { STATS } from "../data/stats";
@@ -43,7 +43,7 @@ export default function GrowthDialog({ player, era, picks, waitingFor, onToggle,
 
         <div className="growth-dialog__inventors" inert={isDone}>
           {player.inventors.map((inventor, index) => {
-            const quest = getQuest(inventor);
+            const { quest } = nextQuest(inventor);
             const name = inventorName(inventor.name);
             return (
               <section className={`growth-dialog__inventor ${inventor.team}`} key={inventor.id} aria-label={name}>

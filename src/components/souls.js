@@ -5,6 +5,8 @@ import "./Souls.css";
 export const SOUL_FLIGHT = 950; // ms, lot jednej duszy
 export const SOUL_STAGGER = 120; // ms, odstęp między kolejnymi duszami
 
+export const BLOCK_FALL = 1100; // ms, klocek ospałego wynalazcy chwieje się i wypada (dropBlock)
+
 // Punkt na krzywej Béziera (start → łuk w górę → cel)
 const bezier = (a, c, b, t) => (1 - t) ** 2 * a + 2 * (1 - t) * t * c + t ** 2 * b;
 const easeInOut = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
@@ -50,4 +52,36 @@ export function launchSoul(layer, from, to, color, delay, onLand) {
       if (k === 0) onLand();
     };
   }
+}
+
+// Które z lądujących klocków wypadną ospałemu: po jednym true/false na klocek, statystyka po statystyce.
+// slipped: ile wypada z każdej (slippedBlocks w gameLogic) albo null
+export const fallingBlocks = (contribution, slipped) =>
+  contribution.flatMap((count, stat) =>
+    Array.from({ length: count }, (_, i) => i >= count - (slipped?.[stat] ?? 0))
+  );
+
+// Klocek, który już leżał na polu `slot`, chwieje się, wypada i zostawia je puste
+export function dropBlock(layer, slot, color) {
+  const { left, top, width, height } = slot.getBoundingClientRect();
+  slot.classList.add("invention-card__slot--slipped");
+  // klasa znika dopiero, gdy ruch jest policzony i pole naprawdę jest puste
+  setTimeout(() => slot.classList.remove("invention-card__slot--slipped"), 2 * BLOCK_FALL + 400);
+  const block = document.createElement("span");
+  block.className = "fallen-block";
+  Object.assign(block.style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` });
+  block.style.setProperty("--soul", color);
+  layer.appendChild(block);
+  const side = Math.random() < 0.5 ? -1 : 1;
+  const drop = window.innerHeight * 0.35;
+  block.animate(
+    [
+      { transform: "none", opacity: 1 },
+      { transform: `rotate(${side * 14}deg)`, opacity: 1, offset: 0.14 },
+      { transform: `rotate(${side * -10}deg)`, opacity: 1, offset: 0.26 },
+      { transform: `translate(${side * 6}px, -14px) rotate(${side * 28}deg)`, opacity: 1, offset: 0.4, easing: "ease-in" },
+      { transform: `translate(${side * 46}px, ${drop}px) rotate(${side * 260}deg)`, opacity: 0 },
+    ],
+    { duration: BLOCK_FALL, fill: "both" }
+  ).onfinish = () => block.remove();
 }

@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import InventionCard from "./InventionCard";
 import ItemToken from "./ItemToken";
+import { Mandala } from "./EnlightenedAura";
 import MailBird from "./MailBird";
 import PatentCard from "./PatentCard";
 import PointsToken from "./PointsToken";
@@ -9,6 +10,7 @@ import "./GameEffects.css";
 import { particleFactor } from "../settings";
 import { SOUNDS, playEffect } from "../sounds";
 import { reducedMotion } from "../utilities/reducedMotion";
+import { t } from "../i18n";
 
 /* Efekty na całym ekranie, nad grą. Każdy efekt to obiekt { id, type, ... };
    po zakończeniu animacji wywołuje onDone(effect), a Game usuwa go z listy. */
@@ -130,6 +132,56 @@ function UpgradeFx({ effect, onDone }) {
         <img src={item.flipped ? upgradeIcon : item.icon} alt="" draggable={false} />
       </span>
       <span className="fx-upgrade__ring" style={{ left: stat.x, top: stat.y }} />
+    </div>
+  );
+}
+
+/* ---------- Nirwana: mandala rozkwita nad wynalazcą, a z niej wylatują płatki ---------- */
+
+const makePetals = () => {
+  const count = Math.round(18 * particleFactor());
+  return Array.from({ length: count }, (_, i) => {
+    const angle = (i / count) * Math.PI * 2 + random(-0.15, 0.15);
+    const distance = random(70, 125);
+    return {
+      id: i,
+      dx: Math.cos(angle) * distance,
+      dy: Math.sin(angle) * distance - random(10, 35),
+      rotate: random(-260, 260),
+      size: random(5, 10),
+      delay: random(0.35, 0.8),
+    };
+  });
+};
+
+// rect: płytka wynalazcy albo (bot) cały panel gracza, name: kto osiągnął Nirwanę
+function NirvanaFx({ effect, onDone }) {
+  const [petals] = useState(makePetals);
+  useFinish(3400, () => onDone(effect));
+  return (
+    <div className="fx-nirvana" style={boxStyle(expand(effect.rect, 220))}>
+      <span className="fx-nirvana__light" />
+      {[0, 1, 2].map((i) => (
+        <span className="fx-nirvana__wave" key={i} style={{ "--i": i }} />
+      ))}
+      <Mandala className="fx-nirvana__mandala" />
+      {petals.map((petal) => (
+        <span
+          key={petal.id}
+          className="fx-nirvana__petal"
+          style={{
+            "--dx": `${petal.dx}cqmin`,
+            "--dy": `${petal.dy}cqmin`,
+            "--rot": `${petal.rotate}deg`,
+            "--size": `${petal.size}cqmin`,
+            "--delay": `${petal.delay}s`,
+          }}
+        />
+      ))}
+      <p className="fx-nirvana__title">
+        <strong>{t("Nirwana!")}</strong>
+        {effect.name}
+      </p>
     </div>
   );
 }
@@ -681,7 +733,7 @@ function SpentFx({ effect, onDone }) {
 
 const EFFECTS = {
   spent: SpentFx, upgrade: UpgradeFx, coffee: CoffeeFx, crumple: CrumpleFx, loot: LootFx, mail: MailFx,
-  angry: AngryBirdFx,
+  angry: AngryBirdFx, nirvana: NirvanaFx,
 };
 
 export default function GameEffects({ effects, onDone, onLand }) {

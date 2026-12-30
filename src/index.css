@@ -1,5 +1,5 @@
 :root {
-  /* kroje dla cyrylicy, chińskiego i koreańskiego: ustawia je i18n/fonts.js */
+  /* kroje dla cyrylicy: ustawia je i18n/fonts.js */
   --lang-display: Georgia;
   --lang-body: "Segoe UI";
   --lang-mono: Consolas;
@@ -45,7 +45,3 @@ p {
   margin: 0;
 }
 
-/* koreański łamie się między wyrazami, a nie w środku słowa */
-:lang(ko) {
-  word-break: keep-all;
-}

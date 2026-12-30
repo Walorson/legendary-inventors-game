@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { MenuButton } from "./MenuControls";
-import GameSettings, { GroupPicker, TeamPicker } from "./GameSettings";
+import GameSettings, { GroupPicker, ProfessionPicker, TeamPicker } from "./GameSettings";
 import { seatStyle } from "../data/playerColors";
-import { TEAM_SEATS, alternateSeats, drawRandom, fillGroups, resolveTeams, seatName, swapGroups } from "./gameLogic";
+import { TEAM_SEATS, alternateSeats, drawRandom, fillGroups, mixTeams, resolveTeams, seatName, swapGroups } from "./gameLogic";
 import { PLAYABLE_ERAS } from "../data/inventions";
+import { PROFESSION_IDS } from "../data/professions";
 import { TEAMS } from "../data/teams";
 import { useSettings } from "../settings";
 import { t } from "../i18n";
@@ -25,18 +26,22 @@ const DEFAULT_RULES = {
   shady: false,
   eureka: false,
   shuffle: false,
+  mixed: false,
+  professions: false,
   partialQuests: false,
   noStash: false,
   gamble: false,
 };
 
-// onStart({ teams, bots, eras, botLevel, turnTime, quick, crafting, shady, eureka, shuffle, partialQuests, noStash, gamble, groups }):
+// onStart({ teams, bots, eras, botLevel, turnTime, quick, crafting, shady, eureka, shuffle, partialQuests, noStash, gamble, groups, professions, mixed }):
 // drużyny w kolejności graczy, bots: czy na danym miejscu gra bot, ery rosnąco, turnTime: sekundy na turę albo null (bez limitu),
-// groups: numery drużyn w trybie drużynowym albo null
+// groups: numery drużyn w trybie drużynowym albo null, professions: profesje graczy albo null (bez tego trybu),
+// mixed: składy są mieszane, więc następna gra losuje je od nowa
 export default function LocalGameSetup({ disabled, onStart, onBack }) {
   const [count, setCount] = useState(DEFAULT_PLAYERS);
   // drużyna każdego miejsca przy stole (nazwa), null = losowa
   const [choices, setChoices] = useState(() => TEAMS.map(() => null));
+  const [professionChoices, setProfessionChoices] = useState(() => TEAMS.map(() => null)); // null = losowa
   const [rules, setRules] = useState(DEFAULT_RULES);
   // na których miejscach grają boty
   const [bots, setBots] = useState(() => TEAMS.map((_, seat) => seat > 0));
@@ -47,7 +52,7 @@ export default function LocalGameSetup({ disabled, onStart, onBack }) {
   const toggleBot = (seat) =>
     setBots((current) => current.map((bot, i) => (i === seat ? !bot : bot)));
   const active = choices.slice(0, count);
-  const { eras, botLevel, timed, turnTime, quick, teamPlay, crafting, shady, eureka, shuffle, partialQuests, noStash, gamble } =
+  const { eras, botLevel, timed, turnTime, quick, teamPlay, crafting, shady, eureka, shuffle, mixed, professions, partialQuests, noStash, gamble } =
     rules;
   // z pełnej drużyny ktoś zamienia się z nim numerem
   const chooseGroup = (seat, group) =>
@@ -56,10 +61,12 @@ export default function LocalGameSetup({ disabled, onStart, onBack }) {
       ...current.slice(TEAM_SEATS),
     ]);
 
-  // Mniej graczy: ci, którzy odpadli, oddają swoje drużyny
+  // Mniej graczy: ci, którzy odpadli, oddają swoje drużyny i profesje
   const changeCount = (next) => {
+    const keepSeated = (current) => current.map((entry, i) => (i < next ? entry : null));
     setCount(next);
-    setChoices((current) => current.map((team, i) => (i < next ? team : null)));
+    setChoices(keepSeated);
+    setProfessionChoices(keepSeated);
   };
 
   const changeRules = (patch) => {
@@ -75,8 +82,11 @@ export default function LocalGameSetup({ disabled, onStart, onBack }) {
     // w trybie drużynowym drużyny grają na zmianę; kto nie ma drużyny, zajmuje wolne miejsce
     const numbers = teamPlay ? fillGroups(groups.slice(0, count)) : null;
     const order = teamPlay ? alternateSeats(numbers) : active.map((_, seat) => seat);
+    const jobs = professions ? resolveTeams(professionChoices.slice(0, count), PROFESSION_IDS) : null;
+    const teams = order.map((seat) => chosen[seat]);
     onStart({
-      teams: order.map((seat) => chosen[seat]),
+      teams: mixed ? mixTeams(teams, TEAMS) : teams,
+      mixed,
       bots: order.map((seat) => bots[seat]),
       eras,
       botLevel,
@@ -90,17 +100,16 @@ export default function LocalGameSetup({ disabled, onStart, onBack }) {
       noStash,
       gamble,
       groups: teamPlay ? order.map((seat) => numbers[seat]) : null,
+      professions: jobs && order.map((seat) => jobs[seat]),
     });
   };
 
-  // Drużyna zajęta przez innego gracza: zamieniają się
-  const chooseTeam = (seat, team) =>
-    setChoices((current) =>
-      current.map((entry, i) => {
-        if (i === seat) return team;
-        return team && entry === team ? current[seat] : entry;
-      })
-    );
+  // Drużyna (albo profesja) zajęta przez innego gracza: zamieniają się
+  const choose = (seat, choice) => (current) =>
+    current.map((entry, i) => {
+      if (i === seat) return choice;
+      return choice && entry === choice ? current[seat] : entry;
+    });
 
   return (
     <section className="main-menu__view">
@@ -147,8 +156,16 @@ export default function LocalGameSetup({ disabled, onStart, onBack }) {
             <TeamPicker
               team={team}
               label={seatLabel(seat)}
-              onChange={(name) => chooseTeam(seat, name)}
+              mixed={mixed}
+              onChange={(name) => setChoices(choose(seat, name))}
             />
+            {professions && (
+              <ProfessionPicker
+                profession={professionChoices[seat]}
+                label={seatLabel(seat)}
+                onChange={(id) => setProfessionChoices(choose(seat, id))}
+              />
+            )}
           </div>
         ))}
       </GameSettings>

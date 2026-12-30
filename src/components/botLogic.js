@@ -17,12 +17,14 @@
 
 import {
   HELP_CHOICE,
-  BONUS_BLOCKS,
   FLIPPED_UPGRADE,
+  SLIP_CHANCE,
   STAT_KEYS,
   allAsleep,
+  bonusBlocks,
   buyPatent,
   canAnyoneContribute,
+  canWinNobel,
   contributionSize,
   countContributions,
   emptySlots,
@@ -30,20 +32,27 @@ import {
   getForgedValue,
   getItemAction,
   getPoints,
-  getQuest,
   getUpgradeValue,
   giftsLeft,
   growthLimit,
   canGrow,
+  canUseMore,
+  hasProfession,
   inventionPoints,
+  isEnlightened,
   isInventionComplete,
   isMate,
+  lossesOf,
+  needsWaking,
+  nextQuest,
   patentPrice,
   placeBlocks,
+  powerOf,
   questEarned,
   questPart,
   questPoints,
   upgradableStats,
+  wake,
 } from "./gameLogic";
 import { t } from "../i18n";
 
@@ -61,7 +70,9 @@ const MISTAKE = {
 const errs = (level, kind) => level === "easy" && Math.random() < MISTAKE[kind];
 // Jak często (0–1) bot przy danej decyzji w ogóle myśli o sekwencji numerów
 const SEQUENCE_FOCUS = { easy: 0.2, hard: 0.35 };
-const thinksOfSequence = (level) => Math.random() < SEQUENCE_FOCUS[level];
+const ARCHIVIST_FOCUS = 0.85; // Mistrz dokumentacji ma z niej dużo więcej
+const thinksOfSequence = (level, player) =>
+  Math.random() < (hasProfession(player, "archivist") ? ARCHIVIST_FOCUS : SEQUENCE_FOCUS[level]);
 const randomOf = (list) => list[Math.floor(Math.random() * list.length)] ?? null;
 
 const sum = (list) => list.reduce((total, value) => total + value, 0);
@@ -134,7 +145,7 @@ function standing(invention, playerId) {
 const canWinNow = (invention, player) =>
   player.inventors.some((inventor) => {
     if (inventor.asleep) return false;
-    const after = afterPlacing(invention, player.id, inventor.stats);
+    const after = afterPlacing(invention, player.id, powerOf(inventor));
     if (!isInventionComplete(after)) return false;
     const { own, rival } = standing(after, player.id);
     return own >= rival;
@@ -162,22 +173,27 @@ const veil = (board, eraInventions) =>
   });
 
 const canPut = (invention, inventor) =>
-  contributionSize(getContribution(invention, inventor.stats)) > 0;
+  contributionSize(getContribution(invention, powerOf(inventor))) > 0;
 
 /* ---------- Wkładanie klocków ---------- */
 
-function scorePlacement({ invention, inventor, player, rivals, level }) {
-  const size = contributionSize(getContribution(invention, inventor.stats));
-  const wasted = sum(inventor.stats) - size;
+// prized: Nobel bez Leonarda, więc za samo dokończenie dostanie punkty
+function scorePlacement({ invention, inventor, player, rivals, level, prized }) {
+  const power = powerOf(inventor);
+  const size = contributionSize(getContribution(invention, power));
+  const wasted = sum(power) - size;
   const total = sum(invention.requirements);
-  const after = afterPlacing(invention, player.id, inventor.stats);
+  const after = afterPlacing(invention, player.id, power);
   const before = standing(invention, player.id);
   const { own, rival } = standing(after, player.id);
   const complete = isInventionComplete(after);
   const leads = own > rival || (complete && own === rival);
 
   // najwięcej klocków, bez marnowania punktów, i jak największy procent
-  const score = size * 10 - wasted * 4 + (own / total) * 20 + (leads ? 10 : 0);
+  // (ospałemu część klocków wypadnie, a Nobel ma punkty za samego Leonarda)
+  const score =
+    size * (1 - SLIP_CHANCE[inventor.tired]) * 10 - wasted * 4 + (own / total) * 20 + (leads ? 10 : 0) +
+    (complete && prized ? 15 : 0);
   if (level !== "hard") return score + Math.random() * 6;
 
   // Trudny: ukończenie z prowadzeniem to pewna pierwsza nagroda. Gdy prowadzi ktoś inny,
@@ -200,20 +216,21 @@ function scorePlacement({ invention, inventor, player, rivals, level }) {
 }
 
 // Wszystkie możliwe ruchy: [{ invention, inventor }]
-const placements = (player, board) =>
+// placed: wynalazki, na których w tej turze już pracował jego wynalazca (Udziałowiec)
+const placements = (player, board, placed) =>
   player.inventors
     .filter((inventor) => !inventor.asleep)
     .flatMap((inventor) =>
       board
-        .filter((invention) => invention && canPut(invention, inventor))
+        .filter((invention) => invention && !placed.includes(invention.id) && canPut(invention, inventor))
         .map((invention) => ({ invention, inventor }))
     );
 
-const greedyPlacement = (player, board, bonus = noBonus) =>
+const greedyPlacement = (player, board, placed, bonus, prized) =>
   best(
-    placements(player, board),
+    placements(player, board, placed),
     (option) =>
-      scorePlacement({ ...option, player, rivals: [], level: "easy" }) + bonus(option.invention)
+      scorePlacement({ ...option, player, rivals: [], level: "easy", prized }) + bonus(option.invention)
   );
 
 /* ---------- Przewidywanie (trudny) ---------- */
@@ -223,6 +240,9 @@ const PLAYOUTS = 14; // ile razy rozgrywa "w głowie" ciąg dalszy każdego z ni
 const ROUNDS_AHEAD = 3; // na ile kolejek do przodu
 
 const TOKEN_WORTH = 0.8; // przeciętna wartość żetonu bez punktów, w punktach zwycięstwa
+// Nobel: tyle punktów średnio daje zdobycie Leonarda (w szybkiej grze mniej)
+const NOBEL_WORTH = 4;
+const QUICK_NOBEL_WORTH = 2;
 
 // Ile warte są nagrody za wynalazek, od najlepszej
 const rewardValues = (invention) =>
@@ -233,16 +253,19 @@ const rewardValues = (invention) =>
 
 /* Bot rozgrywa "w głowie" setki tur na jeden ruch, więc stół zamienia najpierw na same liczby
    (bez pustych miejsc). Gracze i wynalazki mają tu numery kolejne:
-     stats[g][w] statystyki, sizes[g][w] ich suma, awake[g][w] czy nie śpi
+     stats[g][w] statystyki, sizes[g][w] ich suma, awake[g][w] czy nie śpi, nobel[g] czy jako Nobel dostanie jeszcze w tej erze punkty, leonardo: kto go ma
      empty[4 * k + s] wolne pola statystyki s, left[k] razem, counts[k * gracze + g] klocki gracza */
-function simulationOf(players, board) {
+function simulationOf(players, board, leonardoId, era) {
   const cards = board.filter(Boolean);
   const free = cards.map(emptySlots);
   return {
     cards,
     count: players.length,
-    stats: players.map(({ inventors }) => inventors.map(({ stats }) => stats)),
-    sizes: players.map(({ inventors }) => inventors.map(({ stats }) => sum(stats))),
+    stats: players.map(({ inventors }) => inventors.map(powerOf)),
+    sizes: players.map(({ inventors }) => inventors.map((inventor) => sum(powerOf(inventor)))),
+    nobel: players.map((player) => canWinNobel(player, null, era)),
+    nobelWorth: players[0].flexSequences ? QUICK_NOBEL_WORTH : NOBEL_WORTH, // flexSequences: szybka gra
+    leonardo: players.findIndex(({ id }) => id === leonardoId),
     awake: players.map(({ inventors }) => inventors.map(({ asleep }) => !asleep)),
     empty: free.flat(),
     left: free.map(sum),
@@ -258,11 +281,13 @@ function simulationOf(players, board) {
 // Rozgrywa kilka następnych tur (wszyscy grają zachłannie, bez żetonów) i zwraca wartość
 // nagród, które zdobędzie bot. Co zdobędą inni, nie ma dla niego znaczenia.
 // me: numer bota, card i inventor: jego pierwszy ruch
-function playout({ cards, count, stats, sizes, awake: awakeNow, totals, values, ...start }, me, card, inventor) {
+function playout({ cards, count, stats, sizes, nobel, nobelWorth, awake: awakeNow, totals, values, ...start }, me, card, inventor) {
   const awake = awakeNow.map((list) => [...list]);
   const empty = [...start.empty];
   const left = [...start.left]; // -1: ukończony
   const counts = [...start.counts];
+  let { leonardo } = start;
+  let prize = nobel[me];
   let cardsLeft = cards.length;
   let gained = 0;
   let turn = me;
@@ -306,6 +331,11 @@ function playout({ cards, count, stats, sizes, awake: awakeNow, totals, values, 
       }
       if (left[card] === 0) {
         gained += rewardShare(values[card], counts.slice(card * count, (card + 1) * count), me, turn);
+        if (turn === me && prize && leonardo !== me) {
+          gained += nobelWorth;
+          prize = false; // tylko raz na erę
+        }
+        leonardo = turn;
         left[card] = -1;
         cardsLeft--;
       }
@@ -342,20 +372,21 @@ function rewardShare(values, counts, me, last) {
   return helpers === 1 ? sum(values) : (values[place] ?? 0);
 }
 
-function bestPlacement({ player, players, board, level }) {
-  if (errs(level, "placement")) return randomOf(placements(player, board));
-  const bonus = thinksOfSequence(level) ? sequenceBonus(player) : noBonus;
-  if (level !== "hard") return greedyPlacement(player, board, bonus);
+function bestPlacement({ player, players, board, level, placed, leonardoId, era }) {
+  const prized = canWinNobel(player, leonardoId, era);
+  if (errs(level, "placement")) return randomOf(placements(player, board, placed));
+  const bonus = thinksOfSequence(level, player) ? sequenceBonus(player) : noBonus;
+  if (level !== "hard") return greedyPlacement(player, board, placed, bonus, prized);
 
   const rivals = players.filter((other) => other.id !== player.id && !isMate(player, other));
-  const candidates = placements(player, board)
+  const candidates = placements(player, board, placed)
     .map((option) => ({
       option,
-      score: scorePlacement({ ...option, player, rivals, level }) + bonus(option.invention),
+      score: scorePlacement({ ...option, player, rivals, level, prized }) + bonus(option.invention),
     }))
     .sort((a, b) => b.score - a.score)
     .slice(0, CANDIDATES);
-  const simulation = simulationOf(players, board);
+  const simulation = simulationOf(players, board, leonardoId, era);
   const me = players.findIndex(({ id }) => id === player.id);
   return (
     best(candidates, ({ option, score }) => {
@@ -366,6 +397,30 @@ function bestPlacement({ player, players, board, level }) {
       return total / PLAYOUTS + score / 100;
     })?.option ?? null
   );
+}
+
+/* ---------- Ospałość (Kredyt senny i Naukowiec) ---------- */
+
+// Ile klocków taki wynalazca średnio dołoży tam, gdzie zmieści się ich najwięcej
+const reach = (inventor, board) =>
+  Math.max(0, ...board.map((invention) => invention ? contributionSize(getContribution(invention, powerOf(inventor))) : 0)) *
+  (1 - SLIP_CHANCE[inventor.tired]);
+
+// Kredyt senny: którą statystykę oddać za użycie. Tę, bez której w następnej turze zrobi najwięcej
+function chooseLoss(player, inventor, invention, board) {
+  const after = board.map((entry) =>
+    entry === invention ? afterPlacing(invention, player.id, powerOf(inventor)) : entry
+  );
+  const power = powerOf(inventor);
+  const without = (loss) => ({ stats: power.map((value, i) => value - (i === loss ? 1 : 0)), tired: 0 });
+  return best(lossesOf(player, inventor), (loss) => reach(without(loss), after)) ?? undefined;
+}
+
+// Czy lepiej oddać turę i wyspać ospałych: po pobudce jeden ruch da co najmniej tyle, co teraz dwa
+function shouldRest(player, board) {
+  if (!player.inventors.some((inventor) => !inventor.asleep && needsWaking(inventor))) return false;
+  const now = Math.max(...player.inventors.map((inventor) => (inventor.asleep ? 0 : reach(inventor, board))));
+  return 2 * now <= Math.max(...player.inventors.map((inventor) => reach(wake(inventor), board)));
 }
 
 /* ---------- Ulepszenia ---------- */
@@ -389,11 +444,12 @@ const WEIGHTS = {
 // tym więcej (ostatni brakujący krok = cała reszta nagrody), a w częściowych zadaniach też punkty
 // za tę statystykę. 0 = zadanie tego nie wymaga
 function questGain(inventor, statIndex, value) {
-  const quest = getQuest(inventor);
+  const { quest, reward } = nextQuest(inventor);
   if (quest[statIndex] < value) return 0;
   const missing = sum(quest.map((goal, i) => Math.max(0, goal - inventor.stats[i])));
-  const rest = (inventor.questReward - questEarned(inventor)) / missing;
-  return missing > 1 && quest[statIndex] === value ? rest + questPart(inventor) : rest;
+  const rest = (reward - questEarned(inventor)) / missing;
+  const hasParts = missing > 1 && quest[statIndex] === value && !isEnlightened(inventor);
+  return hasParts ? rest + questPart(inventor) : rest;
 }
 
 // Ocena ulepszenia: przydatność w tej erze i zadanie naukowca. 0 = strata żetonu.
@@ -557,7 +613,7 @@ export const GIFT_AFTER = 3;
 function giftWorth(mate, item, state) {
   const action = getItemAction(item);
   if (action === "upgrade") return bestUpgrade(mate, getUpgradeValue(item), state)?.worth ?? 0;
-  if (action === "coffee") return mate.inventors.filter(({ asleep }) => asleep).length >= 2 ? 0.5 : 0;
+  if (action === "coffee") return mate.inventors.filter(needsWaking).length >= 2 ? 0.5 : 0;
   if (action === "bonus") return 0.3;
   return item.type === "chain" ? sequenceGain(mate, { item }) : 0;
 }
@@ -619,7 +675,7 @@ const lastForge = (player, level) =>
 export function decideLastUpgrade(player, level, crafting = false, market = []) {
   const goals = player.inventors.flatMap((inventor) => {
     // brakujące ulepszenia po kolei: { statIndex, value }
-    const byStat = getQuest(inventor)
+    const byStat = nextQuest(inventor).quest
       .map((goal, statIndex) =>
         Array.from({ length: Math.max(0, goal - inventor.stats[statIndex]) }, (_, i) => ({
           statIndex,
@@ -628,7 +684,7 @@ export function decideLastUpgrade(player, level, crafting = false, market = []) 
       )
       .filter((steps) => steps.length > 0);
     if (byStat.length === 0 || !inventor.questReward) return [];
-    const parts = questPart(inventor) > 0 && byStat.length > 1 ? byStat : [];
+    const parts = questPart(inventor) > 0 && byStat.length > 1 && !isEnlightened(inventor) ? byStat : [];
     return [byStat.flat(), ...parts].map((missing) => ({ inventor, missing }));
   });
   const plans = goals.flatMap(({ inventor, missing }) => {
@@ -692,7 +748,7 @@ function bonusMove({ player, players, board, level, expiring }) {
     if (!invention) return [];
     const before = standing(invention, player.id);
 
-    let blocks = BONUS_BLOCKS;
+    let blocks = bonusBlocks(player);
     const contribution = emptySlots(invention).map((free) => {
       const count = Math.min(free, blocks);
       blocks -= count;
@@ -732,17 +788,16 @@ function bonusMove({ player, players, board, level, expiring }) {
 
 const GREAT_INVENTOR = 4; // suma punktów, od której dla niego samego warto zużyć kawę
 
-function wakeMove(player, board, expiring) {
-  const sleeping = player.inventors.filter((inventor) => inventor.asleep);
+function wakeMove(player, board, expiring, placed) {
+  const sleeping = player.inventors.filter(needsWaking);
   if (sleeping.length === 0) return null;
 
   const coffee = player.equipment.find((item) => getItemAction(item) === "coffee");
-  const mustWake = allAsleep(player) || !canAnyoneContribute(player, board);
+  const mustWake = allAsleep(player) || !canAnyoneContribute(player, board, placed);
   // po pobudce też nikt nic nie dołoży: szkoda kawy i tury
-  const helps = canAnyoneContribute(
-    { ...player, inventors: sleeping.map((inventor) => ({ ...inventor, asleep: false })) },
-    board
-  );
+  const helps = canAnyoneContribute({ ...player, inventors: sleeping.map(wake) }, board, placed);
+  // Udziałowiec, który użył już kogoś w tej turze: odpocząć nie może, ale kawa da mu następnych
+  if (placed.length > 0) return mustWake && coffee && helps ? { type: "coffee", item: coffee } : null;
 
   // Bez pobudki nic nie zrobi: kawą albo kosztem tury, losowo
   if (mustWake) {
@@ -751,7 +806,8 @@ function wakeMove(player, board, expiring) {
   }
   const worthCoffee =
     expiring || sleeping.length >= 2 || sleeping.some((inventor) => sum(inventor.stats) >= GREAT_INVENTOR);
-  return coffee && helps && worthCoffee ? { type: "coffee", item: coffee } : null;
+  if (coffee && helps && worthCoffee) return { type: "coffee", item: coffee };
+  return shouldRest(player, board) ? { type: "rest" } : null;
 }
 
 /* ---------- Ruch bota ---------- */
@@ -770,7 +826,7 @@ function spinMove(player, level) {
 // Następny ruch bota:
 //   { type: "upgrade", item, inventorId, statIndex } | { type: "flip", item }
 //   { type: "bonus", item, inventionId, contribution } | { type: "coffee", item }
-//   { type: "place", inventor, inventionId } | { type: "rest" } | { type: "end" }
+//   { type: "place", inventor, inventionId, statIndex } | { type: "rest" } | { type: "end" }
 //   { type: "forge", item, other } | { type: "gift", item, toId } | { type: "spin", inventionId, patent }
 //   { type: "buy", inventionId, patent, items }
 // eraInventions: wszystkie wynalazki tej ery (z nich bot wie, jakie statystyki się przydadzą)
@@ -778,10 +834,13 @@ function spinMove(player, level) {
 // crafting: działa kuźnia; era i idle (id dawno nieużywanych żetonów): do poczty gołębiej
 // expiring: „Brak zmian”, nieużyte żetony znikają z końcem tury; gamble: Hazard, działa kasyno
 // market: przegrane patenty do wykupienia
+// placed: wynalazki, na których w tej turze już kogoś użył (Udziałowiec); statIndex przy "place": co straci
+// ospały wynalazca (Kredyt senny)
 export function decideBotMove({
   player, players, board: table, eraInventions, level, hurry = false, crafting = false, gamble = false, era, idle = [],
-  expiring = false, market = [],
+  expiring = false, market = [], placed = [], leonardoId = null,
 }) {
+  if (hurry && placed.length > 0) return { type: "end" };
   const board = veil(table, eraInventions);
   const state = { board, eraInventions, level, expiring };
   // kuźnia albo zakup z rynku, zależnie od tego, co da więcej
@@ -796,15 +855,17 @@ export function decideBotMove({
       upgradeMove(player, state) ??
       bonusMove({ player, players, board, level, expiring }) ??
       giftMove({ player, players, era, idle }, state));
-  const early = tokenMove ?? wakeMove(player, board, expiring);
+  const early = tokenMove ?? (canUseMore(player, placed, era) ? wakeMove(player, board, expiring, placed) : null);
   if (early) return early;
   const bet = gamble && !hurry ? spinMove(player, level) : null;
   if (bet) return bet;
 
-  const placement = bestPlacement({ player, players, board, level });
-  return placement
-    ? { type: "place", inventor: placement.inventor, inventionId: placement.invention.id }
-    : { type: "end" };
+  const placement = canUseMore(player, placed, era)
+    ? bestPlacement({ player, players, board, level, placed, leonardoId, era })
+    : null;
+  if (!placement) return { type: "end" };
+  const { inventor, invention } = placement;
+  return { type: "place", inventor, inventionId: invention.id, statIndex: chooseLoss(player, inventor, invention, board) };
 }
 
 /* ---------- Nagrody ---------- */
@@ -816,7 +877,7 @@ export function chooseBotReward({ player, round, board, eraInventions, level, cr
   if (errs(level, "reward")) return randomOf(free).id;
   const state = { board: veil(board, eraInventions), eraInventions, level };
   // czasem dolicza też to, ile nagroda wniesie do sekwencji
-  const extra = thinksOfSequence(level) ? (gain) => sequenceGain(player, gain) : noBonus;
+  const extra = thinksOfSequence(level, player) ? (gain) => sequenceGain(player, gain) : noBonus;
 
   const score = (reward) => {
     if (reward.type === "invention") {

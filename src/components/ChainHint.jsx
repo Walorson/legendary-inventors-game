@@ -26,8 +26,8 @@ export function ChainStatus({ fill }) {
   );
 }
 
-// Dymek nad łańcuchem po najechaniu. Portal do .game: lista żetonów przewija się i ucinałaby go
-export default function ChainHint({ element, fill }) {
+// Dymek nad elementem gry po najechaniu. Portal do .game: panele i listy ucinałyby go
+export function HintBubble({ element, children }) {
   const rect = element.getBoundingClientRect();
   const below = rect.top < 190;
   const left = Math.min(
@@ -46,8 +46,16 @@ export default function ChainHint({ element, fill }) {
         transform: below ? "none" : "translateY(-100%)",
       }}
     >
-      <ChainStatus fill={fill} />
+      {children}
     </div>,
     element.closest(".game")
+  );
+}
+
+export default function ChainHint({ element, fill }) {
+  return (
+    <HintBubble element={element}>
+      <ChainStatus fill={fill} />
+    </HintBubble>
   );
 }

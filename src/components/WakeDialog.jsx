@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import ItemToken from "./ItemToken";
+import { hasProfession, isEnlightened, needsWaking } from "./gameLogic";
 import { fitWindow } from "./fitWindow";
 import { inventorName, t } from "../i18n";
 import "./WakeDialog.css";
@@ -8,9 +9,14 @@ import "./WakeDialog.css";
 //   kawa – budzi wszystkich, tura trwa dalej (żeton zostaje zużyty)
 //   odpoczynek – budzi wszystkich, ale cała tura na to idzie
 // reason: "manual" (przycisk pod wynalazcami) albo "stuck" (nikt nie może nic dołożyć)
-export default function WakeDialog({ player, coffee, reason, onCoffee, onRest, onCancel }) {
+// canRest: false, gdy w tej turze już kogoś użył (Udziałowiec)
+export default function WakeDialog({ player, coffee, reason, canRest = true, onCoffee, onRest, onCancel }) {
   const dialogRef = useRef(null);
-  const sleeping = player.inventors.filter((inventor) => inventor.asleep);
+  const sleeping = player.inventors.filter(needsWaking);
+  const count = { count: sleeping.length, total: player.inventors.length };
+  const allAsleep = player.inventors.every(({ asleep }) => asleep);
+  // Naukowiec: tym jedna pobudka nie wystarczy
+  const twice = hasProfession(player, "scientist") && sleeping.some((inventor) => inventor.asleep && isEnlightened(inventor));
 
   useEffect(() => {
     dialogRef.current?.querySelector("button:not(:disabled)")?.focus();
@@ -45,7 +51,7 @@ export default function WakeDialog({ player, coffee, reason, onCoffee, onRest, o
             <p className="wake-dialog__kicker">
               {reason !== "stuck" && t("Pobudka w Twojej turze")}
               {reason === "stuck" &&
-                (sleeping.length === player.inventors.length
+                (allAsleep
                   ? t("Wszyscy Twoi naukowcy śpią")
                   : t("Żaden z Twoich wynalazców nic tu nie dołoży"))}
             </p>
@@ -53,8 +59,11 @@ export default function WakeDialog({ player, coffee, reason, onCoffee, onRest, o
               {t("Obudzić śpiących naukowców?")}
             </h2>
             <p className="wake-dialog__sleepers">
-              {t("Śpi {count} z {total}:", { count: sleeping.length, total: player.inventors.length })}{" "}
+              {sleeping.every(({ asleep }) => asleep)
+                ? t("Śpi {count} z {total}:", count)
+                : t("Śpiący i ospali, {count} z {total}:", count)}{" "}
               {sleeping.map((inventor) => inventorName(inventor.name)).join(", ")}
+              {twice && `. ${t("Oświeceni po pierwszej pobudce będą jeszcze ospali.")}`}
             </p>
           </div>
         </header>
@@ -86,6 +95,7 @@ export default function WakeDialog({ player, coffee, reason, onCoffee, onRest, o
           <button
             type="button"
             className="wake-dialog__option wake-dialog__option--rest"
+            disabled={!canRest}
             onClick={onRest}
           >
             <span className="wake-dialog__icon">
@@ -93,7 +103,11 @@ export default function WakeDialog({ player, coffee, reason, onCoffee, onRest, o
             </span>
             <span className="wake-dialog__option-text">
               <strong>{t("Poświęć turę")}</strong>
-              <span>{t("Wszyscy się budzą, ale Twoja tura od razu się kończy.")}</span>
+              <span>
+                {canRest
+                  ? t("Wszyscy się budzą, ale Twoja tura od razu się kończy.")
+                  : t("W tej turze pracował już Twój wynalazca.")}
+              </span>
             </span>
           </button>
         </div>

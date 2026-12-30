@@ -6,19 +6,26 @@ import InventionCard from "./InventionCard";
 import InventorTile from "./InventorTile";
 import {
   STAT_KEYS,
+  SLIP_CHANCE,
   buildSlots,
   canTry,
+  canUseMore,
   contributionSize,
   emptySlots,
   getContribution,
+  getItemAction,
   getShares,
+  hasDoubleMove,
+  hasProfession,
   hideNeeds,
   inventionPoints,
   inventionTitle,
+  lossesOf,
+  powerOf,
 } from "./gameLogic";
 import { STATS } from "../data/stats";
 import { fitWindow } from "./fitWindow";
-import { SOUL_FLIGHT, SOUL_STAGGER, centerOf, launchSoul } from "./souls";
+import { BLOCK_FALL, SOUL_FLIGHT, SOUL_STAGGER, centerOf, dropBlock, fallingBlocks, launchSoul } from "./souls";
 import { noteSlots } from "./notes";
 import "./InventionDialog.css";
 
@@ -77,16 +84,61 @@ function Shares({ invention, players }) {
   );
 }
 
+// Kredyt senny: co to użycie kosztuje wybranego wynalazcę (patrz tireInventor), a po drugim także
+// wybór statystyki, którą straci. Bez wynalazcy zostaje samo miejsce
+function LossPicker({ inventor, losses, value, disabled, onChange }) {
+  const power = inventor ? powerOf(inventor) : STAT_KEYS.map(() => 0);
+  const note = [
+    t("Pierwsze użycie nic nie kosztuje, wynalazca staje się tylko ospały."),
+    t("Drugie użycie: wybierz, co straci. Po trzecim pójdzie spać."),
+    t("Trzecie użycie: każdy klocek może wypaść z szansą {percent}%, a potem wynalazca zasypia.", { percent: SLIP_CHANCE[2] * 100 }),
+  ][inventor?.tired ?? 0];
+  return (
+    <div className={`invention-dialog__loss ${inventor ? "" : "invention-dialog__loss--idle"}`}>
+      <h3 className="invention-dialog__label">{t("Co traci do pobudki?")}</h3>
+      <div className="invention-dialog__loss-list" role="group" aria-label={t("Co traci do pobudki?")}>
+        {STATS.map(({ name, icon }, i) => (
+          <button
+            type="button"
+            className="invention-dialog__loss-button"
+            aria-pressed={i === value}
+            aria-label={`${name}: ${power[i]} → ${Math.max(0, power[i] - 1)}`}
+            title={name}
+            disabled={disabled || !losses.includes(i)}
+            onClick={() => onChange(i)}
+            key={name}
+          >
+            <img src={quality(icon)} alt="" />
+            {losses.includes(i) ? `${power[i]} → ${power[i] - 1}` : power[i]}
+          </button>
+        ))}
+      </div>
+      <p className="invention-dialog__loss-note">{note}</p>
+    </div>
+  );
+}
+
 // Okno wynalazku: aktywny gracz wybiera wynalazcę i wkłada klocki w jego kolorze
 // onConfirm: ruch zatwierdzony (zaczyna się animacja), onPlace: klocki już włożone
 // Eureka (invention.secret): wkłada się w ciemno, a zamiast pól wynalazku są notatki gracza
 // (notes, onNote: patrz notes.js). Okno otwiera się wtedy także poza swoją turą (canAct: false)
+// placed: wynalazki, na których w tej turze pracował już ktoś od Udziałowca (era: czy ma jeszcze podwójny ruch)
+// slipsOf(wynalazca, klocki): ile z nich wypadnie ospałemu
 export default function InventionDialog({
-  invention, player, players, notes, canAct = true, onNote, onConfirm, onPlace, onClose,
+  invention, player, players, era, placed, slipsOf, notes, canAct: isTurn = true, onNote, onConfirm, onPlace, onClose,
 }) {
   const { secret } = invention;
+  const isShareholder = hasProfession(player, "shareholder");
+  const used = isTurn && (placed.includes(invention.id) || !canUseMore(player, placed, era));
+  // po tych klockach tura jeszcze się nie skończy (jak playsOn w Game.jsx)
+  const playsOn =
+    isShareholder &&
+    (canUseMore(player, [...placed, invention.id], era) || player.equipment.some((item) => getItemAction(item) === "bonus"));
+  const canAct = isTurn && !used;
   const [brush, setBrush] = useState(player.id); // czyim kolorem stawia znaczniki
   const [selectedId, setSelectedId] = useState(null);
+  const [pickedLoss, setPickedLoss] = useState(null); // numer statystyki (Kredyt senny)
+  const [fallen, setFallen] = useState(0); // ile klocków właśnie wypadło
   const [phase, setPhase] = useState("choose"); // "choose" | "placing" | "closing"
   const dialogRef = useRef(null);
   const layerRef = useRef(null);
@@ -94,19 +146,26 @@ export default function InventionDialog({
   // Wybór zapamiętany w chwili kliknięcia "Włóż klocki", żeby animacja nie startowała ponownie
   const placementRef = useRef(null);
   const onPlaceRef = useRef(onPlace);
+  const slipsRef = useRef(slipsOf);
 
   useEffect(() => {
     onPlaceRef.current = onPlace;
-  }, [onPlace]);
+    slipsRef.current = slipsOf;
+  }, [onPlace, slipsOf]);
 
   const colorOf = (playerId) => players.find((p) => p.id === playerId)?.color;
 
   const options = player.inventors.map((inventor) => {
     // w ciemno próbuje włożyć wszystko, co ma
-    const contribution = secret ? inventor.stats : getContribution(invention, inventor.stats);
+    const power = powerOf(inventor);
+    const contribution = secret ? power : getContribution(invention, power);
     return { inventor, contribution, size: contributionSize(contribution), able: canTry(invention, inventor) };
   });
   const selected = options.find((option) => option.inventor.id === selectedId);
+  const losses = selected ? lossesOf(player, selected.inventor) : [];
+  // jedyna, jaka mu została, wybiera się sama
+  const loss = losses.length === 1 ? losses[0] : losses.find((stat) => stat === pickedLoss);
+  const isReady = selected && (losses.length === 0 || loss !== undefined);
 
   const slots = secret
     ? noteSlots(invention, notes, colorOf)
@@ -181,23 +240,49 @@ export default function InventionDialog({
       )
     );
 
-    const lastLanding = SOUL_FLIGHT + (targets.length - 1) * SOUL_STAGGER;
-    timers.push(setTimeout(() => setPhase("closing"), Math.max(MIN_SHOW, lastLanding + 450)));
+    // klocki ospałego najpierw leżą, a potem część wypada (w ciemno powie o tym dopiero wynik)
+    const slips = secret ? null : slipsRef.current(placement.inventor, placement.contribution);
+    const slipped = slips ? contributionSize(slips) : 0;
+    const landed = SOUL_FLIGHT + (targets.length - 1) * SOUL_STAGGER + 450;
+    if (slipped > 0) {
+      const falling = fallingBlocks(placement.contribution, slips);
+      timers.push(
+        setTimeout(() => {
+          setFallen(slipped);
+          targets.forEach((target, n) => falling[n] && dropBlock(layerRef.current, target, player.color));
+        }, landed)
+      );
+    }
+    timers.push(setTimeout(() => setPhase("closing"), Math.max(MIN_SHOW, landed + (slipped > 0 ? BLOCK_FALL + 300 : 0))));
     return () => timers.forEach(clearTimeout);
   }, [phase, player.color, secret]);
 
   // Okno gaśnie, a potem gra przechodzi dalej
   useEffect(() => {
     if (phase !== "closing") return undefined;
-    const timer = setTimeout(() => onPlaceRef.current(placementRef.current.inventor), FADE_OUT);
+    const { inventor, loss: lost } = placementRef.current;
+    const timer = setTimeout(() => onPlaceRef.current(inventor, lost), FADE_OUT);
     return () => clearTimeout(timer);
   }, [phase]);
 
   let confirmLabel = t("Wybierz wynalazcę");
-  if (!canAct) confirmLabel = t("Poczekaj na swoją turę");
+  if (!isTurn) confirmLabel = t("Poczekaj na swoją turę");
+  else if (used) confirmLabel = canUseMore(player, placed, era) ? t("Wybierz inny wynalazek") : t("W tej turze już nikogo nie użyjesz");
+  else if (fallen > 0) confirmLabel = t("Wypadły klocki: {count}", { count: fallen });
   else if (isBusy) confirmLabel = t("Wkładanie klocków…");
+  else if (selected && !isReady) confirmLabel = t("Wybierz, co traci");
+  // Udziałowiec może jeszcze coś zrobić, więc sam kończy turę
+  else if (selected && playsOn) {
+    confirmLabel = secret ? t("Włóż w ciemno") : t("Włóż klocki ({count})", { count: selected.size });
+  }
   else if (selected && secret) confirmLabel = t("Włóż w ciemno i zakończ turę");
   else if (selected) confirmLabel = t("Włóż klocki ({count}) i zakończ turę", { count: selected.size });
+
+  let heading = t("Wybierz wynalazcę");
+  if (isShareholder && isTurn) {
+    if (!hasDoubleMove(player, era)) heading = t("Podwójny ruch w tej erze już wykorzystany");
+    else heading = placed.length > 0 ? t("Podwójny ruch: wybierz drugiego wynalazcę") : t("W tej erze masz jeszcze podwójny ruch");
+  }
 
   return (
     <div
@@ -224,7 +309,7 @@ export default function InventionDialog({
       >
         <header className="invention-dialog__header">
           <p className="invention-dialog__turn">
-            {canAct
+            {isTurn
               ? tx("Tura: <strong>{name}</strong>", { name: player.name })
               : t("Poza swoją turą możesz robić notatki")}
           </p>
@@ -262,7 +347,7 @@ export default function InventionDialog({
           </section>
 
           <section className="invention-dialog__inventors" aria-label={t("Twoi wynalazcy")}>
-            <h3 className="invention-dialog__label">{t("Wybierz wynalazcę")}</h3>
+            <h3 className="invention-dialog__label">{heading}</h3>
             <div className="invention-dialog__grid">
               {options.map(({ inventor, contribution, able }) => (
                 <button
@@ -277,6 +362,7 @@ export default function InventionDialog({
                     // wybrany wynalazca mruczy "hmm" (męskie albo damskie)
                     playVoice(inventor.name);
                     setSelectedId(inventor.id);
+                    setPickedLoss(null);
                   }}
                 >
                   <span className="invention-dialog__inventor-card">
@@ -290,6 +376,15 @@ export default function InventionDialog({
                 </button>
               ))}
             </div>
+            {hasProfession(player, "credit") && (
+              <LossPicker
+                inventor={selected?.inventor}
+                losses={losses}
+                value={loss}
+                disabled={isBusy}
+                onChange={setPickedLoss}
+              />
+            )}
           </section>
         </div>
 
@@ -300,14 +395,14 @@ export default function InventionDialog({
             onClick={cancel}
             disabled={isBusy}
           >
-            {canAct ? t("Anuluj") : t("Zamknij")}
+            {isTurn ? t("Anuluj") : t("Zamknij")}
           </button>
           <button
             type="button"
             className="invention-dialog__button invention-dialog__button--primary"
-            disabled={!selected || !canAct || isBusy}
+            disabled={!isReady || !canAct || isBusy}
             onClick={() => {
-              placementRef.current = selected;
+              placementRef.current = { ...selected, loss };
               setPhase("placing");
               onConfirm();
             }}

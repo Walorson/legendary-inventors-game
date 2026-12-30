@@ -108,14 +108,16 @@ export default function BlindBlocks({ invention, players, brush, onBrush }) {
 // stołem (TurnNotice). result: { title, color, entries }
 export function BlindResult({ result }) {
   const { title, color, entries } = result;
-  const lost = entries.reduce((sum, { tried, count }) => sum + tried - count, 0);
+  const slipped = entries.reduce((sum, entry) => sum + entry.slipped, 0);
+  const lost = entries.reduce((sum, { tried, count }) => sum + tried - count, 0) - slipped;
   return (
     <div className="blind-result" style={{ "--player": color }} role="status" data-overlay>
       <strong>{title}</strong>
       <span className="blind-result__row">
         <BlindChips entries={entries} names />
       </span>
-      {entries.every(({ count }) => count === 0) && <span>{t("Nic się nie zmieściło")}</span>}
+      {slipped === 0 && entries.every(({ count }) => count === 0) && <span>{t("Nic się nie zmieściło")}</span>}
+      {slipped > 0 && <span className="blind-result__lost">{t("Wypadły klocki: {count}", { count: slipped })}</span>}
       {lost > 0 && <span className="blind-result__lost">{t("Przepadło klocków: {count}", { count: lost })}</span>}
     </div>
   );

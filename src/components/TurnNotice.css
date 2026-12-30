@@ -97,6 +97,10 @@
   color: var(--lamp);
 }
 
+.turn-notice__reached {
+  color: #ffe08a;
+}
+
 .turn-notice__more {
   color: var(--text-muted);
   font-size: 0.88em;

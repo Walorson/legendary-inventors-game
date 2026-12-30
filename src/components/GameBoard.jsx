@@ -9,7 +9,7 @@ import PointsToken from "./PointsToken";
 import Workbench from "./Workbench";
 import { DISCARD_SLOTS } from "./gameSetup";
 import { DEAL_FALL, DEAL_STEP } from "./gameTimings";
-import { buildSlots, eraLabel, getContribution, hideNeeds, inventionPoints, inventionTitle } from "./gameLogic";
+import { buildSlots, eraLabel, getContribution, hideNeeds, inventionPoints, inventionTitle, powerOf } from "./gameLogic";
 import { noteSlots } from "./notes";
 import { inventorName, t } from "../i18n";
 
@@ -91,7 +91,7 @@ const BoardSlot = memo(function BoardSlot({
   const points = inventionPoints(invention);
   const preview = incoming &&
     !secret && {
-      contribution: incoming.contribution ?? getContribution(invention, incoming.inventor.stats),
+      contribution: incoming.contribution ?? getContribution(invention, powerOf(incoming.inventor)),
       color,
     };
 

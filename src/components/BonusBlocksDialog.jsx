@@ -2,25 +2,27 @@ import { useEffect, useRef, useState } from "react";
 import FitBox from "./FitBox";
 import InventionCard from "./InventionCard";
 import ItemToken from "./ItemToken";
-import { BONUS_BLOCKS, emptySlots, hideNeeds, inventionTitle } from "./gameLogic";
+import { bonusBlocks, emptySlots, hideNeeds, inventionTitle } from "./gameLogic";
+import { itemFor } from "./items";
 import { fitWindow } from "./fitWindow";
 import "./BonusBlocksDialog.css";
 import { SOUNDS, playEffect } from "../sounds";
 import { t } from "../i18n";
 
 // Żeton "Dwa dowolne punkty wynalazku" upuszczony na wynalazek:
-// gracz klika do dwóch wolnych pól (dowolne statystyki). Tura się nie kończy.
-// Jeśli wybierze tylko jedno pole, drugi klocek przepada; żeton i tak zostaje zużyty.
+// gracz klika do dwóch wolnych pól (Udziałowiec do czterech), w dowolnych statystykach. Tura się nie kończy.
+// Klocki, których nie dołoży, przepadają; żeton i tak zostaje zużyty.
 // Eureka: pola są wszędzie, bo nie wiadomo, gdzie coś się zmieści; odkryte są wyraźniejsze.
 export default function BonusBlocksDialog({ invention: target, item, player, players, onConfirm, onCancel }) {
   const invention = target.secret ? hideNeeds(target) : target;
+  const blocks = bonusBlocks(player);
   // ile klocków gracz dokłada do każdej statystyki
   const [selected, setSelected] = useState(() => invention.requirements.map(() => 0));
   const dialogRef = useRef(null);
 
   const chosen = selected.reduce((sum, count) => sum + count, 0);
   const free = emptySlots(invention);
-  const canAddMore = chosen < BONUS_BLOCKS;
+  const canAddMore = chosen < blocks;
   const colorOf = (playerId) => players.find((p) => p.id === playerId)?.color;
 
   // pola: włożone klocki, wybrane przez gracza (podgląd) i wolne z podpowiedzią
@@ -69,10 +71,10 @@ export default function BonusBlocksDialog({ invention: target, item, player, pla
       >
         <header className="bonus-dialog__header">
           <span className="bonus-dialog__token">
-            <ItemToken item={item} as="span" />
+            <ItemToken item={itemFor(player, item)} as="span" />
           </span>
           <div>
-            <p className="bonus-dialog__kicker">{t("Dwa dowolne punkty wynalazku")}</p>
+            <p className="bonus-dialog__kicker">{itemFor(player, item).name}</p>
             <h2 className="bonus-dialog__title" id="bonus-dialog-title">
               {inventionTitle(invention)}
             </h2>
@@ -83,7 +85,7 @@ export default function BonusBlocksDialog({ invention: target, item, player, pla
           {invention.secret && `${t("Wkładasz w ciemno: klocek, który się nie zmieści, przepadnie.")} `}
           {t(
             "Kliknij do {count} świecących pól, w dowolnych statystykach. Kliknięcie wybranego klocka cofa wybór. Tura się nie kończy.",
-            { count: BONUS_BLOCKS }
+            { count: blocks }
           )}
         </p>
 
@@ -93,24 +95,24 @@ export default function BonusBlocksDialog({ invention: target, item, player, pla
           </FitBox>
         </div>
 
-        <div className="bonus-dialog__blocks" aria-label={t("Wybrano {count} z {total}", { count: chosen, total: BONUS_BLOCKS })}>
-          {Array.from({ length: BONUS_BLOCKS }, (_, i) => (
+        <div className="bonus-dialog__blocks" aria-label={t("Wybrano {count} z {total}", { count: chosen, total: blocks })}>
+          {Array.from({ length: blocks }, (_, i) => (
             <span
               key={i}
               className={`bonus-dialog__block ${i < chosen ? "bonus-dialog__block--used" : ""}`}
             />
           ))}
           <span className="bonus-dialog__count">
-            {chosen}/{BONUS_BLOCKS}
+            {chosen}/{blocks}
           </span>
         </div>
 
         {/* zawsze zajmuje miejsce, żeby okno nie skakało pod kursorem */}
         <p
           className="bonus-dialog__warning"
-          style={{ visibility: chosen === 1 ? "visible" : "hidden" }}
+          style={{ visibility: chosen > 0 && canAddMore ? "visible" : "hidden" }}
         >
-          {t("Drugi klocek przepadnie, jeśli go nie dołożysz.")}
+          {t("Niedołożone klocki przepadną: {count}", { count: blocks - chosen })}
         </p>
 
         <footer className="bonus-dialog__footer">

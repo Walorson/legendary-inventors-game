@@ -15,6 +15,7 @@ import discardToken from "./assets/sounds/discard-token.m4a";
 import tick from "./assets/sounds/turn/tick.m4a";
 import forge from "./assets/sounds/turn/forge.m4a";
 import roulette from "./assets/sounds/turn/roulette.m4a";
+import nirvana from "./assets/sounds/turn/nirvana.m4a";
 import yourTurn from "./assets/sounds/turn/your-turn.m4a";
 import fanfare from "./assets/sounds/finale/fanfare.m4a";
 import drumRoll from "./assets/sounds/finale/drum-roll.m4a";
@@ -67,6 +68,8 @@ export const SOUNDS = {
   forge: { url: forge, volume: 0.6 },
   // kasyno: piłka toczy się i wpada do przegródki, tak długo jak w animacji (SPIN_TIME w casino.js)
   roulette: { url: roulette, volume: 0.5 },
+  // Naukowiec: wynalazca osiąga Nirwanę (misa dźwiękowa)
+  nirvana: { url: nirvana, volume: 0.7 },
   // finał gry (pliki robi scripts/make-finale-sounds.mjs, można je podmienić na nagrania):
   // podliczanie punktów, werbel (uderzenie 2,2 s od początku) i fanfary zwycięzcy
   scoreCount: { url: scoreCount, volume: 0.7 },

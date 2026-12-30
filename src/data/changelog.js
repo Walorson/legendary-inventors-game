@@ -6,6 +6,26 @@ import { t } from "../i18n";
 
 export const RELEASES = [
   {
+    version: "1.2.2",
+    groups: [
+      {
+        get items() {
+          return [
+            t("Nowy tryb gry Profesje: każdy gracz ma inną profesję, wybraną albo wylosowaną. Odznakę z pytajnikiem widać w panelu gracza: najechanie mówi w skrócie, co ona daje, a kliknięcie otwiera dokładne zasady."),
+            t("Nobel: raz na erę za zdobycie Leonarda da Vinci dostaje losowo 3, 4 albo 5 punktów, a w szybkiej grze 1, 2 albo 3."),
+            t("Mistrz dokumentacji: każdy łańcuch w sekwencji podwaja punkty za nią, razem najwyżej ×4."),
+            t("Naukowiec: do Oświecenia potrzebuje o 4 ulepszenia mniej i ma drugi, trudniejszy poziom, Nirwanę. Daje ona 3 razy tyle punktów (w szybkiej grze 2 razy), budzi cały zespół i wzmacnia wynalazcę na stałe. Oświeconych musi budzić dwa razy."),
+            t("Kredyt senny: używa wynalazcy do trzech razy, zanim ten zaśnie. Pierwsze użycie nic nie kosztuje, po drugim spada mu wybrana statystyka, a przy trzecim każdy klocek może wypaść."),
+            t("Udziałowiec: raz na erę używa w jednej turze dwóch wynalazców, a żeton dwóch dowolnych klocków daje mu cztery."),
+            t("Nowy tryb gry Mieszane składy: każdy dostaje czterech wynalazców wylosowanych ze wszystkich epok. Zamiast drużyny wybiera się kolor, a wynalazcy go przejmują."),
+            t("Emotki w kole emotek są mniejsze i nie wystają poza jego tarczę."),
+            t("W opcjach nie ma już języka chińskiego i koreańskiego."),
+          ];
+        },
+      },
+    ],
+  },
+  {
     version: "1.2.1",
     groups: [
       {

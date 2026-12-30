@@ -3,7 +3,9 @@ import { Choice } from "./MenuControls";
 import { TEAM_NUMBERS, TEAM_SEATS, eraLabel, teamLabel } from "./gameLogic";
 import { BOT_LEVELS } from "./botLogic";
 import { ERAS, PLAYABLE_ERAS } from "../data/inventions";
+import { PROFESSIONS, professionOf } from "../data/professions";
 import { TEAMS, TEAM_LABELS } from "../data/teams";
+import { colorLabel, teamColor } from "../data/playerColors";
 import { portraitOf, quality } from "../images";
 import { inventorName, t } from "../i18n";
 import "./team-themes.css";
@@ -45,26 +47,33 @@ const RANDOM = "random";
 
 // Wybór drużyny (nazwa albo null = losowa) i portrety jej wynalazców.
 // taken: nazwy drużyn, których nie można wybrać
-export function TeamPicker({ team, label, taken = [], disabled = false, onChange }) {
+// mixed: „Mieszane składy”, więc wybiera się tylko kolor drużyny, a wynalazców jeszcze nie widać
+export function TeamPicker({ team, label, taken = [], mixed = false, disabled = false, onChange }) {
   const chosen = TEAMS.find(({ name }) => name === team);
   return (
     <>
       <select
-        aria-label={`${t("Drużyna")}: ${label}`}
+        className={mixed && team ? "setup__color" : undefined}
+        aria-label={`${mixed ? t("Kolor") : t("Drużyna")}: ${label}`}
         value={team ?? RANDOM}
         disabled={disabled}
         onChange={({ target }) => onChange(target.value === RANDOM ? null : target.value)}
       >
-        <option value={RANDOM}>{t("Losowa")}</option>
+        <option value={RANDOM}>{mixed ? t("Kolor: losowy") : t("Losowa")}</option>
         {TEAMS.map(({ name }) => (
-          <option value={name} disabled={taken.includes(name)} key={name}>
-            {TEAM_LABELS[name] ?? name}
+          <option
+            value={name}
+            disabled={taken.includes(name)}
+            style={mixed && !taken.includes(name) ? { color: teamColor(name) } : undefined}
+            key={name}
+          >
+            {mixed ? colorLabel(name) : (TEAM_LABELS[name] ?? name)}
           </option>
         ))}
       </select>
-      {/* przy losowej znaki zapytania */}
-      <span className="setup__faces" aria-hidden={!chosen}>
-        {chosen
+      {/* przy losowej i w mieszanych składach znaki zapytania */}
+      <span className="setup__faces" aria-hidden={!chosen || mixed}>
+        {chosen && !mixed
           ? chosen.inventors.map(({ name }) => (
               <img
                 className={`setup__face ${chosen.color}`}
@@ -75,7 +84,7 @@ export function TeamPicker({ team, label, taken = [], disabled = false, onChange
               />
             ))
           : [0, 1, 2, 3].map((i) => (
-              <span className="setup__face" key={i}>
+              <span className={`setup__face ${chosen?.color ?? ""}`} key={i}>
                 ?
               </span>
             ))}
@@ -108,7 +117,7 @@ export function GroupPicker({ group, label, full = [], disabled = false, onChang
 
 // Pod listą miejsc: losowanie dla wszystkich graczy (teamPlay: jest też losowanie drużyn 2 na 2)
 // i zapraszanie do pokoju. Przycisk jest tylko wtedy, gdy ma co robić
-function SeatButtons({ onGroups, onTeams, onInvite }) {
+function SeatButtons({ mixed, onGroups, onTeams, onInvite }) {
   return (
     <div className="setup__shuffle">
       {onGroups && (
@@ -118,7 +127,7 @@ function SeatButtons({ onGroups, onTeams, onInvite }) {
       )}
       {onTeams && (
         <button type="button" onClick={onTeams}>
-          {t("Wylosuj wynalazców")}
+          {mixed ? t("Wylosuj kolory") : t("Wylosuj wynalazców")}
         </button>
       )}
       {onInvite && (
@@ -161,6 +170,32 @@ function Hint({ label, children }) {
   );
 }
 
+// Tryb Profesje: profesja gracza (id albo null = losowa) i pytajnik z tym, co ona daje.
+// taken: profesje, których nie można wybrać
+export function ProfessionPicker({ profession, label, taken = [], disabled = false, onChange }) {
+  const chosen = professionOf(profession);
+  return (
+    <>
+      <select
+        aria-label={`${t("Profesja")}: ${label}`}
+        value={profession ?? RANDOM}
+        disabled={disabled}
+        onChange={({ target }) => onChange(target.value === RANDOM ? null : target.value)}
+      >
+        <option value={RANDOM}>{t("Profesja: losowa")}</option>
+        {PROFESSIONS.map(({ id, name }) => (
+          <option value={id} disabled={taken.includes(id)} key={id}>
+            {name}
+          </option>
+        ))}
+      </select>
+      <Hint label={chosen?.name ?? t("Losowa profesja")}>
+        {chosen?.about ?? t("Wylosuje się na początku gry, inna niż u pozostałych graczy.")}
+      </Hint>
+    </>
+  );
+}
+
 // rules: jak DEFAULT_RULES w LocalGameSetup, onChange({ …zmienione });
 // children: miejsca graczy (.setup__seat); locked: widać, ale nie można zmieniać.
 // onShuffleGroups, onShuffleTeams: losowanie numerów drużyn i wynalazców dla wszystkich.
@@ -172,7 +207,7 @@ export default function GameSettings({
 }) {
   const {
     eras, botLevel, timed, turnTime, quick = false, teamPlay = false, crafting = false, shady = false, eureka = false,
-    shuffle = false, partialQuests = false, noStash = false, gamble = false,
+    shuffle = false, mixed = false, professions = false, partialQuests = false, noStash = false, gamble = false,
   } = rules;
   const modes = [
     {
@@ -206,6 +241,18 @@ export default function GameSettings({
       on: shuffle,
       label: t("Przeplatanka"),
       about: t("Co erę Twój zestaw naukowców, razem z ulepszeniami, dostaje inny losowy gracz. Punkty za zadanie naukowca ma ten, kto je dokończył. Przedmioty i patenty zostają u Ciebie."),
+    },
+    {
+      key: "mixed",
+      on: mixed,
+      label: t("Mieszane składy"),
+      about: t("Każdy dostaje czterech wynalazców wylosowanych ze wszystkich epok, więc składy nie są równe. Zamiast drużyny wybierasz swój kolor, a Twoi wynalazcy go przejmują."),
+    },
+    {
+      key: "professions",
+      on: professions,
+      label: t("Profesje"),
+      about: t("Każdy gracz ma inną profesję, która zmienia dla niego zasady. Wybierasz ją przy swoim imieniu albo dostajesz losową. W grze kliknij odznakę gracza, żeby zobaczyć, co ona daje."),
     },
   ];
   const experiments = [
@@ -251,12 +298,13 @@ export default function GameSettings({
     onChange({ eras: PLAYABLE_ERAS.filter((entry) => eras.includes(entry) !== (entry === era)) });
 
   return (
-    <div className={`setup ${locked ? "setup--locked" : ""} ${teamPlay ? "setup--groups" : ""}`}>
+    <div className={`setup ${locked ? "setup--locked" : ""} ${teamPlay ? "setup--groups" : ""} ${professions ? "setup--professions" : ""}`}>
       <fieldset className="setup__teams">
         <legend>{teamPlay ? t("Gracze i drużyny") : t("Drużyny")}</legend>
         {children}
         {(!locked || onInvite) && (
           <SeatButtons
+            mixed={mixed}
             onGroups={locked || !teamPlay ? undefined : onShuffleGroups}
             onTeams={locked ? undefined : onShuffleTeams}
             onInvite={onInvite}

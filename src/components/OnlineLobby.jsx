@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { MenuButton } from "./MenuControls";
 import MenuDialog from "./MenuDialog";
-import GameSettings, { GroupPicker, TeamPicker } from "./GameSettings";
+import GameSettings, { GroupPicker, ProfessionPicker, TeamPicker } from "./GameSettings";
 import { seatStyle } from "../data/playerColors";
 import { InviteDialog } from "./Invites";
 import RoomChat from "./RoomChat";
@@ -132,10 +132,20 @@ export default function OnlineLobby({ room, chat, disabled, onLeave }) {
                 <TeamPicker
                   team={seat.team}
                   label={label}
+                  mixed={settings.mixed}
                   taken={seats.filter((other) => other !== seat && other.team).map(({ team }) => team)}
                   disabled={!mine && !(host && seat.kind === "bot")}
                   onChange={(team) => changeRoom("team", { seat: i, team })}
                 />
+                {settings.professions && (
+                  <ProfessionPicker
+                    profession={seat.profession}
+                    label={label}
+                    taken={seats.filter((other) => other !== seat && other.profession).map(({ profession }) => profession)}
+                    disabled={!mine && !(host && seat.kind === "bot")}
+                    onChange={(profession) => changeRoom("profession", { seat: i, profession })}
+                  />
+                )}
                 {host && !mine && seat.kind === "human" && (
                   <button
                     type="button"

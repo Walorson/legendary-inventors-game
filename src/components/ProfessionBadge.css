@@ -1,0 +1,278 @@
+/* Odznaka i mały certyfikat profesji (ProfessionBadge.jsx). Leżą wewnątrz .game */
+
+[data-profession="nobel"] { --profession: #f0bf4c; }
+[data-profession="archivist"] { --profession: #54c2ae; }
+[data-profession="scientist"] { --profession: #6fbdf5; }
+[data-profession="credit"] { --profession: #ab93ff; }
+[data-profession="shareholder"] { --profession: #86cf6c; }
+
+/* ---------- Medal ---------- */
+
+.profession-emblem {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.profession-emblem__ribbon {
+  fill: color-mix(in srgb, var(--profession) 62%, #1c0f06);
+  stroke: #1c0f06;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.profession-emblem__rim {
+  fill: #c2893a;
+  stroke: #2c190a;
+  stroke-width: 3;
+}
+
+.profession-emblem__face {
+  fill: #23170d;
+  stroke: #f3d08a;
+  stroke-width: 2.5;
+}
+
+.profession-emblem__sign {
+  color: var(--profession);
+  fill: none;
+  stroke: var(--profession);
+  stroke-width: 3.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---------- Certyfikat w moim panelu ---------- */
+
+.profession-badge {
+  position: relative;
+  display: flex;
+  flex: 1.25 1 0;
+  gap: 10px;
+  align-items: center;
+  box-sizing: border-box;
+  min-width: 0;
+  height: 58px;
+  padding: 5px 12px 5px 9px;
+  color: #3b2410;
+  font: inherit;
+  text-align: left;
+  /* pergamin z podwójną ramką */
+  background:
+    linear-gradient(100deg, rgba(255, 250, 230, 0.65), transparent 45%),
+    linear-gradient(170deg, #f1dfb4, #d3b378);
+  border: 0;
+  border-radius: 7px;
+  outline: 1.5px solid #8a5a24;
+  outline-offset: -5px;
+  box-shadow:
+    0 0 0 1.5px #5d3a14,
+    0 5px 14px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  transition: filter 0.15s, translate 0.15s;
+}
+
+.profession-badge:hover {
+  filter: brightness(1.08);
+  translate: 0 -1px;
+}
+
+.profession-badge:focus-visible {
+  outline: 2px solid var(--lamp);
+  outline-offset: 2px;
+}
+
+.profession-badge > .profession-emblem {
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+
+.profession-badge__text {
+  display: grid;
+  min-width: 0;
+}
+
+.profession-badge__kicker {
+  color: #7d5526;
+  font-size: calc(11px * var(--font-scale, 1));
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.profession-badge__name {
+  font-family: var(--font-display);
+  font-size: calc(16px * var(--font-scale, 1));
+  font-weight: 700;
+  line-height: 1.08;
+  overflow-wrap: anywhere;
+}
+
+/* pytajnik przy brzegu medalu: delikatny, dopóki się na niego nie najedzie */
+.profession-badge__hint {
+  position: absolute;
+  top: 3px;
+  left: 41px;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 19px;
+  height: 19px;
+  color: #f6e3b4;
+  font: 700 12px/1 var(--font-body);
+  background: #3b2410;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  opacity: 0.8;
+  transition: opacity 0.15s;
+}
+
+.profession-badge:is(:hover, :focus-visible) .profession-badge__hint {
+  opacity: 1;
+}
+
+/* ---------- Odznaka na karcie innego gracza ---------- */
+
+/* wolne miejsce pod napisem na przycisku Rozwiń; samo łapie kliknięcia tylko na odznace */
+.game-opponent__profession {
+  position: absolute;
+  top: calc(var(--head-height) + 20px);
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 25%;
+  container-type: size;
+  pointer-events: none;
+}
+
+.game-opponents--tight .game-opponent__profession {
+  top: calc(var(--head-height) + 6px);
+}
+
+.profession-badge--small {
+  --emblem: min(58px, 84cqh, 62cqw);
+
+  flex: none;
+  flex-direction: column;
+  gap: 3px;
+  justify-content: center;
+  width: auto;
+  max-width: 100cqw;
+  height: auto;
+  padding: 0 4px;
+  color: var(--text);
+  text-align: center;
+  background: none;
+  border-radius: 10px;
+  outline: none;
+  box-shadow: none;
+  pointer-events: auto;
+}
+
+.profession-badge--small > .profession-emblem {
+  width: var(--emblem);
+  height: var(--emblem);
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.55));
+}
+
+/* przy prawym górnym brzegu medalu */
+.profession-badge--small .profession-badge__hint {
+  top: -2px;
+  left: calc(50% + var(--emblem) * 0.27);
+  width: clamp(12px, var(--emblem) * 0.36, 18px);
+  height: clamp(12px, var(--emblem) * 0.36, 18px);
+  font-size: clamp(9px, var(--emblem) * 0.24, 12px);
+}
+
+.profession-badge--small .profession-badge__name {
+  display: none;
+  max-width: calc(100cqw - 8px);
+  color: color-mix(in srgb, var(--profession) 70%, #fff);
+  font-size: calc(clamp(10px, 13cqw, 14px) * var(--font-scale, 1));
+  font-weight: 600;
+}
+
+/* podpis tylko wtedy, gdy mieści się pod medalem */
+@container (min-height: 84px) and (min-width: 76px) {
+  .profession-badge--small {
+    --emblem: min(58px, 100cqh - 46px, 62cqw);
+  }
+
+  .profession-badge--small .profession-badge__name {
+    display: block;
+  }
+}
+
+/* rozwinięta karta: przycisk to sam górny róg, więc obok odznaki zostaje z niego tylko strzałka */
+.game-opponent--open .game-opponent__profession {
+  top: 0;
+  right: 24px;
+  bottom: auto;
+  width: calc(25% - 26px);
+  height: calc(var(--head-height) + 16px);
+}
+
+.game-opponents--tight .game-opponent--open .game-opponent__profession {
+  height: calc(var(--head-height) + 2px);
+}
+
+.game-opponent--open:has(.game-opponent__profession) .game-opponent__toggle {
+  justify-content: flex-end;
+  padding-right: 13px;
+}
+
+.game-opponent--open:has(.game-opponent__profession) .game-opponent__toggle-text {
+  display: none;
+}
+
+/* ---------- Mój panel: certyfikat obok przycisku pobudki ---------- */
+
+/* sam certyfikat zajmuje całą szerokość, a przy przycisku się zwęża; wysokość jest zawsze ta sama */
+.game-me .game-me__action--profession {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 58px;
+}
+
+.game-me__action--profession .game-wake {
+  flex: 1 1 0;
+  gap: 8px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 10px;
+  line-height: 1.1;
+}
+
+/* obok przycisku nazwa może mieć dwie linie, więc napis nad nią się nie mieści */
+.game-me__action--profession:has(.game-wake) .profession-badge__kicker {
+  display: none;
+}
+
+/* wąski panel: przycisk pod certyfikatem, a jego miejsce jest zawsze zajęte */
+@media (min-width: 901px) and (max-width: 1300px) {
+  .game-me .game-me__action--profession {
+    display: grid;
+    grid-template-rows: 54px 40px;
+    gap: 8px;
+  }
+
+  .game-me__action--profession .profession-badge {
+    height: 54px;
+  }
+
+  .game-me__action--profession .game-wake {
+    min-height: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .profession-badge {
+    transition: none;
+  }
+}

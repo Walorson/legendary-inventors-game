@@ -10,6 +10,7 @@
 }
 
 .fx-upgrade,
+.fx-nirvana,
 .fx-coffee {
   position: fixed;
   /* rozmiary liczone od płytki wynalazcy */
@@ -229,6 +230,147 @@
   to {
     opacity: 0;
     transform: translate(-50%, -50%) scale(2.6);
+  }
+}
+
+/* ---------- Nirwana ---------- */
+
+.fx-nirvana {
+  color: #ffd98a;
+}
+
+.fx-nirvana > * {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+}
+
+.fx-nirvana__light {
+  width: 260cqmin;
+  height: 260cqmin;
+  margin: -130cqmin 0 0 -130cqmin;
+  background: radial-gradient(circle closest-side, #fff 4%, rgba(236, 190, 255, 0.85) 18%, rgba(170, 90, 255, 0.4) 45%, transparent);
+  opacity: 0;
+  animation: fx-nirvana-light 2.6s ease-out 0.15s;
+}
+
+@keyframes fx-nirvana-light {
+  0% {
+    opacity: 0;
+    transform: scale(0.15);
+  }
+  25% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+.fx-nirvana__wave {
+  width: 230cqmin;
+  height: 230cqmin;
+  margin: -115cqmin 0 0 -115cqmin;
+  border: 3px solid #e9bfff;
+  border-radius: 50%;
+  opacity: 0;
+  animation: fx-nirvana-wave 1.8s ease-out calc(0.35s + var(--i) * 0.38s);
+}
+
+@keyframes fx-nirvana-wave {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+.fx-nirvana__mandala {
+  width: 170cqmin;
+  height: 170cqmin;
+  margin: -85cqmin 0 0 -85cqmin;
+  opacity: 0;
+  animation: fx-nirvana-bloom 3.2s cubic-bezier(0.2, 0.8, 0.3, 1) 0.1s;
+}
+
+@keyframes fx-nirvana-bloom {
+  0% {
+    opacity: 0;
+    transform: rotate(-160deg) scale(0.1);
+  }
+  35%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(40deg) scale(1.12);
+  }
+}
+
+.fx-nirvana__petal {
+  width: var(--size);
+  height: calc(var(--size) * 1.6);
+  background: linear-gradient(#fff, #c98bff);
+  border-radius: 0 100% 0 100%;
+  opacity: 0;
+  animation: fx-nirvana-petal 2.4s cubic-bezier(0.15, 0.7, 0.4, 1) var(--delay);
+}
+
+@keyframes fx-nirvana-petal {
+  0% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) rotate(var(--rot));
+  }
+}
+
+.fx-nirvana__title {
+  width: max-content;
+  margin: 0;
+  padding: 26px 60px;
+  background: radial-gradient(closest-side, rgba(38, 8, 66, 0.88) 35%, transparent);
+  color: #fff;
+  font-size: calc(19px * var(--font-scale, 1));
+  font-weight: 600;
+  text-align: center;
+  text-shadow: 0 0 10px #5a1f8f, 0 2px 6px #000;
+  opacity: 0;
+  translate: -50% -50%;
+  animation: fx-nirvana-title 3.1s ease-out 0.25s;
+}
+
+.fx-nirvana__title strong {
+  display: block;
+  color: #ffe6a8;
+  font-family: var(--font-display);
+  font-size: calc(40px * var(--font-scale, 1));
+  line-height: 1.1;
+}
+
+@keyframes fx-nirvana-title {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  20%,
+  75% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-18px);
   }
 }
 

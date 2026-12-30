@@ -14,8 +14,10 @@ import { inventorName, t } from "../i18n";
 // inventor: model Inventor (statystyki jako obiekt); kolejność pól jak na karcie wynalazku
 // team: klasa motywu drużyny, np. "modern-team" (albo samo "modern")
 // upgrades (opcjonalnie): ile razy ulepszono każdą statystykę, np. { chemistry: 2 }
+// change (opcjonalnie): o ile każda statystyka różni się od ulepszonej (ospałość, Nirwana)
+// children (opcjonalnie): znacznik na portrecie
 // drop (opcjonalnie): stan pól przy przeciąganiu żetonu, np. { chemistry: "target", math: "eligible" }
-function InventorCard({ inventor = new Inventor(), team = "anquity", upgrades = {}, drop = {} }) {
+function InventorCard({ inventor = new Inventor(), team = "anquity", upgrades = {}, change = {}, drop = {}, children }) {
   // po zmianie jakości grafiki obrazki przełączają się od razu
   useSettings();
   const teamClass = team.endsWith("-team") ? team : `${team}-team`;
@@ -39,6 +41,7 @@ function InventorCard({ inventor = new Inventor(), team = "anquity", upgrades = 
             alt={t("Elektryczność")}
             type="electricity"
             upgrades={upgrades.electricity}
+            change={change.electricity}
             drop={drop.electricity}
           />
           <Stat
@@ -47,6 +50,7 @@ function InventorCard({ inventor = new Inventor(), team = "anquity", upgrades = 
             alt={t("Chemia")}
             type="chemistry"
             upgrades={upgrades.chemistry}
+            change={change.chemistry}
             drop={drop.chemistry}
           />
           <Stat
@@ -55,6 +59,7 @@ function InventorCard({ inventor = new Inventor(), team = "anquity", upgrades = 
             alt={t("Mechanika")}
             type="mechanics"
             upgrades={upgrades.mechanics}
+            change={change.mechanics}
             drop={drop.mechanics}
           />
           <Stat
@@ -63,6 +68,7 @@ function InventorCard({ inventor = new Inventor(), team = "anquity", upgrades = 
             alt={t("Matematyka")}
             type="math"
             upgrades={upgrades.math}
+            change={change.math}
             drop={drop.math}
           />
         </div>
@@ -75,6 +81,7 @@ function InventorCard({ inventor = new Inventor(), team = "anquity", upgrades = 
               className="inventor-card__image"
             />
             <div className="inventor-card__image-overlay" />
+            {children}
           </div>
         </div>
       </div>

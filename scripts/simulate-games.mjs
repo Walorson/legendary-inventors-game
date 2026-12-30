@@ -7,7 +7,8 @@
      node scripts/simulate-games.mjs [liczba gier = 50] [easy|hard = hard] [liczba graczy = 2,3,4,5]
    np. node scripts/simulate-games.mjs 200 hard 3
    Tryby gry (można je łączyć): --quick szybka gra, --teams drużynowy (zawsze 4 graczy, drużyny
-   1 i 2 na zmianę), --forge z kuźnią ulepszeń. --no-help: bez żetonów za ostatnie miejsce.
+   1 i 2 na zmianę), --forge z kuźnią ulepszeń, --professions z profesjami (każda zagra podobnie
+   często), a --professions=credit: jeden gracz z tą profesją przeciw graczom bez profesji. --no-help: bez żetonów za ostatnie miejsce.
    Dopisek --json wypisuje surowe wyniki zamiast tabel, a --seed=7 rozdaje inne gry.
    Trudne boty liczą długo, więc gry rozkładają się na kilka procesów (połowa rdzeni).
    Ta sama gra (numer i ziarno) wychodzi zawsze tak samo, więc dwa zestawy kart
@@ -25,6 +26,9 @@ const LEVEL = args[1] ?? "hard";
 const QUICK = process.argv.includes("--quick");
 const TEAM_PLAY = process.argv.includes("--teams");
 const CRAFTING = process.argv.includes("--forge");
+const PROFESSION = process.argv.find((arg) => arg.startsWith("--professions"))?.split("=");
+const WITH_PROFESSIONS = Boolean(PROFESSION);
+const ONLY_PROFESSION = PROFESSION?.[1]; // undefined: grają wszystkie naraz
 const NO_HELP = process.argv.includes("--no-help"); // bez żetonów za ostatnie miejsce, do porównania
 const COUNTS = (TEAM_PLAY ? "4" : (args[2] ?? "2,3,4,5")).split(",").map(Number);
 const SEED = Number(process.argv.find((arg) => arg.startsWith("--seed="))?.slice(7) ?? 1);
@@ -43,6 +47,7 @@ const bot = await load("/src/components/botLogic.js");
 const { ERAS, eraPool } = await load("/src/data/inventions.js");
 const { eraTokens } = await load("/src/data/tokenPool.js");
 const { TEAMS } = await load("/src/data/teams.js");
+const { PROFESSION_IDS } = await load("/src/data/professions.js");
 
 const sum = (list) => list.reduce((total, value) => total + value, 0);
 const mean = (list) => (list.length ? sum(list) / list.length : 0);
@@ -70,12 +75,13 @@ const dealEra = (era, playerCount) =>
 
 /* ---------- Jedna gra ---------- */
 
-function playGame(teams) {
+function playGame(teams, professions) {
   let players = teams.map((team, i) => ({
     id: i + 1,
     name: `Bot ${i + 1}`,
     team: team.name,
-    inventors: logic.createInventors(team, i + 1, QUICK),
+    profession: professions?.[i] ?? null,
+    inventors: logic.createInventors(team, i + 1, QUICK, false, professions?.[i]),
     equipment: [],
     inventions: [],
     group: TEAM_PLAY ? (i % 2) + 1 : null,
@@ -86,6 +92,8 @@ function playGame(teams) {
     gifts: {},
   }));
   let turn = 0;
+  let leonardoId = null;
+  let placed = []; // na których wynalazkach gracz pracował już w tej turze (Udziałowiec)
   let forged = 0;
   let gifts = 0;
   const forgedValues = {};
@@ -131,6 +139,10 @@ function playGame(teams) {
     // Podział nagród za ukończony wynalazek; zwraca true, gdy era się skończyła
     const complete = (invention, finisherId) => {
       let round = logic.startRewardRound(invention, finisherId, players);
+      if (logic.canWinNobel(players.find(({ id }) => id === finisherId), leonardoId, era)) {
+        round.nobel = { playerId: finisherId, era, points: logic.drawNobelPoints(QUICK) };
+      }
+      leonardoId = finisherId;
       if (round.pickOrder.length === 1) round = logic.takeAllRewards(round, finisherId);
       while (!logic.isRoundFinished(round)) {
         const pickerId = logic.getCurrentPicker(round);
@@ -180,6 +192,8 @@ function playGame(teams) {
           if (!heldSince.has(heldKey(item))) heldSince.set(heldKey(item), turns);
         }
         const move = bot.decideBotMove({
+          placed,
+          leonardoId,
           crafting: CRAFTING,
           era,
           idle: player.equipment
@@ -192,20 +206,27 @@ function playGame(teams) {
           level: LEVEL,
         });
         if (move.type === "place" || move.type === "bonus") {
-          const stats = move.type === "place" ? move.inventor.stats : move.contribution;
+          const stats = move.type === "place" ? logic.powerOf(move.inventor) : move.contribution;
           const before = board.find((entry) => entry?.id === move.inventionId);
-          const size = logic.contributionSize(logic.getContribution(before, stats));
-          board = logic.placeBlocks(board, move.inventionId, player.id, stats);
+          const contribution = logic.getContribution(before, stats);
+          const slipped = move.inventor?.tired
+            ? logic.slippedBlocks(move.inventor, contribution, Array.from({ length: 20 }, () => Math.random()))
+            : null;
+          const size = logic.contributionSize(contribution) - sum(slipped ?? []);
+          board = logic.placeBlocks(board, move.inventionId, player.id, stats, slipped);
           stat.blocks += size;
           if (move.type === "place") {
             stat.places++;
             stat.wasted += sum(stats) - size;
             placesOn.set(move.inventionId, (placesOn.get(move.inventionId) ?? 0) + 1);
-            players = logic.putToSleep(players, player.id, move.inventor.id);
-            turnOver = true;
+            players = logic.tireInventor(players, player.id, move.inventor.id, move.statIndex);
+            placed = [...placed, move.inventionId];
+            players = logic.noteDoubleMove(players, player.id, placed, era);
+            turnOver = player.profession !== "shareholder";
           } else spend(player, move.item);
           const after = board.find((entry) => entry?.id === move.inventionId);
           if (logic.isInventionComplete(after)) eraOver = complete(after, player.id);
+          if (eraOver && move.type === "place") turnOver = true;
         } else if (move.type === "upgrade") upgrade(player, move);
         else if (move.type === "flip") players = logic.flipItem(players, player.id, move.item.id);
         else if (move.type === "forge") forge(player, move);
@@ -222,7 +243,10 @@ function playGame(teams) {
           } else stat.idle++;
           turnOver = true;
         }
-        if (turnOver) turn = (turn + 1) % players.length;
+        if (turnOver) {
+          turn = (turn + 1) % players.length;
+          placed = [];
+        }
       }
     }
     // żetony dla ostatniego gracza albo przegrywającej drużyny
@@ -276,9 +300,11 @@ function playGame(teams) {
     seat: seat + 1,
     team: player.team,
     group: player.group,
+    ...(WITH_PROFESSIONS && { profession: player.profession, leonardos: player.leonardos?.length ?? 0 }),
     points: logic.getPoints(player),
     patents: player.inventions.length,
     enlightened: player.inventors.filter(logic.isEnlightened).map(({ name }) => name),
+    ...(WITH_PROFESSIONS && { nirvana: player.inventors.filter(logic.isNirvana).length }),
     left: player.equipment.length,
   }));
   // w trybie drużynowym liczy się suma drużyny, a wygrywają obaj jej gracze
@@ -324,7 +350,14 @@ const runGame = (i) => {
     const step = 1 + (Math.floor(round / TEAMS.length) % (TEAMS.length - 1));
     return TEAMS[(round + seat * step) % TEAMS.length];
   });
-  return playGame(teams);
+  if (!WITH_PROFESSIONS) return playGame(teams);
+  return playGame(
+    teams,
+    teams.map((_, seat) => {
+      if (ONLY_PROFESSION) return seat === round % count ? ONLY_PROFESSION : null;
+      return PROFESSION_IDS[(i + seat * 2) % PROFESSION_IDS.length];
+    })
+  );
 };
 
 // Proces pomocniczy: dostaje numery gier i odsyła wyniki
@@ -373,7 +406,7 @@ const groupBy = (list, key) => {
 
 if (asJson) console.log(JSON.stringify(games));
 else {
-  const modes = [QUICK && "szybka gra", TEAM_PLAY && "drużynowy", CRAFTING && "kuźnia"].filter(Boolean);
+  const modes = [QUICK && "szybka gra", TEAM_PLAY && "drużynowy", CRAFTING && "kuźnia", WITH_PROFESSIONS && "profesje"].filter(Boolean);
   console.log(
     `${GAMES} gier, boty: ${LEVEL}, graczy: ${COUNTS.join(", ")}, tryby: ${modes.join(", ") || "zwykła gra"}\n`
   );
@@ -425,7 +458,7 @@ else {
 
   console.log("Za co są punkty (średnio na gracza)");
   console.table(
-    ["inventions", "sequence", "tokens", "quests", "forge", "total"].map((key) => ({
+    ["inventions", "sequence", "tokens", "quests", "forge", "leonardo", "total"].map((key) => ({
       za: key,
       punkty: round(mean(seats.map(({ points }) => points[key]))),
       udział: percent(sum(seats.map(({ points }) => points[key])) / sum(seats.map(({ points }) => points.total))),
@@ -449,6 +482,7 @@ else {
   };
   table("Drużyny (100% = tyle wygranych, ile wypada)", ({ team }) => team);
   table("Miejsca przy stole", ({ seat }) => seat);
+  if (WITH_PROFESSIONS) table("Profesje", ({ profession }) => profession ?? "bez profesji");
 
   console.log("Oświecenia wynalazców (w ilu grach swojej drużyny)");
   console.table(

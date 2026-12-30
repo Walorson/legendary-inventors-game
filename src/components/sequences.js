@@ -14,12 +14,19 @@ export const SEQUENCE_NUMBERS = 10;
 // Ile punktów daje każdy krok sekwencji
 const SEQUENCE_STEP_POINTS = 2;
 
+// Mistrz dokumentacji: każdy łańcuch podwaja punkty sekwencji, ale razem najwyżej tyle razy
+const MAX_CHAIN_BOOST = 4;
+const chainBoost = (steps) =>
+  Math.min(MAX_CHAIN_BOOST, 2 ** steps.filter(({ chain }) => chain).length);
+
 // Punkty za sekwencję: jej ostatni numer razy SEQUENCE_STEP_POINTS (pusta: 0),
 // a przy flex: ile ma numerów, bez pierwszego, chyba że jest w niej łańcuch
-export function sequencePoints(steps, flex = false) {
-  if (!flex) return (steps.at(-1)?.number ?? 0) * SEQUENCE_STEP_POINTS;
+// archivist: gracz jest Mistrzem dokumentacji
+export function sequencePoints(steps, flex = false, archivist = false) {
+  const boost = archivist ? chainBoost(steps) : 1;
+  if (!flex) return (steps.at(-1)?.number ?? 0) * SEQUENCE_STEP_POINTS * boost;
   const scored = steps.some(({ chain }) => chain) ? steps.length : steps.length - 1;
-  return Math.max(0, scored) * SEQUENCE_STEP_POINTS;
+  return Math.max(0, scored) * SEQUENCE_STEP_POINTS * boost;
 }
 
 // cards: numery kart, np. [0, 1, 3]; chains: ile jest łańcuchów.
@@ -56,9 +63,9 @@ const flexCache = new Map(); // boty pytają o to samo setki razy na ruch
 
 // Najlepsze sekwencje: łańcuchy wskakują w te luki, które dają razem najwięcej punktów.
 // Zwraca listę sekwencji (co najmniej dwa numery każda), od najniższej
-export function findFlexSequences(cards, chains = 0) {
+export function findFlexSequences(cards, chains = 0, archivist = false) {
   const owned = new Set(cards);
-  const key = `${[...owned].sort().join("")}/${Math.min(chains, SEQUENCE_NUMBERS)}`;
+  const key = `${[...owned].sort().join("")}/${Math.min(chains, SEQUENCE_NUMBERS)}/${archivist}`;
   if (flexCache.has(key)) return flexCache.get(key);
 
   const gaps = Array.from({ length: SEQUENCE_NUMBERS }, (_, number) => number).filter((number) => !owned.has(number));
@@ -70,7 +77,7 @@ export function findFlexSequences(cards, chains = 0) {
     for (const chained of sets) {
       const runs = splitRuns(owned, chained)?.filter((run) => run.length > 1);
       if (!runs) continue;
-      const points = runs.reduce((sum, run) => sum + sequencePoints(run, true), 0);
+      const points = runs.reduce((sum, run) => sum + sequencePoints(run, true, archivist), 0);
       if (points > top) [found, top] = [runs, points];
     }
     sets = sets.flatMap((set) => gaps.filter((gap) => gap > (set.at(-1) ?? -1)).map((gap) => [...set, gap]));
